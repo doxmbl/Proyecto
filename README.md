@@ -31,7 +31,11 @@ El plan y las decisiones: **[docs/PLAN.md](docs/PLAN.md)**.
 npm install
 npm run test:db     # migraciones, RLS y funciones en un Postgres local
 npm run test:e2e    # navegador (Playwright) contra un servidor local que imita Supabase
+npm run medir       # tiempos de carga simulando un celular con datos móviles (arma dist/ antes)
 ```
+
+Otros comandos: `npm run precargas` (después de cambiar imports entre módulos) y `npm run vendor` (después de
+actualizar `@supabase/*` en package.json).
 
 ## Publicar
 
@@ -42,7 +46,7 @@ Para volver a publicar después de un cambio:
 ```bash
 export CLOUDFLARE_API_TOKEN=...      # token de la cuenta de Cloudflare (nunca subirlo al repositorio)
 export CLOUDFLARE_ACCOUNT_ID=...
-npm run publicar                     # arma dist/ solo con index.html, pages, css, js y _headers, y lo sube
+npm run publicar                     # arma dist/ (solo lo público, con versiones ?v=) y lo sube
 ```
 
 Los encabezados de seguridad están en `_headers`. Recomendado: agregar la URL del sitio en

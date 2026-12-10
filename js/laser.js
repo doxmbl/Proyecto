@@ -1,13 +1,15 @@
 // Horas láser: calculadora por máquina, guardar sesiones y ver los huecos del día.
 import { supabase } from './supabase.js';
-import { iniciarPagina } from './layout.js';
+import { iniciarPagina, paginaLista } from './layout.js';
+import { datosGuardados, guardarDatos } from './cache.js';
 import {
   el, llenar, icono, soles, fmtHM, fmtDuracion, pad2, num, hoyISO, fechaLarga, hora,
   avisar, avisarError, mensajeError, ocupado, confirmar, leerParam, escribirParams,
   segmentos, ETIQUETA_METODO, METODOS,
 } from './ui.js';
 
-const { esAdmin } = await iniciarPagina('laser');
+const { esAdmin, session } = await iniciarPagina('laser');
+const uid = session.user.id;
 
 let hoy = hoyISO();
 const $id = (id) => document.getElementById(id);
@@ -18,7 +20,9 @@ const errorSesion = $id('error-sesion');
 const resta = $id('resta');
 
 let maquinas = [];
+let maquinasFrescas = false; // las pestañas guardadas se ven al instante, pero se usan cuando llegan las del servidor
 let maquina = null;
+let adelantado = null; // sesiones del día pedidas junto con las máquinas, no después
 let metodo = 'efectivo';
 let calculo = null;
 let guardando = false;
@@ -32,34 +36,45 @@ llenar($id('metodos'), segmentos({
 }));
 
 /* ---------- Máquinas ---------- */
+const pedirDia = (idMaquina) => supabase.rpc('linea_tiempo_maquina', { p_maquina: idMaquina, p_fecha: hoy });
+
 async function cargarMaquinas() {
+  const guardadas = datosGuardados(uid, 'maquinas');
+  const pedida = Number(leerParam('m')) || guardadas?.[0]?.id;
+  if (pedida) adelantado = { id: pedida, fecha: hoy, respuesta: pedirDia(pedida) };
+  if (guardadas?.length) {
+    maquinas = guardadas;
+    dibujarPestanas(pedida);
+  }
   const { data, error } = await supabase
     .from('maquinas').select('*').eq('activa', true)
     .order('orden').order('nombre');
+  $id('espera-maquina').hidden = true;
   if (error) {
     llenar($id('pestanas'), el('div', { class: 'aviso aviso--error', role: 'alert' }, mensajeError(error)));
     return;
   }
   maquinas = data;
+  maquinasFrescas = true;
+  guardarDatos(uid, 'maquinas', data.map(({ id, nombre, tarifa_minuto, orden }) => ({ id, nombre, tarifa_minuto, orden })));
   dibujarPestanas();
   if (!maquinas.length) {
     mostrarSinMaquinas();
     return;
   }
-  const pedida = Number(leerParam('m'));
-  seleccionar(maquinas.find((m) => m.id === pedida) ?? maquinas[0]);
+  return seleccionar(maquinas.find((m) => m.id === pedida) ?? maquinas[0]);
 }
 
-function dibujarPestanas() {
+function dibujarPestanas(idActual = maquina?.id) {
   const nav = $id('pestanas');
   llenar(nav,
     maquinas.map((m) => el('a', {
       href: `?m=${m.id}`,
-      'aria-current': maquina?.id === m.id ? 'page' : null,
+      'aria-current': idActual === m.id ? 'page' : null,
       onclick: (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
-        if (!guardando) seleccionar(m);
+        if (!guardando && maquinasFrescas) seleccionar(m);
       },
     }, m.nombre, el('small', { text: `${soles(m.tarifa_minuto)}/min` }))),
     esAdmin ? el('button', { type: 'button', onclick: abrirNuevaMaquina }, '+ Máquina') : null,
@@ -92,7 +107,7 @@ function seleccionar(m) {
   $id('tarifa').textContent = `${soles(m.tarifa_minuto)} por minuto`;
   $id('titulo-dia').textContent = `Hoy en ${m.nombre}`;
   limpiarFormulario(m.ultima_lectura_min);
-  cargarDia();
+  return cargarDia();
 }
 
 /* ---------- Calculadora ---------- */
@@ -246,7 +261,9 @@ async function cargarDia() {
   const lista = $id('lista-sesiones');
   const idMaquina = maquina.id;
   llenar(lista, el('li', { class: 'cargando', text: 'Cargando sesiones…' }));
-  const { data, error } = await supabase.rpc('linea_tiempo_maquina', { p_maquina: idMaquina, p_fecha: hoy });
+  const listo = adelantado?.id === idMaquina && adelantado.fecha === hoy ? adelantado.respuesta : pedirDia(idMaquina);
+  adelantado = null;
+  const { data, error } = await listo;
   if (idMaquina !== maquina.id) return; // cambió de pestaña mientras cargaba
   if (error) {
     llenar(lista, el('li', {}, el('div', { class: 'aviso aviso--error', role: 'alert' }, mensajeError(error))));
@@ -378,4 +395,8 @@ document.addEventListener('visibilitychange', () => {
   if (maquina) cargarDia();
 });
 
-await cargarMaquinas();
+try {
+  await cargarMaquinas();
+} finally {
+  paginaLista();
+}

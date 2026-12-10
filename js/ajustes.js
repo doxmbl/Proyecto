@@ -1,6 +1,6 @@
 // Ajustes: máquinas y usuarios (solo admin) y cambio de contraseña (todos).
 import { supabase } from './supabase.js';
-import { iniciarPagina } from './layout.js';
+import { iniciarPagina, paginaLista } from './layout.js';
 import { el, llenar, soles, fmtHM, pad2, num, avisar, mensajeError, ocupado, confirmar } from './ui.js';
 import { validarNuevoUsuario, CLAVE_MINIMA } from './validar-usuario.js';
 
@@ -36,10 +36,11 @@ if (!esAdmin) {
   $id('titulo-pagina').textContent = 'Mi cuenta';
   $id('subtitulo').textContent = perfil.nombre;
   $id('solo-admin').hidden = false;
+  paginaLista();
 } else {
   $id('zona-maquinas').hidden = false;
   $id('zona-usuarios').hidden = false;
-  iniciarAdmin();
+  iniciarAdmin().finally(paginaLista);
 }
 
 function iniciarAdmin() {
@@ -223,8 +224,7 @@ function iniciarAdmin() {
     cargarUsuarios();
   });
 
-  cargarMaquinas();
-  cargarUsuarios();
+  return Promise.all([cargarMaquinas(), cargarUsuarios()]);
 }
 
 /** Mensaje claro para un error de supabase.functions.invoke. */

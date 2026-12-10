@@ -1,13 +1,14 @@
 // Ventas de materiales: anotar rápido como en el cuaderno y ver las ventas del día.
 import { supabase } from './supabase.js';
-import { iniciarPagina } from './layout.js';
+import { iniciarPagina, paginaLista } from './layout.js';
 import {
   el, llenar, icono, soles, numero, num, hoyISO, fechaLarga, hora, avisar, avisarError, mensajeError,
   ocupado, confirmar, segmentos, ETIQUETA_METODO, METODOS,
 } from './ui.js';
-import { cargarProductos, buscarProductos, interpretarConsulta, nombreLargo } from './productos.js';
+import { cargarProductos, productosGuardados, buscarProductos, interpretarConsulta, nombreLargo } from './productos.js';
 
-const { esAdmin } = await iniciarPagina('ventas');
+const { esAdmin, session } = await iniciarPagina('ventas');
+const uid = session.user.id;
 
 let hoy = hoyISO();
 const $id = (id) => document.getElementById(id);
@@ -16,8 +17,9 @@ const resultados = $id('resultados');
 const listaLineas = $id('lineas');
 const errorVenta = $id('error-venta');
 
-let productos = [];
-let productosCargados = false;
+// El catálogo de la última visita sirve para buscar al instante; se actualiza en segundo plano.
+let productos = productosGuardados(uid) ?? [];
+let productosCargados = productos.length > 0;
 let lineas = [];   // { clave, producto, concepto, presentacion, cantidad, precio, precioManual, nodos }
 let metodo = 'efectivo';
 let siguienteClave = 1;
@@ -349,7 +351,7 @@ async function anular(v, resumen) {
 
 async function recargarProductos() {
   try {
-    productos = await cargarProductos();
+    productos = await cargarProductos(uid);
     productosCargados = true;
     mostrarResultados();
   } catch (error) {
@@ -378,4 +380,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 actualizarTotal();
-await Promise.all([recargarProductos(), cargarVentasHoy()]);
+try {
+  await Promise.all([recargarProductos(), cargarVentasHoy()]);
+} finally {
+  paginaLista();
+}

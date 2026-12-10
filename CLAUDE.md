@@ -16,8 +16,13 @@ Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
 
 - **Frontend:** HTML5 semántico, CSS propio y JavaScript vanilla con módulos ES (`<script type="module">`).
   Sin frameworks (nada de React, Vue o Next) salvo que se decida explícitamente.
-- **Base de datos, auth y storage:** Supabase, usado desde el navegador con `@supabase/supabase-js`
-  importado como módulo ES desde CDN (por ejemplo `https://esm.sh/@supabase/supabase-js@2`).
+- **Base de datos, auth y storage:** Supabase, usado desde el navegador con un cliente reducido de `@supabase/supabase-js`
+  (solo Auth, PostgREST y Functions) empaquetado en `js/vendor/supabase.js` con `npm run vendor`. Sin CDN externos:
+  JS, CSS y fuentes se sirven desde el mismo sitio.
+- **Carga rápida (no romper):** la barra de navegación va en el HTML de cada página; el perfil y algunos datos se guardan
+  en `localStorage` por usuario (`js/cache.js`) y se confirman en segundo plano; cada página precarga sus módulos
+  (`npm run precargas`) y quita `aria-busy` de `<main>` con `paginaLista()` al terminar su primera carga.
+  `npm run build` versiona JS/CSS/fuentes (`?v=huella`) para la caché de un año de `_headers`. Medir con `npm run medir`.
 - **Despliegue:** sitio estático en Cloudflare Pages (https://dianadiario.pages.dev), con `npm run publicar` (ver README).
 
 ## Estructura
@@ -25,11 +30,14 @@ Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
 ```
 index.html            login
 pages/                laser, ventas, stock, caja (cierre y reportes), ajustes (admin) / cuenta (vendedor)
-css/                  tokens.css (diseño), base.css, componentes.css
+css/                  tokens.css (diseño y @font-face), base.css, componentes.css
+fuentes/              Inter y Kalam (woff2, subconjunto latin)
 js/
   config.js           URL del proyecto y anon key públicas
   supabase.js         crea y exporta el cliente de Supabase (único sitio)
+  vendor/supabase.js  cliente reducido empaquetado (generado: npm run vendor)
   auth.js, layout.js  sesión, perfil/rol y barra de navegación
+  cache.js            memoria local por usuario (perfil, máquinas, catálogo)
   ui.js               nodos seguros (el/llenar), formatos S/ y H:MM, avisos, diálogos, CSV
   productos.js        catálogo y buscador ("2 panka 1.5")
   <página>.js         un módulo por página
@@ -37,7 +45,8 @@ supabase/
   migrations/         SQL de tablas, políticas RLS y funciones (aplicadas en producción)
   seed/               productos iniciales
   tests/              pruebas SQL locales y prueba de humo de producción
-tests/e2e/            pruebas de navegador (servidor local que imita Supabase)
+tests/e2e/            pruebas de navegador (servidor local que imita Supabase) y medición de carga
+scripts/              build (dist/ versionado), precargas, vendor de Supabase
 docs/                 PLAN.md, SUPABASE.md
 ```
 

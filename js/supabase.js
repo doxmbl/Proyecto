@@ -1,5 +1,5 @@
 // Único lugar donde se crea el cliente de Supabase.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from './vendor/supabase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 export const configurado =

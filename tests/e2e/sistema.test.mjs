@@ -5,7 +5,8 @@
 // E2E_LOG=1 (registra cada petición al servidor), PGHOST / PGPORT / PGUSER.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { recrearBase, prepararAuthFalso, crearUsuarios, consultar, RAIZ } from './base-datos.mjs';
 import { iniciarServidor } from './servidor.mjs';
@@ -920,6 +921,45 @@ prueba('Responsive: la página de ingreso no se desborda a 390×844; capturas en
     await nav.cerrarContexto(context);
   }
   assert.deepEqual(fallos, []);
+});
+
+/* =====================================================================================
+ * Carga rápida: precargas y versión publicada (dist/)
+ * ===================================================================================== */
+prueba('Precargas: cada página precarga exactamente los módulos que usa (si falla: npm run precargas)', async () => {
+  const { actualizar, PAGINAS: HTMLS } = await import('../../scripts/precargas.mjs');
+  for (const p of HTMLS) assert.ok(actualizar(path.join(RAIZ, p), { escribir: false }), `${p} tiene las precargas desactualizadas`);
+});
+
+prueba('Publicación: dist/ con archivos versionados (?v=) y caché de un año funciona en todas las páginas', async () => {
+  execFileSync(process.execPath, ['scripts/armar-dist.mjs'], { cwd: RAIZ, stdio: 'pipe' });
+  const dist = path.join(RAIZ, 'dist');
+  const srvDist = await iniciarServidor({ baseDatos: BASE, raiz: dist, cacheEstatico: 'cloudflare' });
+  try {
+    // Cada referencia con ?v= del HTML apunta a un archivo que existe.
+    for (const html of ['index.html', ...PAGINAS.map((p) => `pages/${p}.html`)]) {
+      const texto = readFileSync(path.join(dist, html), 'utf8');
+      const refs = [...texto.matchAll(/(?:src|href)="([^"]+)\?v=[0-9a-f]{10}"/g)].map((m) => m[1]);
+      assert.ok(refs.length >= 5, `${html}: pocas referencias versionadas`);
+      for (const r of refs) assert.ok(existsSync(path.resolve(path.dirname(path.join(dist, html)), r)), `${html}: ${r} no existe`);
+      assert.doesNotMatch(texto, /(?:src|href)="[^"]*(?:js|css|fuentes)\/[^"?]+"/, `${html}: hay archivos sin versión`);
+    }
+    const { context, page } = await entrar(nav, srvDist, DUENO, MOVIL);
+    for (const destino of ['Ventas', 'Stock', 'Caja', 'Ajustes', 'Láser']) {
+      await page.locator('nav.nav a', { hasText: destino }).click();
+      await page.waitForURL(`**/pages/${destino === 'Láser' ? 'laser' : destino.toLowerCase()}.html**`);
+      await esperarCarga(page);
+      assert.equal(await texto(page, 'nav.nav a[aria-current="page"]'), destino);
+      assert.equal(await texto(page, '#usuario-rol'), 'Admin');
+    }
+    sinErrores(page);
+    await nav.cerrarContexto(context);
+    const sinVersion = srvDist.registro.filter((r) => /^\/(js|css|fuentes)\//.test(r.ruta) && !/\?v=[0-9a-f]{10}$/.test(r.ruta));
+    assert.deepEqual(sinVersion, [], 'todo JS, CSS y fuente se pide con ?v=');
+  } finally {
+    await srvDist.cerrar();
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
 
 /* =====================================================================================

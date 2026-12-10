@@ -1,11 +1,23 @@
 // Catálogo de productos y buscador (compartido por Ventas y Stock).
 import { supabase } from './supabase.js';
 import { normalizar } from './ui.js';
+import { datosGuardados, guardarDatos } from './cache.js';
 
-/** Productos con stock calculado (costo solo llega si eres admin). */
-export async function cargarProductos() {
+/** Productos con stock calculado (costo solo llega si eres admin). Quedan guardados para la próxima visita. */
+export async function cargarProductos(idUsuario) {
   const { data, error } = await supabase.rpc('stock_productos');
   if (error) throw error;
+  if (idUsuario) guardarDatos(idUsuario, 'productos', data);
+  return preparar(data);
+}
+
+/** Catálogo guardado de la última visita (para mostrarlo al instante), o null. */
+export function productosGuardados(idUsuario) {
+  const data = datosGuardados(idUsuario, 'productos');
+  return Array.isArray(data) ? preparar(data) : null;
+}
+
+function preparar(data) {
   return data.map((p) => ({
     ...p,
     _material: normalizar(p.material),

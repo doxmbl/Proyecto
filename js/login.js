@@ -1,5 +1,6 @@
 import { supabase, configurado } from './supabase.js';
 import { mensajeError, ocupado, leerParam } from './ui.js';
+import { guardarPerfil, borrarTodo } from './cache.js';
 
 const destino = new URL('../pages/laser.html', import.meta.url).href;
 const form = document.getElementById('form-acceso');
@@ -31,12 +32,23 @@ form.addEventListener('submit', async (e) => {
     return;
   }
   ocupado(boton, true, 'Ingresando…');
-  const { error: err } = await supabase.auth.signInWithPassword({ email, password: clave });
+  borrarTodo();
+  const { data: acceso, error: err } = await supabase.auth.signInWithPassword({ email, password: clave });
   if (err) {
     ocupado(boton, false);
     error.textContent = mensajeError(err);
     form.clave.select();
     return;
   }
+  // El perfil queda guardado: Láser dibuja la barra y el menú al instante.
+  const { data: perfil } = await supabase
+    .from('perfiles').select('id, nombre, rol, activo, email').eq('id', acceso.user.id).maybeSingle();
+  if (perfil && !perfil.activo) {
+    await supabase.auth.signOut();
+    ocupado(boton, false);
+    error.textContent = 'Tu usuario está desactivado. Habla con el administrador.';
+    return;
+  }
+  if (perfil) guardarPerfil(perfil);
   location.replace(destino);
 });

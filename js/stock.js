@@ -1,13 +1,14 @@
 // Stock: catálogo con buscador, compras, ajustes y productos (estas tres solo admin).
 import { supabase } from './supabase.js';
-import { iniciarPagina } from './layout.js';
+import { iniciarPagina, paginaLista } from './layout.js';
 import {
   el, llenar, soles, numero, num, hoyISO, fechaCorta, avisar, mensajeError, ocupado,
   leerParam, escribirParams, segmentos, ETIQUETA_METODO, METODOS, normalizar,
 } from './ui.js';
-import { cargarProductos, buscarProductos, nombreLargo } from './productos.js';
+import { cargarProductos, productosGuardados, buscarProductos, nombreLargo } from './productos.js';
 
-const { esAdmin } = await iniciarPagina('stock');
+const { esAdmin, session } = await iniciarPagina('stock');
+const uid = session.user.id;
 const $id = (id) => document.getElementById(id);
 
 let productos = [];
@@ -108,16 +109,16 @@ function llenarSelectores() {
   }
 }
 
-async function recargar() {
+async function recargar({ conCompras = true } = {}) {
   try {
-    productos = await cargarProductos();
+    productos = await cargarProductos(uid);
   } catch (error) {
     llenar($id('filas'), el('tr', {}, el('td', { colspan: 8 }, el('div', { class: 'aviso aviso--error', role: 'alert' }, mensajeError(error)))));
     return;
   }
   llenarSelectores();
   dibujarTabla();
-  if (esAdmin) cargarCompras();
+  if (esAdmin && conCompras) return cargarCompras();
 }
 
 /* ---------- Compras recientes (admin) ---------- */
@@ -293,4 +294,15 @@ if (esAdmin) {
 }
 
 dibujarCabecera();
-await recargar();
+// Lo guardado de la última visita se ve al instante; el servidor lo confirma enseguida.
+const guardados = productosGuardados(uid);
+if (guardados) {
+  productos = guardados;
+  llenarSelectores();
+  dibujarTabla();
+}
+try {
+  await Promise.all([recargar({ conCompras: false }), esAdmin ? cargarCompras() : null]);
+} finally {
+  paginaLista();
+}

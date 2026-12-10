@@ -1,6 +1,6 @@
 // Caja y reportes: cierre del día como en el cuaderno, gastos, totales por persona y por máquina.
 import { supabase } from './supabase.js';
-import { iniciarPagina } from './layout.js';
+import { iniciarPagina, paginaLista } from './layout.js';
 import {
   el, llenar, icono, soles, numero, num, hoyISO, sumarDias, fechaLarga, fechaCorta, hora, fmtHM, fmtDuracion,
   avisar, avisarError, mensajeError, ocupado, confirmar, leerParam, escribirParams, segmentos, descargarCSV,
@@ -417,5 +417,10 @@ $id('btn-csv-laser').addEventListener('click', async (e) => {
   }
 });
 
-await cargarPersonas();
-await cargar();
+// Personas y reportes a la vez; si el enlace traía una persona elegida, se vuelve a dibujar con ese filtro.
+try {
+  await Promise.all([cargarPersonas(), cargar()]);
+  if (persona.value) dibujar();
+} finally {
+  paginaLista();
+}

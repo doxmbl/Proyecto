@@ -1,0 +1,6 @@
+Fuentes servidas desde este sitio (subconjunto «latin» de Google Fonts):
+
+- Inter (inter-latin-v21.woff2): Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter).
+- Kalam (kalam-400/700-latin-v18.woff2): Copyright 2014 Indian Type Foundry (info@indiantypefoundry.com).
+
+Ambas se distribuyen con la SIL Open Font License, versión 1.1: https://openfontlicense.org/open-font-license-official-text/

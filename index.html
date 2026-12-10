@@ -6,15 +6,26 @@
 <title>Ingresar · Taller Láser</title>
 <meta name="description" content="Sistema del taller: horas láser por máquina, ventas de materiales, stock y caja del día.">
 <meta name="theme-color" content="#0d1838">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://esm.sh" crossorigin>
+<style>/* Cambio suave entre páginas (el resto en componentes.css). Va aquí: en un .css externo Chrome a veces no lo ve a tiempo. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 <link rel="preconnect" href="https://dmvclyinmzwqgtboicds.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fuentes/inter-latin-v21.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/componentes.css">
 <script type="module" src="js/login.js"></script>
+<!-- precargas -->
+<link rel="modulepreload" href="js/vendor/supabase.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/supabase.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/cache.js">
+<link rel="prefetch" href="js/auth.js">
+<link rel="prefetch" href="js/layout.js">
+<link rel="prefetch" href="js/laser.js">
+<!-- /precargas -->
 </head>
 <body>
 <main class="acceso" id="contenido">

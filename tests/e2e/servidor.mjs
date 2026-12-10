@@ -8,6 +8,7 @@
 //
 // Uso manual:  node tests/e2e/servidor.mjs --preparar [--puerto 8787]
 import http from 'node:http';
+import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
@@ -512,6 +513,11 @@ export async function iniciarServidor({
   secreto = crypto.randomBytes(32).toString('hex'),
   configLocal = true,
   log = process.env.E2E_LOG === '1',
+  raiz = RAIZ,
+  // 'no-store' (pruebas) o 'cloudflare': ETag + 304 y Cache-Control de _headers, como Cloudflare Pages.
+  cacheEstatico = 'no-store',
+  // Milisegundos de espera antes de responder a /auth, /rest y /functions (simula la distancia a Supabase).
+  latenciaApi = 0,
 } = {}) {
   const pool = new pg.Pool({ ...CONEXION, database: baseDatos, max: 8, options: '-c TimeZone=UTC' });
   let esquema = await leerEsquema(pool);
@@ -878,7 +884,21 @@ export async function iniciarServidor({
   }
 
   /* ---------- Estático ---------- */
-  const raizReal = path.resolve(RAIZ);
+  const raizReal = path.resolve(raiz);
+  // Reglas de _headers (solo Cache-Control), en orden: «/*» o «/carpeta/*» o una ruta exacta.
+  let reglasCache = [];
+  if (cacheEstatico === 'cloudflare') {
+    try {
+      const texto = await readFile(path.join(raizReal, '_headers'), 'utf8');
+      let patron = null;
+      for (const linea of texto.split(/\r?\n/)) {
+        if (/^\S/.test(linea)) patron = linea.trim();
+        else if (patron && /^\s+cache-control:/i.test(linea)) reglasCache.push([patron, linea.split(':').slice(1).join(':').trim()]);
+      }
+    } catch { /* sin _headers */ }
+  }
+  const coincide = (patron, ruta) => (patron.endsWith('*') ? ruta.startsWith(patron.slice(0, -1)) : ruta === patron);
+  const cacheDe = (ruta) => reglasCache.filter(([p]) => coincide(p, ruta)).map(([, v]) => v).pop() ?? 'public, max-age=0, must-revalidate';
   async function servirEstatico(req, res, url) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return responder(res, 405, { message: 'Method Not Allowed' });
     let ruta;
@@ -902,8 +922,22 @@ export async function iniciarServidor({
         info = await stat(archivo);
       }
       const contenido = await readFile(archivo);
+      const tipo = TIPOS[path.extname(archivo).toLowerCase()] ?? 'application/octet-stream';
+      if (cacheEstatico === 'cloudflare') {
+        const etag = `"${crypto.createHash('sha1').update(contenido).digest('hex').slice(0, 20)}"`;
+        const cabeceras = { ETag: etag, 'Cache-Control': cacheDe(ruta) };
+        if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
+        // Como Cloudflare: texto comprimido (gzip aquí; Cloudflare usa brotli, que comprime un poco más).
+        const comprimir = /^(text\/|application\/json)/.test(tipo) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+        const cuerpo = comprimir ? zlib.gzipSync(contenido, { level: 6 }) : contenido;
+        res.writeHead(200, {
+          'Content-Type': tipo, 'Content-Length': cuerpo.length, ...cabeceras,
+          ...(comprimir ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+        });
+        return res.end(req.method === 'HEAD' ? undefined : cuerpo);
+      }
       res.writeHead(200, {
-        'Content-Type': TIPOS[path.extname(archivo).toLowerCase()] ?? 'application/octet-stream',
+        'Content-Type': tipo,
         'Content-Length': contenido.length,
         'Cache-Control': 'no-store',
       });
@@ -969,6 +1003,9 @@ export async function iniciarServidor({
           'Access-Control-Max-Age': '600',
         });
         return res.end();
+      }
+      if (latenciaApi && /^\/(auth|rest|functions)\/v1\//.test(url.pathname)) {
+        await new Promise((ok) => setTimeout(ok, latenciaApi));
       }
       if (url.pathname.startsWith('/auth/v1/')) {
         res.setHeader('x-supabase-api-version', '2024-01-01');

@@ -3,3 +3,11 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# JS, CSS y fuentes se piden con ?v=<huella> (scripts/armar-dist.mjs): si cambian, cambia la dirección.
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/fuentes/*
+  Cache-Control: public, max-age=31536000, immutable

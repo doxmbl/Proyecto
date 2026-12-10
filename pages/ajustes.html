@@ -5,19 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ajustes · Taller Láser</title>
 <meta name="theme-color" content="#0d1838">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://esm.sh" crossorigin>
+<style>/* Cambio suave entre páginas (el resto en componentes.css). Va aquí: en un .css externo Chrome a veces no lo ve a tiempo. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 <link rel="preconnect" href="https://dmvclyinmzwqgtboicds.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="../fuentes/inter-latin-v21.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/tokens.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/componentes.css">
 <script type="module" src="../js/ajustes.js"></script>
+<!-- precargas -->
+<link rel="modulepreload" href="../js/vendor/supabase.js">
+<link rel="modulepreload" href="../js/config.js">
+<link rel="modulepreload" href="../js/supabase.js">
+<link rel="modulepreload" href="../js/cache.js">
+<link rel="modulepreload" href="../js/auth.js">
+<link rel="modulepreload" href="../js/ui.js">
+<link rel="modulepreload" href="../js/layout.js">
+<link rel="modulepreload" href="../js/validar-usuario.js">
+<!-- /precargas -->
 </head>
-<body>
+<body class="con-nav">
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<main class="pagina" id="contenido" tabindex="-1">
+<header class="barra">
+  <div class="barra__dentro">
+    <a class="marca" href="laser.html" translate="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.9 4.9l2.8 2.8"/><path d="M16.3 16.3l2.8 2.8"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.9 19.1l2.8-2.8"/><path d="M16.3 7.7l2.8-2.8"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span class="mano">Taller Láser</span></a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="laser.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Láser</span></a>
+      <a href="ventas.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg><span>Ventas</span></a>
+      <a href="stock.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Stock</span></a>
+      <a href="caja.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Caja</span></a>
+      <a href="ajustes.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg><span id="nav-ajustes">Ajustes</span></a>
+    </nav>
+    <div class="usuario">
+      <span class="usuario__nombre" id="usuario-nombre"></span>
+      <span class="usuario__rol" id="usuario-rol"></span>
+      <button class="btn-salir" type="button" id="btn-salir">Salir</button>
+    </div>
+  </div>
+</header>
+<script>
+/* Pinta el nombre y el rol guardados antes del primer cuadro; js/auth.js los confirma con el servidor. */
+(function () {
+  try {
+    var p = JSON.parse(localStorage.getItem('taller.perfil') || 'null'), s = null;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (/^sb-.+-auth-token$/.test(k)) s = JSON.parse(localStorage.getItem(k));
+    }
+    if (!p || !s || !s.user || s.user.id !== p.id) return;
+    var nombre = document.getElementById('usuario-nombre');
+    nombre.textContent = p.nombre;
+    nombre.title = p.email || '';
+    document.getElementById('usuario-rol').textContent = p.rol === 'admin' ? 'Admin' : 'Vendedor';
+    if (p.rol !== 'admin') document.getElementById('nav-ajustes').textContent = 'Cuenta';
+  } catch (e) { /* sin datos guardados: los pone js/layout.js */ }
+})();
+</script>
+<main class="pagina" id="contenido" tabindex="-1" aria-busy="true">
   <div class="encabezado">
     <div>
       <h1 id="titulo-pagina">Ajustes</h1>
