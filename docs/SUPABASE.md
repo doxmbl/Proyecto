@@ -10,6 +10,7 @@
 | RLS | Activada en las 9 tablas |
 | Registro público (sign up) | **Desactivado**: solo el admin crea usuarios |
 | `js/config.js` | Con la URL y la **anon key** (pública) |
+| Edge Function `crear-usuario` | **Pendiente de instalar** (necesita un token de acceso; ver «Crear usuarios desde el sistema») |
 | Prueba de humo en producción | Correcta (`supabase/tests/humo_produccion.sql`, no deja datos) |
 
 ## 1. Crear tu usuario (el primero será admin)
@@ -21,9 +22,25 @@
 
 ## 2. Agregar a otras personas
 
-Repite el paso anterior con el correo de cada persona: entran como **vendedor**. En el sistema, en
-**Ajustes → Usuarios**, puedes ponerles nombre, hacerlas admin o quitarles el acceso. Cada persona puede cambiar su
-contraseña en **Cuenta** (o **Ajustes** si es admin).
+Desde el sistema: **Ajustes → Usuarios → + Usuario**. Escribes nombre, correo, contraseña y rol (vendedor o admin), y
+la persona ya puede ingresar. Solo lo ve el admin. Después, en la misma tabla, puedes cambiarle el nombre o el rol, o
+quitarle el acceso. Cada persona puede cambiar su contraseña en **Cuenta** (o **Ajustes** si es admin).
+
+Si la función todavía no está instalada, se puede hacer igual que el paso 1, desde el panel de Supabase.
+
+### Crear usuarios desde el sistema (Edge Function `crear-usuario`)
+
+Crear una cuenta necesita la clave `service_role`, que nunca puede ir en la página. Por eso lo hace una Edge Function
+(`supabase/functions/crear-usuario/`). Supabase le da la clave dentro de su servidor. La función comprueba que quien
+llama sea un **admin activo**, crea la cuenta ya confirmada y le pone el nombre y el rol. Las reglas de validación
+están en `validar.js`, que es una copia idéntica de `js/validar-usuario.js` (una prueba lo verifica).
+
+Instalarla o actualizarla (con un token de acceso `sbp_…` que luego revocas):
+
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... npx supabase functions deploy crear-usuario \
+  --project-ref dmvclyinmzwqgtboicds --use-api
+```
 
 ## 3. Primeros pasos en el sistema (admin)
 

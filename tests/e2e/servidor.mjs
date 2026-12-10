@@ -14,6 +14,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { RAIZ, CONEXION, claveCorrecta, hashClave } from './base-datos.mjs';
+import { validarNuevoUsuario, MENSAJES } from '../../supabase/functions/crear-usuario/validar.js';
 
 /* ====================================================================================
  * JWT HS256
@@ -913,6 +914,43 @@ export async function iniciarServidor({
     }
   }
 
+  /* ---------- Edge Functions (imita supabase/functions/crear-usuario/index.ts) ---------- */
+  async function manejarFunciones(req, res, url) {
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    const nombre = url.pathname.slice('/functions/v1/'.length);
+    if (nombre !== 'crear-usuario') return responder(res, 404, { code: 'NOT_FOUND', message: 'Requested function was not found' }, cors);
+    if (req.method !== 'POST') return responder(res, 405, { error: 'Método no permitido.' }, cors);
+    // Como el gateway con verify_jwt: sin un JWT válido no llega a la función.
+    let claims;
+    try { claims = claimsDe(req, { requerido: true }); } catch { return responder(res, 401, { code: 401, message: 'Invalid JWT' }, cors); }
+    if (!claims?.sub) return responder(res, 401, { error: MENSAJES.sinSesion }, cors);
+    const { rows: [quien] } = await pool.query('select rol, activo from public.perfiles where id = $1', [claims.sub]);
+    if (!quien || quien.rol !== 'admin' || !quien.activo) return responder(res, 403, { error: MENSAJES.soloAdmin }, cors);
+    let cuerpo;
+    try { cuerpo = JSON.parse(await leerCuerpo(req)); } catch { return responder(res, 400, { error: 'Faltan los datos del usuario.' }, cors); }
+    const { datos, error } = validarNuevoUsuario(cuerpo);
+    if (error) return responder(res, 400, { error }, cors);
+    if (await buscarUsuario('email', datos.email)) return responder(res, 409, { error: MENSAJES.correoExiste }, cors);
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('begin');
+      const { rows: [u] } = await cliente.query(
+        `insert into auth.users (email, raw_user_meta_data, encrypted_password)
+         values ($1, jsonb_build_object('nombre', $2::text), $3) returning id`,
+        [datos.email, datos.nombre, hashClave(datos.password)]);
+      const { rows: [usuario] } = await cliente.query(
+        `update public.perfiles set nombre = $2, rol = $3::public.rol_usuario where id = $1
+         returning id, nombre, email, rol, activo`, [u.id, datos.nombre, datos.rol]);
+      await cliente.query('commit');
+      return responder(res, 201, { usuario }, cors);
+    } catch (e) {
+      await cliente.query('rollback');
+      throw e;
+    } finally {
+      cliente.release();
+    }
+  }
+
   /* ---------- Enrutador ---------- */
   const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -937,6 +975,7 @@ export async function iniciarServidor({
         return await manejarAuth(req, res, url);
       }
       if (url.pathname.startsWith('/rest/v1/')) return await manejarRest(req, res, url);
+      if (url.pathname.startsWith('/functions/v1/')) return await manejarFunciones(req, res, url);
       return await servirEstatico(req, res, url);
     } catch (e) {
       if (res.headersSent) { res.end(); return; }

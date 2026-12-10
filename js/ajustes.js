@@ -2,6 +2,7 @@
 import { supabase } from './supabase.js';
 import { iniciarPagina } from './layout.js';
 import { el, llenar, soles, fmtHM, pad2, num, avisar, mensajeError, ocupado, confirmar } from './ui.js';
+import { validarNuevoUsuario, CLAVE_MINIMA } from './validar-usuario.js';
 
 const { perfil, esAdmin, session } = await iniciarPagina('ajustes');
 const $id = (id) => document.getElementById(id);
@@ -20,7 +21,7 @@ $id('form-clave').addEventListener('submit', async (e) => {
   const err = $id('error-clave');
   err.textContent = '';
   const nueva = form.nueva.value;
-  if (nueva.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; form.nueva.focus(); return; }
+  if (nueva.length < CLAVE_MINIMA) { err.textContent = `La contraseña debe tener al menos ${CLAVE_MINIMA} caracteres.`; form.nueva.focus(); return; }
   if (nueva !== form.repetir.value) { err.textContent = 'Las dos contraseñas no coinciden.'; form.repetir.focus(); return; }
   const boton = $id('btn-clave');
   ocupado(boton, true);
@@ -184,6 +185,59 @@ function iniciarAdmin() {
     cargarUsuarios();
   });
 
+  /* ---------- Nuevo usuario (Edge Function crear-usuario) ---------- */
+  const formN = $id('form-nuevo-usuario');
+  $id('btn-nuevo-usuario').addEventListener('click', () => {
+    formN.reset();
+    formN.password.type = 'password';
+    $id('error-nuevo-usuario').textContent = '';
+    $id('dlg-nuevo-usuario').showModal();
+    formN.nombre.focus();
+  });
+  $id('nu-mostrar').addEventListener('change', (e) => { formN.password.type = e.currentTarget.checked ? 'text' : 'password'; });
+
+  formN.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $id('error-nuevo-usuario');
+    err.textContent = '';
+    const datos = {
+      nombre: formN.nombre.value.trim(),
+      email: formN.email.value.trim().toLowerCase(),
+      password: formN.password.value,
+      rol: formN.querySelector('input[name="rol"]:checked')?.value ?? 'vendedor',
+    };
+    const { error: invalido } = validarNuevoUsuario(datos);
+    if (invalido) {
+      err.textContent = invalido;
+      const campo = /nombre/i.test(invalido) ? formN.nombre : /correo/i.test(invalido) ? formN.email : /contraseña/i.test(invalido) ? formN.password : null;
+      campo?.focus();
+      return;
+    }
+    const boton = $id('btn-crear-usuario');
+    ocupado(boton, true);
+    const { data, error } = await supabase.functions.invoke('crear-usuario', { body: datos });
+    ocupado(boton, false);
+    if (error) { err.textContent = await mensajeFuncion(error); return; }
+    $id('dlg-nuevo-usuario').close();
+    avisar(`Usuario «${data?.usuario?.nombre ?? datos.nombre}» creado. Ya puede ingresar con ${datos.email}.`);
+    cargarUsuarios();
+  });
+
   cargarMaquinas();
   cargarUsuarios();
+}
+
+/** Mensaje claro para un error de supabase.functions.invoke. */
+async function mensajeFuncion(error) {
+  const respuesta = error?.context;
+  if (respuesta && typeof respuesta.json === 'function') {
+    try {
+      const cuerpo = await respuesta.clone().json();
+      if (cuerpo?.error) return cuerpo.error;
+    } catch { /* sin cuerpo JSON */ }
+    if (respuesta.status === 401) return 'Tu sesión venció. Vuelve a ingresar.';
+    if (respuesta.status === 404) return 'La función para crear usuarios no está instalada en Supabase.';
+  }
+  if (error?.name === 'FunctionsFetchError') return 'Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.';
+  return mensajeError(error);
 }

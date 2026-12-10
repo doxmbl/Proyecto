@@ -145,7 +145,7 @@ export function mensajeError(error) {
   if (/invalid login credentials/i.test(msg)) return 'Correo o contraseña incorrectos.';
   if (/email not confirmed/i.test(msg)) return 'Tu correo aún no está confirmado. Pide al administrador que lo confirme en Supabase.';
   if (/should be different from the old password|same_password/i.test(msg)) return 'La nueva contraseña debe ser distinta de la actual.';
-  if (/password should be at least|weak_password/i.test(msg)) return 'La contraseña es muy corta o muy simple. Usa al menos 8 caracteres.';
+  if (/password should be at least|weak_password/i.test(msg)) return 'La contraseña es muy corta o muy simple. Usa al menos 6 caracteres.';
   if (/reauthentication|reauthenticate/i.test(msg)) return 'Por seguridad, sal y vuelve a ingresar antes de cambiar la contraseña.';
   if (code === '42501' || /row-level security|permission denied/i.test(msg))
     return 'No tienes permiso para hacer esto. Si crees que es un error, avisa al administrador.';

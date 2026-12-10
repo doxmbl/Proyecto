@@ -585,7 +585,7 @@ prueba('Ajustes (vendedora): «Mi cuenta» solo con la contraseña; el cambio de
   await nueva.fill('corta');
   await repetir.fill('corta');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
-  await esperarTexto(page.locator('#error-clave'), 'al menos 8 caracteres');
+  await esperarTexto(page.locator('#error-clave'), 'al menos 6 caracteres');
   await nueva.fill('ana-clave-nueva-2');
   await repetir.fill('ana-clave-nueva-X');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
@@ -692,6 +692,84 @@ prueba('Anular (admin): una sesión láser anulada deja de contar y una venta an
   assert.deepEqual(await filasCuaderno(page), [
     'Láser | 156.00', 'Materiales | 0.00', 'Total | 156.00', '− Gastos en efectivo | 3.00', 'Efectivo en caja | S/ 153.00',
   ]);
+  sinErrores(page);
+});
+
+/* =====================================================================================
+ * Crear usuarios desde Ajustes (Edge Function crear-usuario)
+ * ===================================================================================== */
+prueba('Usuarios: la validación es la misma en la página y en la Edge Function (archivos idénticos)', async () => {
+  const pagina = readFileSync(path.join(RAIZ, 'js', 'validar-usuario.js'), 'utf8');
+  const funcion = readFileSync(path.join(RAIZ, 'supabase', 'functions', 'crear-usuario', 'validar.js'), 'utf8');
+  assert.equal(pagina, funcion, 'js/validar-usuario.js y supabase/functions/crear-usuario/validar.js deben ser iguales');
+});
+
+prueba('Usuarios (admin): «+ Usuario» crea a Carla como vendedora, avisa si el correo ya existe, y Carla entra con su clave', async () => {
+  const { page } = sesion.dueno;
+  await ir(page, srv, 'ajustes.html');
+  await esperarTexto(filaCon(page, '#usuarios', /^Beto/), 'Activo');
+  const dlg = page.locator('#dlg-nuevo-usuario');
+  await page.getByRole('button', { name: '+ Usuario' }).click();
+  await dlg.waitFor();
+  assert.equal(await dlg.locator('input[name="rol"][value="vendedor"]').isChecked(), true, 'vendedor viene marcado');
+
+  await dlg.getByRole('button', { name: 'Crear usuario' }).click();
+  await esperarTexto(page.locator('#error-nuevo-usuario'), 'Escribe el nombre de la persona.');
+  await dlg.getByLabel('Nombre').fill('Carla');
+  await dlg.getByLabel('Correo').fill('carla@');
+  await dlg.getByRole('button', { name: 'Crear usuario' }).click();
+  await esperarTexto(page.locator('#error-nuevo-usuario'), 'Escribe un correo válido');
+  await dlg.getByLabel('Correo').fill(' Carla@Taller.pe ');
+  await dlg.getByLabel('Contraseña', { exact: true }).fill('corta');
+  await dlg.getByRole('button', { name: 'Crear usuario' }).click();
+  await esperarTexto(page.locator('#error-nuevo-usuario'), 'al menos 6 caracteres');
+  await dlg.getByLabel('Contraseña', { exact: true }).fill('carla1');
+  await dlg.getByLabel('Mostrar contraseña').check();
+  assert.equal(await dlg.getByLabel('Contraseña', { exact: true }).getAttribute('type'), 'text');
+  await dlg.getByRole('button', { name: 'Crear usuario' }).click();
+  await esperarAviso(page, 'Usuario «Carla» creado. Ya puede ingresar con carla@taller.pe.');
+  const carla = filaCon(page, '#usuarios', 'Carla');
+  await esperarTexto(carla, 'Vendedor');
+  await esperarTexto(carla, 'carla@taller.pe');
+  assert.deepEqual(await consultar(BASE, "select nombre, rol::text, activo from public.perfiles where email = 'carla@taller.pe'"),
+    [{ nombre: 'Carla', rol: 'vendedor', activo: true }]);
+
+  // El mismo correo otra vez: mensaje claro y el diálogo sigue abierto.
+  permitirError(page, /status of 409/);
+  await page.getByRole('button', { name: '+ Usuario' }).click();
+  await dlg.waitFor();
+  assert.equal(await dlg.getByLabel('Nombre').inputValue(), '', 'el formulario se limpia al abrir');
+  await dlg.getByLabel('Nombre').fill('Otra Carla');
+  await dlg.getByLabel('Correo').fill('carla@taller.pe');
+  await dlg.getByLabel('Contraseña', { exact: true }).fill('otra-clave-123');
+  await dlg.locator('label', { hasText: 'Admin' }).click();
+  await dlg.getByRole('button', { name: 'Crear usuario' }).click();
+  await esperarTexto(page.locator('#error-nuevo-usuario'), 'Ya existe un usuario con ese correo.');
+  assert.equal(await dlg.isVisible(), true);
+  await dlg.getByRole('button', { name: 'Cancelar' }).click();
+  const [{ n }] = await consultar(BASE, "select count(*)::int as n from public.perfiles where email = 'carla@taller.pe'");
+  assert.equal(n, 1);
+  sinErrores(page);
+
+  // Carla entra con la clave que le pusieron y es vendedora.
+  const c = await entrar(nav, srv, { email: 'carla@taller.pe', clave: 'carla1' }, MOVIL);
+  assert.deepEqual(await textos(c.page.locator('nav.nav a')), ['Láser', 'Ventas', 'Stock', 'Caja', 'Cuenta']);
+  sinErrores(c.page);
+  await nav.cerrarContexto(c.context);
+});
+
+prueba('Usuarios: una vendedora que llama directo a la función recibe 403 y no se crea nada', async () => {
+  const { page } = sesion.ana;
+  permitirError(page, /status of 403/);
+  const r = await page.evaluate(async () => {
+    const { supabase } = await import('/js/supabase.js');
+    const { error } = await supabase.functions.invoke('crear-usuario', {
+      body: { nombre: 'Intruso', email: 'intruso@taller.pe', password: 'intruso-123', rol: 'admin' },
+    });
+    return { estado: error?.context?.status ?? null, cuerpo: error?.context ? await error.context.json() : null };
+  });
+  assert.deepEqual(r, { estado: 403, cuerpo: { error: 'Solo un administrador activo puede crear usuarios.' } });
+  assert.deepEqual(await consultar(BASE, "select id from auth.users where email = 'intruso@taller.pe'"), []);
   sinErrores(page);
 });
 
