@@ -121,7 +121,7 @@ function iniciarAdmin() {
     ocupado(boton, false);
     if (error) { err.textContent = mensajeError(error); return; }
     $id('dlg-maquina').close();
-    avisar(editando ? `Máquina "${nombre}" actualizada.` : `Máquina "${nombre}" agregada.`);
+    avisar(editando ? `Máquina «${nombre}» actualizada.` : `Máquina «${nombre}» agregada.`);
     cargarMaquinas();
   });
 
@@ -176,7 +176,7 @@ function iniciarAdmin() {
     ocupado(boton, false);
     if (error) { err.textContent = mensajeError(error); return; }
     $id('dlg-usuario').close();
-    avisar(`Usuario "${nombre}" actualizado.`);
+    avisar(`Usuario «${nombre}» actualizado.`);
     if (usuario.id === perfil.id && (rol !== 'admin' || !cambios.activo)) {
       location.reload();
       return;

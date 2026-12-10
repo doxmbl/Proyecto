@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
+<link rel="preconnect" href="https://dmvclyinmzwqgtboicds.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/tokens.css">
 <link rel="stylesheet" href="../css/base.css">
@@ -38,7 +39,8 @@
         </div>
         <span class="campo__ayuda" id="ayuda-buscar">Escribe como en el cuaderno: «2 panka 1.5» o «1/2 liner 1», y presiona Enter.</span>
       </div>
-      <ul class="resultados" id="resultados" aria-label="Productos encontrados" aria-live="polite"></ul>
+      <p class="sr-only" id="estado-busqueda" role="status"></p>
+      <ul class="resultados" id="resultados" aria-label="Productos encontrados"></ul>
 
       <div class="tarjeta__cabeza">
         <h3>Productos de la venta</h3>

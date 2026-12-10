@@ -42,7 +42,7 @@ function dibujarTabla() {
   if (filtroBajo.checked) lista = lista.filter(esBajo);
 
   const bajos = visibles.filter((p) => p.activo && esBajo(p)).length;
-  $id('resumen-stock').textContent = `${visibles.length} productos${bajos ? ` · ${bajos} con poco stock` : ''}`;
+  $id('resumen-stock').textContent = `${visibles.length} ${visibles.length === 1 ? 'producto' : 'productos'}${bajos ? ` · ${bajos} con poco stock` : ''}`;
   $id('conteo').textContent = lista.length === visibles.length ? '' : `Mostrando ${lista.length} de ${visibles.length}`;
 
   if (!lista.length) {
@@ -181,7 +181,7 @@ formCompra.addEventListener('submit', async (e) => {
   ocupado(boton, false);
   if (error) { err.textContent = mensajeError(error); return; }
   $id('dlg-compra').close();
-  avisar(`Compra registrada: ${numero(cantidad)} planchas · ${soles(cantidad * costo)}`);
+  avisar(`Compra registrada: ${numero(cantidad)} ${cantidad === 1 ? 'plancha' : 'planchas'} · ${soles(cantidad * costo)}`);
   recargar();
 });
 

@@ -1,0 +1,244 @@
+INSERT 0 3
+ nombre |   rol    
+--------+----------
+ Ana    | vendedor
+ Dueño  | admin
+ beto   | vendedor
+(3 rows)
+
+--- anon ve productos (esperado 0)
+SET
+ count 
+-------
+     0
+(1 row)
+
+RESET
+--- ana crea máquina (esperado error RLS)
+SET
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ERROR:  new row violates row-level security policy for table "maquinas"
+--- admin crea máquinas
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+INSERT 0 2
+--- ana: sesión 3234:07 -> 3236:43 con fecha vieja (se fuerza hoy)
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ fecha_hoy | minutos | tarifa_minuto | monto  | monto_pagado | metodo_pago 
+-----------+---------+---------------+--------+--------------+-------------
+ t         |     156 |          1.00 | 156.00 |       156.00 | efectivo
+(1 row)
+
+INSERT 0 1
+--- ana intenta registrar a nombre de beto (error)
+ERROR:  new row violates row-level security policy for table "sesiones_laser"
+--- lectura final menor (error)
+ERROR:  new row for relation "sesiones_laser" violates check constraint "lectura_final_mayor"
+--- beto: hueco 10 min, 37 min por yape pagando 30
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000c
+(1 row)
+
+ minutos | monto | monto_pagado 
+---------+-------+--------------
+      37 | 37.00 |        30.00
+(1 row)
+
+INSERT 0 1
+ nombre  |   ult   
+---------+---------
+ Láser 1 | 3237:30
+ Láser 2 | 
+(2 rows)
+
+--- ana ve sus sesiones (esperado 1)
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ count 
+-------
+     1
+(1 row)
+
+--- línea de tiempo vista por ana (monto de beto oculto)
+ vendedor | es_mia | minutos | monto  | metodo_pago 
+----------+--------+---------+--------+-------------
+ Ana      | t      |     156 | 156.00 | efectivo
+ beto     | f      |      37 |        | 
+(2 rows)
+
+--- resumen láser ana (monto null) / admin
+ maquina | sesiones | minutos_contador | minutos_cobrados | minutos_perdidos | monto 
+---------+----------+------------------+------------------+------------------+-------
+ Láser 1 |        2 |              203 |              193 |               10 |      
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+ maquina | minutos_perdidos | monto  
+---------+------------------+--------
+ Láser 1 |               10 | 193.00
+(1 row)
+
+--- ana registra venta: 2 panka 1.5 + media liner 1 + otro concepto 20
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ venta_id 
+----------
+        1
+(1 row)
+
+ total | ?column? |                                                    string_agg                                                    
+-------+----------+------------------------------------------------------------------------------------------------------------------
+ 52.00 | t        | Panka 1.5 · 100x70 entera x2.0 = 28.00 | Liner 1 · 100x70 media x1.0 = 4.00 | Corte especial unidad x1.0 = 20.00
+(1 row)
+
+--- ana intenta cambiar total (0 filas) e insertar venta con total falso (queda 0)
+UPDATE 0
+ total 
+-------
+  0.00
+(1 row)
+
+INSERT 0 1
+--- ana: venta vacía (error) y cartulina sin precio (error)
+ERROR:  La venta no tiene productos.
+CONTEXT:  PL/pgSQL function public.registrar_venta(jsonb,public.metodo_pago,numeric,text,text) line 12 at RAISE
+ERROR:  El producto "Cartulina · 65x50" no tiene precio. Escribe el precio en la línea.
+CONTEXT:  PL/pgSQL function public.registrar_venta(jsonb,public.metodo_pago,numeric,text,text) line 41 at RAISE
+--- beto no ve ventas de ana y no puede agregar líneas
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000c
+(1 row)
+
+ ventas_visibles 
+-----------------
+               0
+(1 row)
+
+ERROR:  new row violates row-level security policy for table "venta_items"
+ERROR:  new row violates row-level security policy for table "venta_items"
+--- stock visto por ana (sin costo)
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ material | espesor | precio_media | stock | costo_promedio 
+----------+---------+--------------+-------+----------------
+ Liner    | 1       |         4.00 |  -0.5 |               
+ Liner    | 1.5     |         6.00 |     0 |               
+ Panka    | 1       |         4.00 |     0 |               
+ Panka    | 1.5     |         7.00 |  -2.0 |               
+(4 rows)
+
+--- ana compra (error)
+ERROR:  new row violates row-level security policy for table "compras"
+--- admin compra 10 panka 1.5 a 9.00
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+INSERT 0 1
+ material | espesor | stock | costo_promedio | ?column? 
+----------+---------+-------+----------------+----------
+ Panka    | 1.5     |   8.0 |           9.00 | t
+(1 row)
+
+--- gastos y reportes
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+INSERT 0 1
+ vendedor |   origen   | metodo_pago | registros | minutos | total  | pagado 
+----------+------------+-------------+-----------+---------+--------+--------
+ Ana      | gasto      | efectivo    |         1 |         |   3.00 |   3.00
+ Ana      | laser      | efectivo    |         1 |     156 | 156.00 | 156.00
+ Ana      | materiales | efectivo    |         1 |         |  52.00 |  52.00
+(3 rows)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+--- admin ve todo
+ vendedor |   origen   | metodo_pago | registros | minutos | total  | pagado 
+----------+------------+-------------+-----------+---------+--------+--------
+ Ana      | gasto      | efectivo    |         1 |         |   3.00 |   3.00
+ Ana      | laser      | efectivo    |         1 |     156 | 156.00 | 156.00
+ Ana      | materiales | efectivo    |         1 |         |  52.00 |  52.00
+ beto     | laser      | yape        |         1 |      37 |  37.00 |  30.00
+(4 rows)
+
+ vendedor |      concepto      | presentacion | cantidad | total 
+----------+--------------------+--------------+----------+-------
+ Ana      | Panka 1.5 · 100x70 | entera       |      2.0 | 28.00
+ Ana      | Corte especial     | unidad       |      1.0 | 20.00
+ Ana      | Liner 1 · 100x70   | media        |      1.0 |  4.00
+(3 rows)
+
+--- admin se quita el rol (error) / desactiva a beto
+ERROR:  Debe quedar al menos un administrador activo.
+CONTEXT:  PL/pgSQL function public.proteger_ultimo_admin() line 9 at RAISE
+UPDATE 1
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000c
+(1 row)
+
+--- beto inactivo ve productos (esperado 0) y no registra
+ count 
+-------
+     0
+(1 row)
+
+ERROR:  new row violates row-level security policy for table "gastos"
+--- admin anula venta y el stock vuelve
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+UPDATE 1
+ material | espesor | stock 
+----------+---------+-------
+ Panka    | 1.5     |  10.0
+(1 row)
+
+--- 0005: ana intenta poner su propia tarifa (se fuerza la de la máquina)
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+ tarifa_minuto | monto 
+---------------+-------
+          1.00 | 60.00
+(1 row)
+
+INSERT 0 1

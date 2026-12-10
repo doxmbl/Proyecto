@@ -9,7 +9,7 @@ import { cargarProductos, buscarProductos, interpretarConsulta, nombreLargo } fr
 
 const { esAdmin } = await iniciarPagina('ventas');
 
-const hoy = hoyISO();
+let hoy = hoyISO();
 const $id = (id) => document.getElementById(id);
 const buscar = $id('buscar');
 const resultados = $id('resultados');
@@ -17,6 +17,7 @@ const listaLineas = $id('lineas');
 const errorVenta = $id('error-venta');
 
 let productos = [];
+let productosCargados = false;
 let lineas = [];   // { clave, producto, concepto, presentacion, cantidad, precio, precioManual, nodos }
 let metodo = 'efectivo';
 let siguienteClave = 1;
@@ -31,13 +32,21 @@ llenar($id('metodos'), segmentos({
 /* ---------- Buscador ---------- */
 function mostrarResultados() {
   const texto = buscar.value.trim();
-  if (!texto) { llenar(resultados); return; }
+  const estado = $id('estado-busqueda');
+  if (!texto) { llenar(resultados); estado.textContent = ''; return; }
+  if (!productosCargados) {
+    llenar(resultados, el('li', { class: 'cargando', text: 'Cargando productos…' }));
+    return;
+  }
   const { cantidad, presentacion, consulta } = interpretarConsulta(texto);
   const encontrados = buscarProductos(productos.filter((p) => p.activo), consulta, 8);
+  estado.textContent = encontrados.length
+    ? `${encontrados.length} ${encontrados.length === 1 ? 'producto' : 'productos'}. Enter agrega el primero.`
+    : 'Sin resultados.';
   if (!encontrados.length) {
     llenar(resultados, el('li', { class: 'vacio' },
       el('span', { text: `No hay productos que coincidan con «${consulta}».` }),
-      el('button', { class: 'btn btn--secundario btn--chico', type: 'button', onclick: () => agregarOtro(texto) }, 'Agregar como otro concepto'),
+      el('button', { class: 'btn btn--secundario btn--chico', type: 'button', onclick: () => agregarOtro(consulta, cantidad) }, 'Agregar como otro concepto'),
     ));
     return;
   }
@@ -46,7 +55,7 @@ function mostrarResultados() {
     const precio = presentacion === 'media' ? p.precio_media : p.precio_venta;
     return el('li', {},
       el('button', {
-        type: 'button', class: i === 0 ? 'sugerido' : '',
+        type: 'button', class: i === 0 ? 'sugerido' : '', tabindex: -1,
         onclick: () => agregarProducto(p, cantidad, presentacion),
         onkeydown: navegarResultados,
       },
@@ -107,10 +116,10 @@ function agregarProducto(p, cantidad = 1, presentacion = 'entera') {
   errorVenta.textContent = '';
 }
 
-function agregarOtro(textoInicial = '') {
+function agregarOtro(textoInicial = '', cantidad = 1) {
   const linea = {
     clave: siguienteClave++, producto: null, concepto: textoInicial,
-    presentacion: 'unidad', cantidad: 1, precio: NaN, precioManual: true,
+    presentacion: 'unidad', cantidad, precio: NaN, precioManual: true,
   };
   lineas.push(linea);
   const nodo = dibujarLinea(linea);
@@ -144,20 +153,21 @@ function dibujarLinea(l) {
         nodos.concepto = el('input', {
           class: 'entrada entrada--chica', id: `${id}-concepto`, value: l.concepto, maxlength: 120,
           placeholder: 'Descripción (corte, servicio…)', autocomplete: 'off',
-          oninput: () => { l.concepto = nodos.concepto.value; },
+          oninput: () => { l.concepto = nodos.concepto.value; nodos.quitar.setAttribute('aria-label', `Quitar ${l.concepto || 'línea'}`); },
         }));
+  const deQue = () => el('span', { class: 'sr-only', text: ` de ${l.concepto || 'otro concepto'}` });
+  nodos.quitar = el('button', {
+    class: 'btn-icono linea__quitar', type: 'button', 'aria-label': `Quitar ${l.concepto || 'línea'}`, title: 'Quitar',
+    onclick: () => quitarLinea(l, li),
+  }, icono('cerrar'));
 
   const li = el('li', { class: 'linea' },
     nombre,
-    el('button', {
-      class: 'btn-icono', type: 'button', 'aria-label': `Quitar ${l.concepto || 'línea'}`, title: 'Quitar',
-      onclick: () => quitarLinea(l, li),
-    }, icono('cerrar')),
     el('div', { class: 'linea__controles' },
-      el('div', { class: 'campo' }, el('label', { for: `${id}-cant`, text: 'Cant.' }), nodos.cantidad),
+      el('div', { class: 'campo' }, el('label', { for: `${id}-cant` }, 'Cant.', deQue()), nodos.cantidad),
       l.producto
-        ? el('div', { class: 'campo' },
-            el('span', { class: 'etiqueta', text: 'Plancha', style: 'font-size: var(--t-xs); color: var(--texto-suave); font-weight: 600' }),
+        ? el('fieldset', {},
+            el('legend', {}, 'Plancha', deQue()),
             segmentos({
               nombre: `${id}-pres`, valor: l.presentacion, chicos: true,
               opciones: [['entera', 'Entera'], ['media', 'Media']],
@@ -171,9 +181,10 @@ function dibujarLinea(l) {
               },
             }))
         : null,
-      el('div', { class: 'campo' }, el('label', { for: `${id}-precio`, text: 'Precio c/u (S/)' }), nodos.precio),
+      el('div', { class: 'campo' }, el('label', { for: `${id}-precio` }, 'Precio c/u (S/)', deQue()), nodos.precio),
       nodos.subtotal,
     ),
+    nodos.quitar,
   );
   l.nodos = nodos;
   return li;
@@ -219,7 +230,7 @@ $id('form-venta').addEventListener('submit', async (e) => {
   }
   for (const l of lineas) {
     if (!l.producto && !l.concepto.trim()) {
-      errorVenta.textContent = 'Escribe la descripción del "otro concepto".';
+      errorVenta.textContent = 'Escribe la descripción del «otro concepto».';
       l.nodos.concepto.focus();
       return;
     }
@@ -238,6 +249,11 @@ $id('form-venta').addEventListener('submit', async (e) => {
   const pagado = num(pagadoTxt);
   if (pagadoTxt && !(pagado >= 0)) {
     errorVenta.textContent = 'Revisa el monto pagado: escribe solo números (por ejemplo 20.50).';
+    $id('pagado').focus();
+    return;
+  }
+  if (pagadoTxt && pagado > totalVenta()) {
+    errorVenta.textContent = `El monto pagado no puede ser mayor que el total (${soles(totalVenta())}). Si te dieron un billete más grande, deja el campo vacío: el vuelto no se registra.`;
     $id('pagado').focus();
     return;
   }
@@ -334,11 +350,32 @@ async function anular(v, resumen) {
 async function recargarProductos() {
   try {
     productos = await cargarProductos();
+    productosCargados = true;
     mostrarResultados();
   } catch (error) {
     avisarError(error);
   }
 }
+
+// Enter dentro de una línea no guarda la venta: vuelve al buscador.
+$id('form-venta').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.target === buscar || e.target.type === 'submit' || e.target.tagName === 'BUTTON') return;
+  e.preventDefault();
+  buscar.focus();
+});
+
+// Avisar si se intenta salir con una venta sin guardar.
+window.addEventListener('beforeunload', (e) => {
+  if (lineas.length) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// Si la página queda abierta hasta el día siguiente, pasar al nuevo día.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || hoyISO() === hoy) return;
+  hoy = hoyISO();
+  $id('fecha-hoy').textContent = `Hoy, ${fechaLarga(hoy)}`;
+  cargarVentasHoy();
+});
 
 actualizarTotal();
 await Promise.all([recargarProductos(), cargarVentasHoy()]);

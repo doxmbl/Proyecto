@@ -9,7 +9,7 @@ import {
 
 const { esAdmin } = await iniciarPagina('laser');
 
-const hoy = hoyISO();
+let hoy = hoyISO();
 const $id = (id) => document.getElementById(id);
 const form = $id('form-sesion');
 const campos = ['ih', 'im', 'fh', 'fm'].map($id);
@@ -21,6 +21,8 @@ let maquinas = [];
 let maquina = null;
 let metodo = 'efectivo';
 let calculo = null;
+let guardando = false;
+let anuncio;
 
 $id('fecha-hoy').textContent = `Hoy, ${fechaLarga(hoy)}`;
 llenar($id('metodos'), segmentos({
@@ -54,7 +56,11 @@ function dibujarPestanas() {
     maquinas.map((m) => el('a', {
       href: `?m=${m.id}`,
       'aria-current': maquina?.id === m.id ? 'page' : null,
-      onclick: (e) => { e.preventDefault(); seleccionar(m); },
+      onclick: (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        if (!guardando) seleccionar(m);
+      },
     }, m.nombre, el('small', { text: `${soles(m.tarifa_minuto)}/min` }))),
     esAdmin ? el('button', { type: 'button', onclick: abrirNuevaMaquina }, '+ Máquina') : null,
   );
@@ -106,7 +112,7 @@ function limpiarFormulario(lecturaInicial) {
   calcular();
 }
 
-function calcular() {
+function calcular(mostrarErrores = false) {
   calculo = null;
   errorSesion.textContent = '';
   campos.forEach((c) => c.removeAttribute('aria-invalid'));
@@ -128,8 +134,10 @@ function calcular() {
     malos = [fh, fm];
   }
   if (problema) {
-    errorSesion.textContent = problema;
-    malos.forEach((c) => c.setAttribute('aria-invalid', 'true'));
+    if (mostrarErrores) {
+      errorSesion.textContent = problema;
+      malos.forEach((c) => c.setAttribute('aria-invalid', 'true'));
+    }
     return dibujarResta(null);
   }
 
@@ -145,6 +153,11 @@ function calcular() {
   };
   $id('pagado').placeholder = `Total ${soles(calculo.monto)}`;
   dibujarResta(calculo);
+  // Anunciar el resultado a lectores de pantalla cuando se deja de escribir.
+  clearTimeout(anuncio);
+  anuncio = setTimeout(() => {
+    if (calculo) $id('anuncio-resta').textContent = `${calculo.minutos} minutos, ${soles(calculo.monto)}`;
+  }, 900);
 }
 
 function dibujarResta(c) {
@@ -165,7 +178,11 @@ function dibujarResta(c) {
   );
 }
 
-campos.forEach((c) => c.addEventListener('input', calcular));
+campos.forEach((c) => {
+  c.addEventListener('input', () => calcular(false));
+  c.addEventListener('change', () => calcular(true));
+});
+$id('pagado').addEventListener('input', () => $id('pagado').removeAttribute('aria-invalid'));
 // Al completar las horas de la lectura final, pasar a los minutos.
 fh.addEventListener('keydown', (e) => { if (e.key === ':' ) { e.preventDefault(); fm.focus(); } });
 ih.addEventListener('keydown', (e) => { if (e.key === ':' ) { e.preventDefault(); im.focus(); } });
@@ -173,7 +190,8 @@ ih.addEventListener('keydown', (e) => { if (e.key === ':' ) { e.preventDefault()
 /* ---------- Guardar ---------- */
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  calcular();
+  if (guardando) return;
+  calcular(true);
   if (!calculo) {
     if (!errorSesion.textContent) errorSesion.textContent = 'Escribe la lectura inicial y la final.';
     (form.querySelector('[aria-invalid="true"]') ?? (ih.value ? fh : ih)).focus();
@@ -187,26 +205,38 @@ form.addEventListener('submit', async (e) => {
     $id('pagado').focus();
     return;
   }
+  if (pagadoTxt.trim() && pagado > calculo.monto) {
+    errorSesion.textContent = `El monto pagado no puede ser mayor que el total (${soles(calculo.monto)}). Si te dieron un billete más grande, deja el campo vacío: el vuelto no se registra.`;
+    $id('pagado').setAttribute('aria-invalid', 'true');
+    $id('pagado').focus();
+    return;
+  }
 
+  const m = maquina;
+  const c = calculo;
   const boton = $id('btn-guardar');
+  guardando = true;
+  $id('pestanas').inert = true;
   ocupado(boton, true);
   const { data, error } = await supabase.from('sesiones_laser').insert({
-    maquina_id: maquina.id,
-    lectura_inicial_min: calculo.inicial,
-    lectura_final_min: calculo.final,
+    maquina_id: m.id,
+    lectura_inicial_min: c.inicial,
+    lectura_final_min: c.final,
     metodo_pago: metodo,
     monto_pagado: pagadoTxt.trim() ? pagado : null,
     cliente: $id('cliente').value.trim() || null,
   }).select('minutos, monto').single();
   ocupado(boton, false);
+  guardando = false;
+  $id('pestanas').inert = false;
 
   if (error) {
     errorSesion.textContent = mensajeError(error);
     return;
   }
   avisar(`Sesión guardada: ${data.minutos} min · ${soles(data.monto)}`);
-  maquina.ultima_lectura_min = Math.max(maquina.ultima_lectura_min ?? 0, calculo.final);
-  limpiarFormulario(calculo.final);
+  m.ultima_lectura_min = Math.max(m.ultima_lectura_min ?? 0, c.final);
+  limpiarFormulario(c.final);
   fh.focus();
   cargarDia();
 });
@@ -335,9 +365,17 @@ formMaquina.addEventListener('submit', async (e) => {
   ocupado(boton, false);
   if (error) { err.textContent = mensajeError(error); return; }
   dlgMaquina.close();
-  avisar(`Máquina "${data.nombre}" agregada.`);
+  avisar(`Máquina «${data.nombre}» agregada.`);
   maquinas.push(data);
   seleccionar(data);
+});
+
+// Si la página queda abierta hasta el día siguiente, pasar al nuevo día.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || hoyISO() === hoy) return;
+  hoy = hoyISO();
+  $id('fecha-hoy').textContent = `Hoy, ${fechaLarga(hoy)}`;
+  if (maquina) cargarDia();
 });
 
 await cargarMaquinas();

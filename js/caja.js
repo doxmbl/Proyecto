@@ -38,6 +38,13 @@ desde.addEventListener('change', () => { if (hasta.value < desde.value) hasta.va
 hasta.addEventListener('change', () => { if (desde.value > hasta.value) desde.value = hasta.value; cambioFiltros(); });
 persona.addEventListener('change', () => { escribirParams({ persona: persona.value }); dibujar(); });
 
+function marcarRango() {
+  document.querySelectorAll('[data-rango]').forEach((b) => {
+    const [d, h] = rango(b.dataset.rango);
+    b.setAttribute('aria-pressed', String(d === desde.value && h === hasta.value));
+  });
+}
+
 function cambioFiltros() {
   if (!esFecha(desde.value) || !esFecha(hasta.value)) return;
   escribirParams({ desde: desde.value === hoy ? '' : desde.value, hasta: hasta.value === desde.value ? '' : hasta.value });
@@ -63,6 +70,7 @@ async function cargarPersonas() {
 /* ---------- Datos ---------- */
 async function cargar() {
   const n = ++peticion;
+  marcarRango();
   $id('subtitulo').textContent = textoRango();
   llenar($id('cuaderno'), el('p', { class: 'cargando', text: 'Calculando…' }));
   const args = { p_desde: desde.value, p_hasta: hasta.value };
@@ -77,6 +85,10 @@ async function cargar() {
   const error = ingresos.error || productos.error || laser.error || gastos.error;
   if (error) {
     llenar($id('cuaderno'), el('div', { class: 'aviso aviso--error', role: 'alert' }, mensajeError(error)));
+    datos = { ingresos: [], productos: [], laser: [], gastos: [] };
+    llenar($id('kpis'));
+    ['personas', 'materiales', 'maquinas', 'lista-gastos'].forEach((id) => llenar($id(id)));
+    llenar($id('personas-total'));
     return;
   }
   datos = { ingresos: ingresos.data, productos: productos.data, laser: laser.data, gastos: gastos.data };
@@ -272,14 +284,14 @@ function dibujarPersonas() {
   if (totales.length > 1) {
     const t = (campo) => totales.reduce((s, c) => s + (typeof campo === 'function' ? campo(c) : c[campo]), 0);
     llenar($id('personas-total'), el('tr', {},
-      el('td', { text: 'Total' }),
-      el('td', { class: 'num', text: soles(t('laser')) }),
-      el('td', { class: 'num', text: soles(t('materiales')) }),
-      el('td', { class: 'num', text: soles(t('total')) }),
-      el('td', { class: 'num', text: soles(t((c) => c.pagadoPor.efectivo)) }),
-      el('td', { class: 'num', text: soles(t((c) => METODOS.filter((m) => m !== 'efectivo').reduce((s, m) => s + c.pagadoPor[m], 0))) }),
-      el('td', { class: 'num', text: soles(t('porCobrar')) }),
-      el('td', { class: 'num', text: soles(t('gastosTotal')) }),
+      el('td', { class: 'principal', text: 'Total' }),
+      el('td', { class: 'num', 'data-etiqueta': 'Láser:', text: soles(t('laser')) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Materiales:', text: soles(t('materiales')) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Total:', text: soles(t('total')) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Efectivo:', text: soles(t((c) => c.pagadoPor.efectivo)) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Yape y otros:', text: soles(t((c) => METODOS.filter((m) => m !== 'efectivo').reduce((s, m) => s + c.pagadoPor[m], 0))) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Por cobrar:', text: soles(t('porCobrar')) }),
+      el('td', { class: 'num', 'data-etiqueta': 'Gastos:', text: soles(t('gastosTotal')) }),
     ));
   } else {
     llenar($id('personas-total'));

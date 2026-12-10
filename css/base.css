@@ -7,6 +7,10 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: rgb(30 64 175 / 0.15);
   background: var(--fondo);
+  scroll-padding-top: calc(var(--alto-barra) + 12px);
+}
+@media (max-width: 899px) {
+  html { scroll-padding-bottom: calc(var(--alto-nav-movil) + 12px); }
 }
 @media (pointer: fine) { html { overscroll-behavior: none; } }
 
@@ -39,7 +43,7 @@ small { font-size: var(--t-sm); }
 }
 
 /* Foco visible en todo lo interactivo */
-:focus-visible { outline: none; box-shadow: var(--foco); border-radius: var(--radio-s); }
+:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--foco); }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   border-color: var(--tinta-600);
   box-shadow: 0 0 0 3px rgb(29 78 216 / 0.28);

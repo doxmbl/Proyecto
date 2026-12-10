@@ -7,6 +7,9 @@ import { ZONA_HORARIA } from './config.js';
  * Crea un elemento de forma segura.
  * el('button', { class: 'btn', type: 'button', onclick: fn, 'aria-label': 'Quitar' }, 'Texto', otroNodo)
  */
+// Se escriben siempre como atributo (como propiedad no funcionan igual).
+const ATRIBUTOS = new Set(['list', 'form', 'translate', 'style', 'role']);
+
 export function el(tag, props = {}, ...hijos) {
   const nodo = document.createElement(tag);
   for (const [clave, valor] of Object.entries(props ?? {})) {
@@ -15,7 +18,7 @@ export function el(tag, props = {}, ...hijos) {
     else if (clave === 'text') nodo.textContent = valor;
     else if (clave === 'dataset') Object.assign(nodo.dataset, valor);
     else if (clave.startsWith('on') && typeof valor === 'function') nodo.addEventListener(clave.slice(2), valor);
-    else if (clave in nodo && !clave.includes('-') && clave !== 'list' && clave !== 'form') nodo[clave] = valor;
+    else if (clave in nodo && !clave.includes('-') && !ATRIBUTOS.has(clave)) nodo[clave] = valor;
     else nodo.setAttribute(clave, valor === true ? '' : String(valor));
   }
   agregar(nodo, hijos);
@@ -141,6 +144,9 @@ export function mensajeError(error) {
     return 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.';
   if (/invalid login credentials/i.test(msg)) return 'Correo o contraseña incorrectos.';
   if (/email not confirmed/i.test(msg)) return 'Tu correo aún no está confirmado. Pide al administrador que lo confirme en Supabase.';
+  if (/should be different from the old password|same_password/i.test(msg)) return 'La nueva contraseña debe ser distinta de la actual.';
+  if (/password should be at least|weak_password/i.test(msg)) return 'La contraseña es muy corta o muy simple. Usa al menos 8 caracteres.';
+  if (/reauthentication|reauthenticate/i.test(msg)) return 'Por seguridad, sal y vuelve a ingresar antes de cambiar la contraseña.';
   if (code === '42501' || /row-level security|permission denied/i.test(msg))
     return 'No tienes permiso para hacer esto. Si crees que es un error, avisa al administrador.';
   if (code === '23505') return 'Ya existe un registro igual. Revisa que no esté repetido.';
@@ -158,9 +164,12 @@ export function avisar(texto, tipo = 'ok') {
     contenedorAvisos = el('div', { class: 'avisos', role: 'status', 'aria-live': 'polite' });
     document.body.append(contenedorAvisos);
   }
-  const t = el('div', { class: `toast toast--${tipo}` }, texto);
+  const t = el('div', { class: `toast toast--${tipo}` }, el('span', { text: texto, style: 'flex: 1' }));
+  if (tipo === 'error') {
+    t.append(el('button', { class: 'toast__cerrar', type: 'button', 'aria-label': 'Cerrar aviso', onclick: () => t.remove() }, icono('cerrar')));
+  }
   contenedorAvisos.append(t);
-  setTimeout(() => t.remove(), tipo === 'error' ? 7000 : 4000);
+  setTimeout(() => t.remove(), tipo === 'error' ? 12000 : 4000);
 }
 export const avisarError = (error) => avisar(mensajeError(error), 'error');
 
@@ -213,7 +222,9 @@ export function escribirParams(cambios) {
 /* ---------- CSV ---------- */
 export function descargarCSV(nombreArchivo, filas) {
   const celda = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
+    let s = v === null || v === undefined ? '' : String(v);
+    // Evita que Excel ejecute fórmulas escritas en un campo (=, +, -, @).
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[";\n,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   // Separador ";" y BOM para que Excel en español lo abra bien.
