@@ -9,7 +9,7 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/sistema.test.mjs",
     "servidor": "node tests/e2e/servidor.mjs --preparar",
     "build": "node scripts/armar-dist.mjs",
-    "publicar": "npm run build && npx -y wrangler@4 deploy"
+    "publicar": "npm run build && npx -y wrangler@4 pages deploy --branch main --commit-dirty=true --force"
   },
   "devDependencies": {
     "pg": "^8.13.1"

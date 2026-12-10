@@ -35,7 +35,7 @@ npm run test:e2e    # navegador (Playwright) contra un servidor local que imita 
 
 ## Publicar
 
-Publicado en Cloudflare como **dianadiario**: https://dianadiario.patricialunaisuiza01.workers.dev
+Publicado en Cloudflare Pages: **https://dianadiario.pages.dev**
 
 Para volver a publicar después de un cambio:
 
