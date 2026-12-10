@@ -1,0 +1,7 @@
+// Publicación en Cloudflare (Workers con archivos estáticos).
+// Uso: npm run publicar   (necesita CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID en el entorno).
+{
+  "name": "dianadiario",
+  "compatibility_date": "2026-12-08",
+  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash", "not_found_handling": "none" }
+}

@@ -6,3 +6,5 @@ node_modules/
 __pycache__/
 test-results/
 tests/e2e/capturas/
+dist/
+.wrangler/

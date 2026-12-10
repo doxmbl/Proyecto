@@ -18,7 +18,7 @@ Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
   Sin frameworks (nada de React, Vue o Next) salvo que se decida explícitamente.
 - **Base de datos, auth y storage:** Supabase, usado desde el navegador con `@supabase/supabase-js`
   importado como módulo ES desde CDN (por ejemplo `https://esm.sh/@supabase/supabase-js@2`).
-- **Despliegue:** sitio estático (Vercel u otro hosting estático).
+- **Despliegue:** sitio estático en Cloudflare (`dianadiario`), con `npm run publicar` (ver README).
 
 ## Estructura
 

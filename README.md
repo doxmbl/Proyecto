@@ -35,5 +35,15 @@ npm run test:e2e    # navegador (Playwright) contra un servidor local que imita 
 
 ## Publicar
 
-Es un sitio estático: se puede publicar en Vercel tal cual (sin build). Después de publicar, agrega la URL del sitio en
+Publicado en Cloudflare como **dianadiario**: https://dianadiario.patricialunaisuiza01.workers.dev
+
+Para volver a publicar después de un cambio:
+
+```bash
+export CLOUDFLARE_API_TOKEN=...      # token de la cuenta de Cloudflare (nunca subirlo al repositorio)
+export CLOUDFLARE_ACCOUNT_ID=...
+npm run publicar                     # arma dist/ solo con index.html, pages, css, js y _headers, y lo sube
+```
+
+Los encabezados de seguridad están en `_headers`. Recomendado: agregar la URL del sitio en
 Supabase → Authentication → URL Configuration → Site URL.
