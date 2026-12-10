@@ -2,7 +2,15 @@
 
 Sistema web hecho con **HTML como base** y **Supabase** como base de datos.
 
-> Pendiente: describir de qué trata el sistema (usuarios, módulos, funciones principales).
+Sistema para un **taller de corte láser con venta de materiales**. Módulos:
+
+- **Horas láser por máquina:** restar lecturas del contador (H:MM), cobrar por minuto, guardar cada sesión,
+  autocompletar la siguiente lectura y calcular el tiempo perdido del día (tolerancia ~20 min).
+- **Stock de materiales:** productos (material + espesor + medida), compras (fecha, cantidad, precio de compra),
+  salidas (venta, uso, merma), precio de venta, margen y buscador.
+- **Panel del día e historial**, con exportación a CSV.
+
+Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Stack
 
