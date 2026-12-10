@@ -40,13 +40,17 @@ for (const f of archivos(path.join(DIST, 'css'))) {
 
 // 3. JS: de las hojas hacia arriba (cada módulo después de lo que importa).
 const IMPORT = /((?:^|[;\n])\s*(?:import|export)\s+(?:[^'";]*?\sfrom\s*)?['"])(\.{1,2}\/[^'"?]+)(['"])/g;
+// import('./x.js') con una ruta fija: módulos que se cargan solo cuando se necesitan (p. ej. js/pdf.js).
+const IMPORT_DINAMICO = /(\bimport\(\s*['"])(\.{1,2}\/[^'"?]+)(['"]\s*\))/g;
 const listos = new Set();
 function procesar(f, cadena = []) {
   if (listos.has(f)) return;
   if (cadena.includes(f)) throw new Error(`Importación circular: ${[...cadena, f].map((x) => path.relative(DIST, x)).join(' → ')}`);
   const codigo = readFileSync(f, 'utf8');
-  for (const [, , ref] of codigo.matchAll(IMPORT)) procesar(path.resolve(path.dirname(f), ref), [...cadena, f]);
-  const final = versionar(codigo, f, IMPORT);
+  for (const patron of [IMPORT, IMPORT_DINAMICO]) {
+    for (const [, , ref] of codigo.matchAll(patron)) procesar(path.resolve(path.dirname(f), ref), [...cadena, f]);
+  }
+  const final = versionar(versionar(codigo, f, IMPORT), f, IMPORT_DINAMICO);
   writeFileSync(f, final);
   huellas.set(f, huellaDe(final));
   listos.add(f);

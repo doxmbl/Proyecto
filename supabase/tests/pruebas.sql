@@ -99,3 +99,18 @@ select material, espesor, stock from stock_productos() where material='Panka' an
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
 insert into sesiones_laser (maquina_id, lectura_inicial_min, lectura_final_min, tarifa_minuto)
   select id, 4000*60, 4001*60, 0.01 from maquinas where nombre='Láser 1' returning tarifa_minuto, monto;
+
+\echo '--- 0008: máquina sin medir tiempo perdido (meta null) y resumen_laser la devuelve null'
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',false);
+insert into maquinas (nombre, meta_perdida_min) values ('Láser 3', null) returning nombre, meta_perdida_min is null as sin_meta;
+update maquinas set meta_perdida_min = null where nombre = 'Láser 1';
+select distinct maquina, meta_perdida_min is null as sin_meta from resumen_laser('2020-01-01', hoy_lima()) order by maquina;
+update maquinas set meta_perdida_min = 20 where nombre = 'Láser 1';
+\echo '--- 0008: meta negativa sigue prohibida'
+update maquinas set meta_perdida_min = -1 where nombre = 'Láser 3';
+\echo '--- borrar máquinas: vendedora no puede (0 filas), admin borra una sin sesiones, no una con sesiones'
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
+delete from maquinas where nombre = 'Láser 3';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',false);
+delete from maquinas where nombre = 'Láser 3' returning nombre;
+delete from maquinas where nombre = 'Láser 1';

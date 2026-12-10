@@ -242,3 +242,44 @@ UPDATE 1
 (1 row)
 
 INSERT 0 1
+--- 0008: máquina sin medir tiempo perdido (meta null) y resumen_laser la devuelve null
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+ nombre  | sin_meta 
+---------+----------
+ Láser 3 | t
+(1 row)
+
+INSERT 0 1
+UPDATE 1
+ maquina | sin_meta 
+---------+----------
+ Láser 1 | t
+(1 row)
+
+UPDATE 1
+--- 0008: meta negativa sigue prohibida
+ERROR:  new row for relation "maquinas" violates check constraint "maquinas_meta_perdida_min_check"
+--- borrar máquinas: vendedora no puede (0 filas), admin borra una sin sesiones, no una con sesiones
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000b
+(1 row)
+
+DELETE 0
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-00000000000a
+(1 row)
+
+ nombre  
+---------
+ Láser 3
+(1 row)
+
+DELETE 1
+ERROR:  update or delete on table "maquinas" violates foreign key constraint "sesiones_laser_maquina_id_fkey" on table "sesiones_laser"
+DETAIL:  Key is still referenced from table "sesiones_laser".

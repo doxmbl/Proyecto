@@ -133,8 +133,11 @@
 
   <section class="tarjeta" id="zona-dia" aria-labelledby="titulo-dia" hidden>
     <div class="tarjeta__cabeza">
-      <h2 id="titulo-dia">Hoy en esta máquina</h2>
-      <p id="nota-dia"></p>
+      <div>
+        <h2 id="titulo-dia">Hoy en esta máquina</h2>
+        <p id="nota-dia"></p>
+      </div>
+      <a class="btn btn--secundario btn--chico" id="pdf-dia" href="caja.html?pdf=laser">PDF del día</a>
     </div>
     <div class="kpis" id="kpis"></div>
     <ul class="lista" id="lista-sesiones"></ul>
@@ -153,11 +156,16 @@
         <label for="maq-tarifa">Tarifa por minuto (S/)</label>
         <input class="entrada entrada--num" id="maq-tarifa" name="tarifa" inputmode="decimal" value="1.00" autocomplete="off">
       </div>
+    </div>
+    <fieldset class="perdida">
+      <legend class="sr-only">Tiempo perdido</legend>
+      <label class="casilla"><input type="checkbox" id="maq-medir" name="medir" checked aria-describedby="maq-medir-ayuda"> Medir tiempo perdido</label>
       <div class="campo">
         <label for="maq-meta">Meta de tiempo perdido (min/día)</label>
         <input class="entrada entrada--num" id="maq-meta" name="meta" inputmode="numeric" value="20" autocomplete="off">
       </div>
-    </div>
+      <span class="campo__ayuda" id="maq-medir-ayuda">Minutos del contador entre sesiones que nadie cobró. Desmárcalo si esta máquina no lo necesita.</span>
+    </fieldset>
     <p class="campo__error" id="error-maquina" role="alert"></p>
     <div class="dialogo__pie">
       <button class="btn btn--secundario" type="button" value="cancelar" data-cerrar>Cancelar</button>

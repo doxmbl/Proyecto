@@ -489,6 +489,70 @@ prueba('Caja (admin): filtro por persona, exportar CSV (ventas y láser) y borra
   sinErrores(page);
 });
 
+/** Texto de un PDF hecho por js/pdf.js (contenido sin comprimir): junta las cadenas de cada «Tj». */
+function textoPDF(bytes) {
+  const crudo = Buffer.from(bytes).toString('latin1');
+  assert.ok(crudo.startsWith('%PDF-1.4') && crudo.trimEnd().endsWith('%%EOF'), 'es un PDF completo');
+  const WIN = { 0x85: '…', 0x96: '–', 0x97: '—', 0x95: '•' };
+  return [...crudo.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map(([, s]) =>
+    s.replace(/\\([0-7]{3}|.)/g, (_, e) => (e.length === 3 ? String.fromCharCode(parseInt(e, 8)) : e))
+      .replace(/[\x80-\x9f]/g, (c) => WIN[c.charCodeAt(0)] ?? c).replace(/\xa0/g, ' ')).join('\n');
+}
+
+/** Descarga lo que dispara `accion` y espera `cuantos` archivos. */
+async function descargas(page, accion, cuantos = 1) {
+  const lista = [];
+  const listo = new Promise((resolver) => {
+    const alBajar = (d) => { lista.push(d); if (lista.length === cuantos) { page.off('download', alBajar); resolver(); } };
+    page.on('download', alBajar);
+  });
+  await accion();
+  await listo;
+  return Promise.all(lista.map(async (d) => ({ nombre: d.suggestedFilename(), texto: textoPDF(readFileSync(await d.path())) })));
+}
+
+prueba('Caja (admin): «Descargar PDF» todo junto y por separado (cierre, láser por máquina, ventas y gastos)', async () => {
+  const { page } = sesion.dueno;
+  await page.getByRole('button', { name: 'Descargar PDF' }).first().click();
+  const dlg = page.locator('#dlg-pdf');
+  await dlg.waitFor();
+  await esperarTexto(dlg.locator('#pdf-alcance'), 'Todo el taller');
+  await esperar(async () => (await dlg.locator('#pdf-maquina option').count()) === 2, { mensaje: 'no cargaron las máquinas' });
+
+  // Sin secciones marcadas no descarga.
+  for (const s of ['Cierre de caja', 'Láser por máquina', 'Ventas de materiales', 'Gastos']) await dlg.getByLabel(s).uncheck();
+  await dlg.getByRole('button', { name: 'Descargar PDF' }).click();
+  await esperarTexto(dlg.locator('#error-pdf'), 'Marca al menos una sección');
+  for (const s of ['Cierre de caja', 'Láser por máquina', 'Ventas de materiales', 'Gastos']) await dlg.getByLabel(s).check();
+
+  const [junto] = await descargas(page, () => dlg.getByRole('button', { name: 'Descargar PDF' }).click());
+  assert.match(junto.nombre, /^reporte_\d{4}-\d{2}-\d{2}\.pdf$/);
+  for (const t of ['Reporte del taller', 'Todo el taller', 'Cierre de caja', 'Efectivo en caja', 'S/ 205.00', 'Por persona',
+    'Láser por máquina', 'Láser 1', '3234:07 a 3236:43', '3236:53 a 3237:30', 'Yape · debe 7.00', 'S/ 193.00',
+    'Ventas de materiales', 'Panka 1.5 · 100x70', '2 enteras', 'Resumen por producto', 'Gastos', 'Bolsa rosa', 'Página 1 de']) {
+    assert.ok(junto.texto.includes(t), `el PDF junto incluye «${t}»`);
+  }
+  await esperarAviso(page, `PDF listo: ${junto.nombre}`);
+  await esperar(() => dlg.isHidden(), { mensaje: 'el diálogo no se cerró' });
+
+  // Por separado: un archivo por sección y uno por máquina.
+  await page.getByRole('button', { name: 'Descargar PDF' }).first().click();
+  await dlg.waitFor();
+  await dlg.getByText('Por separado').click();
+  const separados = await descargas(page, () => dlg.getByRole('button', { name: 'Descargar PDF' }).click(), 4);
+  const nombres = separados.map((d) => d.nombre.replace(/_\d{4}-\d{2}-\d{2}\.pdf$/, ''));
+  assert.deepEqual(nombres, ['cierre', 'laser_laser-1', 'ventas', 'gastos']);
+  const [cierre, laser, ventas, gastos] = separados.map((d) => d.texto);
+  assert.match(cierre, /Efectivo en caja/);
+  assert.doesNotMatch(cierre, /Bolsa rosa|3234:07 a/, 'el cierre no trae el detalle de otras secciones');
+  assert.match(laser, /Láser · Láser 1/);
+  assert.match(laser, /Tarifa S\/ 1\.00\/min · meta de tiempo perdido: 20 min\/día/);
+  assert.doesNotMatch(laser, /Panka/);
+  assert.match(ventas, /Liner 1 · 100x70/);
+  assert.match(gastos, /Bolsa rosa/);
+  sinErrores(page);
+});
+
 prueba('Caja (vendedora): Ana solo ve sus propios números', async () => {
   const { page } = sesion.ana;
   await ir(page, srv, 'caja.html');
@@ -506,6 +570,34 @@ prueba('Caja (vendedora): Ana solo ve sus propios números', async () => {
   assert.doesNotMatch(todo, /Beto|Bolsa rosa|Dueño/, 'no aparecen datos de otras personas');
   const cabecera = await textos(page.locator('#cabecera-maquinas th'));
   assert.equal(cabecera.includes('Monto'), false, 'la vendedora no ve el monto por máquina');
+  sinErrores(page);
+});
+
+prueba('Caja (vendedora): el PDF de Ana solo trae sus registros; desde Láser «PDF del día» baja solo esa máquina', async () => {
+  const { page } = sesion.ana;
+  await page.getByRole('button', { name: 'Descargar PDF' }).first().click();
+  const dlg = page.locator('#dlg-pdf');
+  await dlg.waitFor();
+  await esperarTexto(dlg.locator('#pdf-alcance'), 'Solo tus registros, Ana');
+  await esperar(async () => (await dlg.locator('#pdf-maquina option').count()) === 2, { mensaje: 'no cargaron las máquinas' });
+  const [pdf] = await descargas(page, () => dlg.getByRole('button', { name: 'Descargar PDF' }).click());
+  assert.match(pdf.texto, /Solo Ana/);
+  assert.match(pdf.texto, /3234:07 a 3236:43/);
+  assert.doesNotMatch(pdf.texto, /Beto|Bolsa rosa|3236:53 a 3237:30/, 'no aparecen datos de otras personas');
+  assert.equal(pdf.texto.includes('Por persona'), false);
+
+  await ir(page, srv, 'laser.html');
+  await page.getByRole('link', { name: 'Descargar el PDF de hoy de Láser 1' }).click();
+  await page.waitForURL(/caja\.html/);
+  await dlg.waitFor();
+  assert.equal(await dlg.getByLabel('Cierre de caja').isChecked(), false);
+  assert.equal(await dlg.getByLabel('Láser por máquina').isChecked(), true);
+  await esperar(async () => (await dlg.locator('#pdf-maquina').inputValue()) !== '', { mensaje: 'no se eligió la máquina' });
+  const [delDia] = await descargas(page, () => dlg.getByRole('button', { name: 'Descargar PDF' }).click());
+  assert.match(delDia.nombre, /^laser_laser-1_\d{4}-\d{2}-\d{2}\.pdf$/);
+  assert.match(delDia.texto, /Láser 1/);
+  assert.doesNotMatch(delDia.texto, /Cierre de caja|Ventas de materiales/);
+  assert.doesNotMatch(page.url(), /pdf=/, 'el parámetro se quita de la dirección');
   sinErrores(page);
 });
 
@@ -535,6 +627,63 @@ prueba('Ajustes (admin): edita la tarifa de «Láser 1» y la vendedora ve la nu
   await ir(ana, srv, 'laser.html');
   await esperarTexto(ana.locator('#tarifa'), 'S/ 1.20 por minuto');
   sinErrores(ana);
+});
+
+prueba('Ajustes (admin): máquina sin medir tiempo perdido («No se mide») y borrar máquinas (con sesiones solo se puede desactivar)', async () => {
+  const { page } = sesion.dueno;
+  await page.getByRole('button', { name: '+ Máquina' }).click();
+  const dlg = page.locator('#dlg-maquina');
+  await dlg.waitFor();
+  assert.equal(await dlg.getByRole('button', { name: 'Borrar máquina' }).isHidden(), true, 'una máquina nueva no se puede borrar');
+  await dlg.getByLabel('Nombre').fill('Láser 2');
+  await dlg.getByLabel('Medir tiempo perdido').uncheck();
+  assert.equal(await dlg.getByLabel('Meta de tiempo perdido (min/día)').isDisabled(), true);
+  await dlg.getByRole('button', { name: 'Guardar máquina' }).click();
+  await esperarAviso(page, 'Máquina «Láser 2» agregada.');
+  await esperarTexto(filaCon(page, '#maquinas', 'Láser 2'), 'No se mide');
+  const [l2] = await consultar(BASE, "select meta_perdida_min from public.maquinas where nombre = 'Láser 2'");
+  assert.equal(l2.meta_perdida_min, null);
+
+  // En Láser no aparece el tiempo perdido de esa máquina.
+  await ir(page, srv, 'laser.html');
+  await page.locator('#pestanas').getByRole('link', { name: /Láser 2/ }).click();
+  await esperarTexto(page.locator('#titulo-dia'), 'Hoy en Láser 2');
+  await esperar(async () => (await page.locator('#kpis .kpi').count()) > 0, { mensaje: 'no aparecieron los indicadores' });
+  const etiquetas = await textos(page.locator('#kpis .kpi__etiqueta'));
+  assert.equal(etiquetas.some((t) => /perdido/i.test(t)), false, `sin «Tiempo perdido»: ${etiquetas.join(', ')}`);
+  sinErrores(page);
+
+  // Volver a medirlo y después borrarla (no tiene sesiones).
+  await ir(page, srv, 'ajustes.html');
+  await page.getByRole('button', { name: 'Editar Láser 2' }).click();
+  await dlg.waitFor();
+  assert.equal(await dlg.getByLabel('Medir tiempo perdido').isChecked(), false);
+  await dlg.getByLabel('Medir tiempo perdido').check();
+  await dlg.getByLabel('Meta de tiempo perdido (min/día)').fill('15');
+  await dlg.getByRole('button', { name: 'Guardar máquina' }).click();
+  await esperarAviso(page, 'Máquina «Láser 2» actualizada.');
+  await esperarTexto(filaCon(page, '#maquinas', 'Láser 2'), '15 min');
+
+  await page.getByRole('button', { name: 'Editar Láser 2' }).click();
+  await dlg.waitFor();
+  await dlg.getByRole('button', { name: 'Borrar máquina' }).click();
+  const confirmar = page.locator('dialog[open]', { hasText: '¿Borrar Láser 2?' });
+  await confirmar.waitFor();
+  await confirmar.getByRole('button', { name: 'Sí, borrar' }).click();
+  await esperarAviso(page, 'Máquina «Láser 2» borrada.');
+  await esperar(async () => (await filaCon(page, '#maquinas', 'Láser 2').count()) === 0, { mensaje: 'la fila no se fue' });
+
+  // Láser 1 tiene sesiones: se ofrece desactivarla en lugar de borrarla.
+  await page.getByRole('button', { name: 'Editar Láser 1' }).click();
+  await dlg.waitFor();
+  await dlg.getByRole('button', { name: 'Borrar máquina' }).click();
+  const aviso = page.locator('dialog[open]', { hasText: '«Láser 1» no se puede borrar' });
+  await aviso.waitFor();
+  assert.match(limpio(await aviso.innerText()), /Tiene 2 sesiones registradas/);
+  await aviso.getByRole('button', { name: 'Cancelar' }).click();
+  const maquinas = await consultar(BASE, 'select nombre, activa from public.maquinas order by id');
+  assert.deepEqual(maquinas, [{ nombre: 'Láser 1', activa: true }]);
+  sinErrores(page);
 });
 
 prueba('Ajustes (admin): cambia nombre y rol de un usuario; quitarse el último rol de admin muestra «Debe quedar al menos un administrador activo.»', async () => {

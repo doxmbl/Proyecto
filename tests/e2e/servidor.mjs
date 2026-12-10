@@ -715,7 +715,7 @@ export async function iniciarServidor({
       }
       return { enviar: () => responder(res, estado, fila.objeto, { ...cabeceras, 'Content-Type': 'application/vnd.pgrst.object+json; charset=utf-8' }) };
     }
-    return { enviar: () => responder(res, estado, fila.cuerpo, cabeceras) };
+    return { cabeceras, enviar: () => responder(res, estado, fila.cuerpo, cabeceras) };
   }
 
   async function manejarRest(req, res, url) {
@@ -814,7 +814,8 @@ export async function iniciarServidor({
           total = (await cliente.query(`select count(*)::int as n from ${tabla} as ${q(alias)}${where}`, c2.params)).rows[0].n;
         }
         const salida = respuestaFilas(res, req, rows[0], { total, offset: pag.offset ?? nodos.get('').offset ?? 0 });
-        if (req.method === 'HEAD' && salida.enviar) return { enviar: () => responder(res, 200, null, {}) };
+        // HEAD: mismas cabeceras (Content-Range con el total, como PostgREST) y sin cuerpo.
+        if (req.method === 'HEAD' && salida.enviar) return { enviar: () => responder(res, 200, null, salida.cabeceras) };
         return salida;
       });
       if (r.error) throw r.error;

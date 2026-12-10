@@ -6,10 +6,10 @@ con reporte por persona. HTML + CSS + JavaScript (módulos ES) y Supabase como b
 | Página | Para qué |
 |---|---|
 | `index.html` | Ingreso con correo y contraseña |
-| `pages/laser.html` | Resta de lecturas H:MM por máquina, guardar sesión, autocompletar la siguiente, huecos y tiempo perdido |
+| `pages/laser.html` | Resta de lecturas H:MM por máquina, guardar sesión, autocompletar la siguiente, huecos y tiempo perdido (opcional por máquina), «PDF del día» |
 | `pages/ventas.html` | Venta rápida como en el cuaderno: «2 panka 1.5», «1/2 liner 1», método de pago y monto pagado |
 | `pages/stock.html` | Catálogo con buscador, stock actual; compras, costos, márgenes y ajustes (admin) |
-| `pages/caja.html` | Cierre de caja (láser + materiales − Yape… − gastos = efectivo), gastos, por persona, por máquina, CSV |
+| `pages/caja.html` | Cierre de caja (láser + materiales − Yape… − gastos = efectivo), gastos, por persona, por máquina, CSV y PDF (cierre, láser por máquina, ventas y gastos, juntos o por separado) |
 | `pages/ajustes.html` | Máquinas y usuarios (admin) · cambiar contraseña (todos) |
 
 ## Probar en tu computadora

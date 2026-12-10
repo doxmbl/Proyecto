@@ -5,10 +5,10 @@ Sistema web hecho con **HTML como base** y **Supabase** como base de datos.
 Sistema para un **taller de corte láser con venta de materiales**. Módulos:
 
 - **Horas láser por máquina:** restar lecturas del contador (H:MM), cobrar por minuto, guardar cada sesión,
-  autocompletar la siguiente lectura y calcular el tiempo perdido del día (tolerancia ~20 min).
+  autocompletar la siguiente lectura y calcular el tiempo perdido del día (tolerancia ~20 min, opcional por máquina).
 - **Stock de materiales:** productos (material + espesor + medida), compras (fecha, cantidad, precio de compra),
   salidas (venta, uso, merma), precio de venta, margen y buscador.
-- **Panel del día e historial**, con exportación a CSV.
+- **Panel del día e historial**, con exportación a CSV y reportes en PDF (juntos o por sección / por máquina).
 
 Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -22,7 +22,7 @@ Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
 - **Carga rápida (no romper):** la barra de navegación va en el HTML de cada página; el perfil y algunos datos se guardan
   en `localStorage` por usuario (`js/cache.js`) y se confirman en segundo plano; cada página precarga sus módulos
   (`npm run precargas`) y quita `aria-busy` de `<main>` con `paginaLista()` al terminar su primera carga.
-  `npm run build` versiona JS/CSS/fuentes (`?v=huella`) para la caché de un año de `_headers`. Medir con `npm run medir`.
+  `npm run build` versiona JS/CSS/fuentes (`?v=huella`, también los `import('./x.js')` con ruta fija) para la caché de un año de `_headers`. Medir con `npm run medir`.
 - **Despliegue:** sitio estático en Cloudflare Pages (https://dianadiario.pages.dev), con `npm run publicar` (ver README).
 
 ## Estructura
@@ -40,6 +40,7 @@ js/
   cache.js            memoria local por usuario (perfil, máquinas, catálogo)
   ui.js               nodos seguros (el/llenar), formatos S/ y H:MM, avisos, diálogos, CSV
   productos.js        catálogo y buscador ("2 panka 1.5")
+  pdf.js              PDF sin dependencias (A4, Helvetica); con reporte-pdf.js se carga con import() al descargar
   <página>.js         un módulo por página
 supabase/
   migrations/         SQL de tablas, políticas RLS y funciones (aplicadas en producción)

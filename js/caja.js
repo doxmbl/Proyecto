@@ -348,15 +348,17 @@ function dibujarMaquinas() {
     return;
   }
   llenar(cuerpo, datos.laser.map((m) => {
-    const malo = m.minutos_perdidos > m.meta_perdida_min;
+    const mide = m.meta_perdida_min != null;
+    const malo = mide && m.minutos_perdidos > m.meta_perdida_min;
     return el('tr', {},
       multiDia ? el('td', { 'data-etiqueta': 'Fecha:', text: fechaCorta(m.fecha) }) : null,
       el('td', { class: 'principal', text: m.maquina }),
       el('td', { class: 'num', 'data-etiqueta': 'Sesiones:', text: String(m.sesiones) }),
       el('td', { class: 'num', 'data-etiqueta': 'Contador:', text: `${fmtHM(m.primera_lectura)} → ${fmtHM(m.ultima_lectura)}` }),
       el('td', { class: 'num', 'data-etiqueta': 'Cobrado:', text: fmtDuracion(m.minutos_cobrados) }),
-      el('td', { class: 'num', 'data-etiqueta': 'Perdido:' },
-        el('span', { class: `insignia ${malo ? 'insignia--rojo' : m.minutos_perdidos ? 'insignia--ambar' : 'insignia--verde'}`, text: `${fmtDuracion(m.minutos_perdidos)} / meta ${m.meta_perdida_min}` })),
+      el('td', { class: 'num', 'data-etiqueta': 'Perdido:' }, mide
+        ? el('span', { class: `insignia ${malo ? 'insignia--rojo' : m.minutos_perdidos ? 'insignia--ambar' : 'insignia--verde'}`, text: `${fmtDuracion(m.minutos_perdidos)} / meta ${m.meta_perdida_min}` })
+        : el('span', { class: 'suave', text: 'No se mide' })),
       esAdmin ? el('td', { class: 'num', 'data-etiqueta': 'Monto:', text: soles(m.monto) }) : null,
     );
   }));
@@ -417,10 +419,87 @@ $id('btn-csv-laser').addEventListener('click', async (e) => {
   }
 });
 
+/* ---------- Reporte en PDF ---------- */
+const dlgPdf = $id('dlg-pdf');
+const formPdf = $id('form-pdf');
+let modoPdf = 'junto';
+let maquinasPdf = null;
+dlgPdf.querySelector('[data-cerrar]').addEventListener('click', () => dlgPdf.close());
+llenar($id('pdf-modo'), segmentos({
+  nombre: 'modo-pdf', valor: modoPdf, chicos: true,
+  opciones: [['junto', 'Todo junto'], ['separado', 'Por separado']],
+  alCambiar: (v) => {
+    modoPdf = v;
+    $id('pdf-modo-ayuda').textContent = v === 'junto'
+      ? 'Todo en un solo PDF, una sección después de otra.'
+      : 'Un PDF por sección: cierre, uno por cada máquina, ventas y gastos.';
+  },
+}));
+formPdf.laser.addEventListener('change', () => { $id('pdf-maquina').disabled = !formPdf.laser.checked; });
+
+async function abrirPdf({ soloMaquina = null } = {}) {
+  $id('error-pdf').textContent = '';
+  const nombrePersona = persona.value ? persona.selectedOptions[0]?.textContent : null;
+  $id('pdf-alcance').textContent = `${textoRango()} · ${esAdmin ? (nombrePersona ?? 'Todo el taller') : `Solo tus registros, ${perfil.nombre}`}. Cambia las fechas arriba para otro rango.`;
+  if (soloMaquina) {
+    for (const k of ['cierre', 'ventas', 'gastos']) formPdf[k].checked = false;
+    formPdf.laser.checked = true;
+  }
+  $id('pdf-maquina').disabled = !formPdf.laser.checked;
+  dlgPdf.showModal();
+  if (!maquinasPdf) {
+    const { data, error } = await supabase.from('maquinas').select('id, nombre, tarifa_minuto, meta_perdida_min, activa, orden').order('orden').order('nombre');
+    if (error) { $id('error-pdf').textContent = mensajeError(error); return; }
+    maquinasPdf = data;
+    llenar($id('pdf-maquina'), el('option', { value: '', text: 'Todas las máquinas' }),
+      data.map((m) => el('option', { value: m.id, text: m.activa ? m.nombre : `${m.nombre} (desactivada)` })));
+  }
+  if (soloMaquina && maquinasPdf.some((m) => String(m.id) === String(soloMaquina))) $id('pdf-maquina').value = String(soloMaquina);
+}
+$id('btn-pdf').addEventListener('click', () => abrirPdf());
+
+formPdf.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $id('error-pdf');
+  err.textContent = '';
+  const secciones = Object.fromEntries(['cierre', 'laser', 'ventas', 'gastos'].map((k) => [k, formPdf[k].checked]));
+  if (!Object.values(secciones).some(Boolean)) { err.textContent = 'Marca al menos una sección para el PDF.'; return; }
+  if (!maquinasPdf) { err.textContent = 'Todavía se están cargando las máquinas. Inténtalo en un momento.'; return; }
+  const boton = $id('btn-pdf-descargar');
+  ocupado(boton, true, 'Preparando…');
+  try {
+    const { armarReportes, descargar } = await import('./reporte-pdf.js');
+    const nombrePersona = persona.value ? persona.selectedOptions[0]?.textContent : null;
+    const docs = await armarReportes({
+      secciones,
+      maquinaId: secciones.laser ? $id('pdf-maquina').value : '',
+      separado: modoPdf === 'separado',
+      contexto: {
+        desde: desde.value, hasta: hasta.value, textoRango: textoRango(),
+        alcance: esAdmin ? (nombrePersona ?? 'Todo el taller') : `Solo ${perfil.nombre}`,
+        perfil, esAdmin, datos, filtrar, calcularCierre, traerTodo, supabase, maquinas: maquinasPdf,
+      },
+    });
+    await descargar(docs);
+    dlgPdf.close();
+    avisar(docs.length === 1 ? `PDF listo: ${docs[0].nombre}` : `${docs.length} PDF listos. Si el navegador pregunta, permite varias descargas.`);
+  } catch (error) {
+    err.textContent = mensajeError(error);
+  } finally {
+    ocupado(boton, false);
+  }
+});
+
 // Personas y reportes a la vez; si el enlace traía una persona elegida, se vuelve a dibujar con ese filtro.
 try {
   await Promise.all([cargarPersonas(), cargar()]);
   if (persona.value) dibujar();
 } finally {
   paginaLista();
+}
+// Desde Láser: caja.html?pdf=laser&maquina=<id> abre el PDF del día de esa máquina.
+if (leerParam('pdf') === 'laser') {
+  const id = leerParam('maquina');
+  escribirParams({ pdf: null, maquina: null });
+  abrirPdf({ soloMaquina: id });
 }

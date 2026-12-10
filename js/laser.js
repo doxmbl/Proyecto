@@ -106,6 +106,8 @@ function seleccionar(m) {
   $id('titulo-maquina').textContent = `Nueva sesión · ${m.nombre}`;
   $id('tarifa').textContent = `${soles(m.tarifa_minuto)} por minuto`;
   $id('titulo-dia').textContent = `Hoy en ${m.nombre}`;
+  $id('pdf-dia').href = `caja.html?pdf=laser&maquina=${encodeURIComponent(m.id)}`;
+  $id('pdf-dia').setAttribute('aria-label', `Descargar el PDF de hoy de ${m.nombre}`);
   limpiarFormulario(m.ultima_lectura_min);
   return cargarDia();
 }
@@ -277,13 +279,14 @@ async function cargarDia() {
     ? Math.max(...validas.map((s) => s.lectura_final_min)) - Math.min(...validas.map((s) => s.lectura_inicial_min))
     : 0;
   const perdidos = Math.max(0, contador - cobrados);
-  const meta = maquina.meta_perdida_min;
+  const meta = maquina.meta_perdida_min; // null: esta máquina no mide el tiempo perdido
+  const mide = meta != null;
   const montoVisible = validas.reduce((t, s) => t + Number(s.monto ?? 0), 0);
 
   llenar($id('kpis'),
     kpi('Sesiones', String(validas.length)),
     kpi('Tiempo cobrado', fmtDuracion(cobrados), `${cobrados} min`),
-    kpi('Tiempo perdido', fmtDuracion(perdidos), `Meta: ${meta} min`, perdidos > meta ? 'malo' : perdidos > 0 ? '' : 'bueno'),
+    mide ? kpi('Tiempo perdido', fmtDuracion(perdidos), `Meta: ${meta} min`, perdidos > meta ? 'malo' : perdidos > 0 ? '' : 'bueno') : null,
     kpi(esAdmin ? 'Cobrado hoy' : 'Tus cobros', soles(montoVisible), null, 'bueno'),
   );
   $id('nota-dia').textContent = validas.length
@@ -300,7 +303,8 @@ async function cargarDia() {
   for (const s of data) {
     if (!s.anulada && anterior) {
       const hueco = s.lectura_inicial_min - anterior.lectura_final_min;
-      if (hueco !== 0) {
+      // Si no se mide el tiempo perdido solo se avisa cuando las lecturas se cruzan (error de digitación).
+      if (hueco < 0 || (hueco > 0 && mide)) {
         filas.push(el('li', { class: `hueco${hueco < 0 || hueco > meta ? ' hueco--malo' : ''}` },
           hueco < 0
             ? `Las lecturas se cruzan por ${-hueco} min: revisa esta sesión`
@@ -357,9 +361,14 @@ async function anular(s, rango) {
 const dlgMaquina = $id('dlg-maquina');
 const formMaquina = $id('form-maquina');
 dlgMaquina.querySelector('[data-cerrar]').addEventListener('click', () => dlgMaquina.close());
+formMaquina.medir.addEventListener('change', () => {
+  formMaquina.meta.disabled = !formMaquina.medir.checked;
+  if (formMaquina.medir.checked) formMaquina.meta.focus();
+});
 
 function abrirNuevaMaquina() {
   formMaquina.reset();
+  formMaquina.meta.disabled = false;
   $id('error-maquina').textContent = '';
   dlgMaquina.showModal();
   $id('maq-nombre').focus();
@@ -369,11 +378,12 @@ formMaquina.addEventListener('submit', async (e) => {
   e.preventDefault();
   const nombre = formMaquina.nombre.value.trim();
   const tarifa = num(formMaquina.tarifa.value);
-  const meta = num(formMaquina.meta.value);
+  const medir = formMaquina.medir.checked;
+  const meta = medir ? num(formMaquina.meta.value) : null;
   const err = $id('error-maquina');
   if (!nombre) { err.textContent = 'Escribe el nombre de la máquina.'; formMaquina.nombre.focus(); return; }
   if (Number.isNaN(tarifa) || tarifa < 0) { err.textContent = 'La tarifa debe ser un número, por ejemplo 1.00.'; formMaquina.tarifa.focus(); return; }
-  if (!Number.isInteger(meta) || meta < 0) { err.textContent = 'La meta debe ser un número entero de minutos.'; formMaquina.meta.focus(); return; }
+  if (medir && (!Number.isInteger(meta) || meta < 0)) { err.textContent = 'La meta debe ser un número entero de minutos.'; formMaquina.meta.focus(); return; }
   const boton = $id('btn-maquina');
   ocupado(boton, true);
   const { data, error } = await supabase.from('maquinas')

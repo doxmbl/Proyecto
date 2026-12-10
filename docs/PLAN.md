@@ -42,7 +42,8 @@ RLS) y despliegue estático en Vercel.
   siguiente se rellena sola** con la última lectura final de esa máquina.
 - Lista de las sesiones del día con los **huecos** entre una y otra ("hueco de 12 min").
 - **Tiempo perdido del día** por máquina = (última lectura final − primera lectura inicial) − minutos cobrados.
-  Se marca en rojo si pasa la meta (20 min por defecto).
+  Se marca en rojo si pasa la meta (20 min por defecto). Es **opcional**: una máquina puede no medirlo
+  (`meta_perdida_min` vacío, migración 0008) y entonces no se muestran los huecos ni la meta.
 - Solo el admin puede **anular** una sesión. Las sesiones no se borran.
 
 ## 2. Ventas de materiales (`pages/ventas.html`)
@@ -81,10 +82,13 @@ Con un rango de fechas que por defecto es **hoy**:
 - **Materiales vendidos por persona**: producto, enteras, medias y S/.
 - **Láser por máquina**: minutos cobrados, minutos perdidos frente a la meta, y S/.
 - Exportar a CSV.
+- **Reportes en PDF**: cierre de caja, láser por máquina (cada sesión), ventas de materiales y gastos, todo en un
+  archivo o un archivo por sección y por máquina. Desde Láser, «PDF del día» de la máquina elegida.
 
 ## 5. Ajustes (`pages/ajustes.html`, solo admin)
 
-- **Máquinas**: agregar, renombrar, tarifa, meta de tiempo perdido, corregir la última lectura, activar o desactivar.
+- **Máquinas**: agregar, renombrar, tarifa, meta de tiempo perdido (o no medirlo), corregir la última lectura, activar o
+  desactivar, y borrar las que no tienen sesiones (con sesiones solo se desactivan, para no perder el historial).
 - **Usuarios**: nombre, rol (admin o vendedor), activo. Los usuarios se crean en Supabase → Authentication → Add user;
   el **primer usuario que se crea queda como admin** automáticamente.
 
@@ -96,7 +100,7 @@ RLS activada en **todas** las tablas. Archivos en `supabase/migrations/`.
 
 ```
 perfiles        id (= auth.users), nombre, rol (admin|vendedor), activo
-maquinas        id, nombre, tarifa_minuto, meta_perdida_min (20), ultima_lectura_min, activa, orden
+maquinas        id, nombre, tarifa_minuto, meta_perdida_min (20, vacío = no se mide), ultima_lectura_min, activa, orden
 sesiones_laser  id, maquina_id, fecha, lectura_inicial_min, lectura_final_min, minutos*, tarifa_minuto, monto*,
                 monto_pagado, metodo_pago, cliente, notas, vendedor_id, anulada
 productos       id, material, espesor, espesor_orden, medida, precio_venta, precio_media, stock_minimo, activo

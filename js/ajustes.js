@@ -60,7 +60,7 @@ function iniciarAdmin() {
     llenar($id('maquinas'), data.map((m) => el('tr', {},
       el('td', { class: 'principal', text: m.nombre }),
       el('td', { class: 'num', 'data-etiqueta': 'Tarifa:', text: `${soles(m.tarifa_minuto)}/min` }),
-      el('td', { class: 'num', 'data-etiqueta': 'Meta perdida:', text: `${m.meta_perdida_min} min` }),
+      el('td', { class: 'num', 'data-etiqueta': 'Meta perdida:', text: m.meta_perdida_min == null ? 'No se mide' : `${m.meta_perdida_min} min` }),
       el('td', { class: 'num', 'data-etiqueta': 'Última lectura:', text: fmtHM(m.ultima_lectura_min) }),
       el('td', {}, el('span', { class: `insignia ${m.activa ? 'insignia--verde' : 'insignia--gris'}`, text: m.activa ? 'Activa' : 'Desactivada' })),
       el('td', { class: 'acciones' },
@@ -75,7 +75,10 @@ function iniciarAdmin() {
     $id('dlg-maquina-titulo').textContent = m ? `Editar ${m.nombre}` : 'Agregar máquina';
     form.nombre.value = m?.nombre ?? '';
     form.tarifa.value = Number(m?.tarifa_minuto ?? 1).toFixed(2);
+    form.medir.checked = !m || m.meta_perdida_min != null;
     form.meta.value = m?.meta_perdida_min ?? 20;
+    form.meta.disabled = !form.medir.checked;
+    $id('btn-borrar-maquina').hidden = !m;
     form.orden.value = m?.orden ?? maquinas.length;
     form.lh.value = m?.ultima_lectura_min == null ? '' : Math.floor(m.ultima_lectura_min / 60);
     form.lm.value = m?.ultima_lectura_min == null ? '' : pad2(m.ultima_lectura_min % 60);
@@ -84,18 +87,66 @@ function iniciarAdmin() {
     form.nombre.focus();
   }
   $id('btn-nueva-maquina').addEventListener('click', () => abrir());
+  form.medir.addEventListener('change', () => {
+    form.meta.disabled = !form.medir.checked;
+    if (form.medir.checked) form.meta.focus();
+  });
+
+  // Borrar solo si la máquina no tiene sesiones; si tiene, se ofrece desactivarla (el historial se conserva).
+  $id('btn-borrar-maquina').addEventListener('click', async () => {
+    const m = editando;
+    if (!m) return;
+    const err = $id('error-maquina');
+    err.textContent = '';
+    const boton = $id('btn-borrar-maquina');
+    ocupado(boton, true);
+    const { count, error: errCuenta } = await supabase.from('sesiones_laser')
+      .select('id', { count: 'exact', head: true }).eq('maquina_id', m.id);
+    ocupado(boton, false);
+    if (errCuenta) { err.textContent = mensajeError(errCuenta); return; }
+    $id('dlg-maquina').close();
+    if (count > 0) {
+      if (!m.activa) {
+        avisar(`«${m.nombre}» tiene ${count} ${count === 1 ? 'sesión registrada' : 'sesiones registradas'} y no se puede borrar. Ya está desactivada.`, 'error');
+        return;
+      }
+      const desactivar = await confirmar({
+        titulo: `«${m.nombre}» no se puede borrar`,
+        mensaje: `Tiene ${count} ${count === 1 ? 'sesión registrada' : 'sesiones registradas'} y se perdería el historial y los reportes. Puedes desactivarla: dejará de aparecer en Láser y sus sesiones se conservan.`,
+        aceptar: 'Desactivarla',
+      });
+      if (!desactivar) return;
+      const { error } = await supabase.from('maquinas').update({ activa: false }).eq('id', m.id);
+      if (error) { avisar(mensajeError(error), 'error'); return; }
+      avisar(`Máquina «${m.nombre}» desactivada.`);
+      cargarMaquinas();
+      return;
+    }
+    const ok = await confirmar({
+      titulo: `¿Borrar ${m.nombre}?`,
+      mensaje: 'No tiene sesiones registradas. Se borrará para siempre.',
+      aceptar: 'Sí, borrar',
+    });
+    if (!ok) return;
+    const { data, error } = await supabase.from('maquinas').delete().eq('id', m.id).select('id');
+    if (error) { avisar(mensajeError(error), 'error'); return; }
+    if (!data?.length) { avisar('No se pudo borrar la máquina. Vuelve a cargar la página e inténtalo otra vez.', 'error'); return; }
+    avisar(`Máquina «${m.nombre}» borrada.`);
+    cargarMaquinas();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $id('error-maquina');
     const nombre = form.nombre.value.trim();
     const tarifa = num(form.tarifa.value);
-    const meta = num(form.meta.value);
+    const medir = form.medir.checked;
+    const meta = medir ? num(form.meta.value) : null;
     const orden = num(form.orden.value || 0);
     const lh = num(form.lh.value), lm = num(form.lm.value || 0);
     if (!nombre) { err.textContent = 'Escribe el nombre de la máquina.'; form.nombre.focus(); return; }
     if (!(tarifa >= 0)) { err.textContent = 'La tarifa debe ser un número, por ejemplo 1.00.'; form.tarifa.focus(); return; }
-    if (!Number.isInteger(meta) || meta < 0) { err.textContent = 'La meta debe ser un número entero de minutos.'; form.meta.focus(); return; }
+    if (medir && (!Number.isInteger(meta) || meta < 0)) { err.textContent = 'La meta debe ser un número entero de minutos.'; form.meta.focus(); return; }
     if (!Number.isInteger(orden)) { err.textContent = 'El orden debe ser un número entero.'; form.orden.focus(); return; }
     let ultima = null;
     if (form.lh.value.trim()) {

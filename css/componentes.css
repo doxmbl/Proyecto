@@ -414,3 +414,10 @@ dialog.dialogo::backdrop { background: rgb(13 24 56 / 0.5); }
 ::view-transition-new(root) { animation: 0.16s ease-out both aparecer; }
 @keyframes desvanecer { to { opacity: 0; } }
 @keyframes aparecer { from { opacity: 0; transform: translateY(4px); } }
+
+/* Tiempo perdido opcional (diálogos de máquina) */
+.perdida { gap: var(--e-2); }
+.perdida .campo:has(.entrada:disabled) { opacity: 0.55; }
+.entrada:disabled { background: var(--tinta-50); cursor: not-allowed; }
+/* Acción destructiva a la izquierda del pie del diálogo */
+.dialogo__izq { margin-right: auto; }

@@ -69,6 +69,7 @@
       <p id="subtitulo">Cierre del día</p>
     </div>
     <div class="encabezado__acciones">
+      <button class="btn btn--primario" type="button" id="btn-pdf" aria-haspopup="dialog">Descargar PDF</button>
       <button class="btn btn--secundario" type="button" id="btn-csv-ventas">Exportar ventas (CSV)</button>
       <button class="btn btn--secundario" type="button" id="btn-csv-laser">Exportar láser (CSV)</button>
     </div>
@@ -181,5 +182,33 @@
     </div>
   </section>
 </main>
+
+<dialog class="dialogo" id="dlg-pdf" aria-labelledby="dlg-pdf-titulo">
+  <form method="dialog" id="form-pdf" novalidate>
+    <h2 id="dlg-pdf-titulo">Descargar reporte en PDF</h2>
+    <p class="suave" id="pdf-alcance">Con las fechas y la persona elegidas arriba.</p>
+    <fieldset class="opciones-pdf">
+      <legend>Qué incluir</legend>
+      <label class="casilla"><input type="checkbox" name="cierre" checked> Cierre de caja y resumen por persona</label>
+      <label class="casilla"><input type="checkbox" name="laser" checked> Láser por máquina (cada sesión)</label>
+      <label class="casilla"><input type="checkbox" name="ventas" checked> Ventas de materiales (consumos del día)</label>
+      <label class="casilla"><input type="checkbox" name="gastos" checked> Gastos</label>
+    </fieldset>
+    <div class="campo">
+      <label for="pdf-maquina">Máquina</label>
+      <select class="selector" id="pdf-maquina" name="maquina"><option value="">Todas las máquinas</option></select>
+    </div>
+    <fieldset>
+      <legend>Archivos</legend>
+      <div id="pdf-modo"></div>
+      <span class="campo__ayuda" id="pdf-modo-ayuda">Todo en un solo PDF, una sección después de otra.</span>
+    </fieldset>
+    <p class="campo__error" id="error-pdf" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-pdf-descargar">Descargar PDF</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

@@ -153,14 +153,19 @@
         <input class="entrada entrada--num" id="maq-tarifa" name="tarifa" inputmode="decimal">
       </div>
       <div class="campo">
-        <label for="maq-meta">Meta de tiempo perdido (min/día)</label>
-        <input class="entrada entrada--num" id="maq-meta" name="meta" inputmode="numeric">
-      </div>
-      <div class="campo">
         <label for="maq-orden">Orden en las pestañas</label>
         <input class="entrada entrada--num" id="maq-orden" name="orden" inputmode="numeric">
       </div>
     </div>
+    <fieldset class="perdida">
+      <legend class="sr-only">Tiempo perdido</legend>
+      <label class="casilla"><input type="checkbox" id="maq-medir" name="medir" checked aria-describedby="maq-medir-ayuda"> Medir tiempo perdido</label>
+      <div class="campo">
+        <label for="maq-meta">Meta de tiempo perdido (min/día)</label>
+        <input class="entrada entrada--num" id="maq-meta" name="meta" inputmode="numeric">
+      </div>
+      <span class="campo__ayuda" id="maq-medir-ayuda">Son los minutos del contador entre una sesión y la siguiente que nadie cobró. Desmárcalo si esta máquina no lo necesita.</span>
+    </fieldset>
     <fieldset>
       <legend>Última lectura del contador (para autocompletar)</legend>
       <div class="lectura">
@@ -173,6 +178,7 @@
     <label class="casilla"><input type="checkbox" id="maq-activa" name="activa" checked> Máquina activa</label>
     <p class="campo__error" id="error-maquina" role="alert"></p>
     <div class="dialogo__pie">
+      <button class="btn btn--peligro dialogo__izq" type="button" id="btn-borrar-maquina" hidden>Borrar máquina</button>
       <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
       <button class="btn btn--primario" type="submit" id="btn-guardar-maquina">Guardar máquina</button>
     </div>
