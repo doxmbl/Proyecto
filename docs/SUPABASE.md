@@ -10,7 +10,8 @@
 | RLS | Activada en las 9 tablas |
 | Registro público (sign up) | **Desactivado**: solo el admin crea usuarios |
 | `js/config.js` | Con la URL y la **anon key** (pública) |
-| Edge Function `crear-usuario` | **Pendiente de instalar** (necesita un token de acceso; ver «Crear usuarios desde el sistema») |
+| Edge Function `crear-usuario` | Instalada (versión 1, `verify_jwt` activo) |
+| Usuario administrador | Creado (el primer usuario; los demás se agregan con **Ajustes → + Usuario**) |
 | Prueba de humo en producción | Correcta (`supabase/tests/humo_produccion.sql`, no deja datos) |
 
 ## 1. Crear tu usuario (el primero será admin)
