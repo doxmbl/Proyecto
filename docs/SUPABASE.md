@@ -5,7 +5,7 @@
 | Elemento | Estado |
 |---|---|
 | Proyecto | `dmvclyinmzwqgtboicds` (región us-east-2) |
-| Migraciones `0001`–`0004` | Aplicadas |
+| Migraciones `0001`–`0007` | Aplicadas |
 | Productos iniciales | 55 cargados (`supabase/seed/productos_iniciales.sql`) |
 | RLS | Activada en las 9 tablas |
 | Registro público (sign up) | **Desactivado**: solo el admin crea usuarios |

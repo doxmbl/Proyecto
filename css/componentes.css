@@ -123,7 +123,7 @@
 /* ---------- Formularios ---------- */
 .campos { display: grid; gap: var(--e-4); }
 .campos--2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.campo { display: grid; gap: 6px; }
+.campo { display: grid; gap: 6px; align-content: start; }
 .campo > label, .campo > .etiqueta, fieldset > legend {
   font-size: var(--t-sm); font-weight: 600; color: var(--texto);
 }
@@ -224,9 +224,10 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
 
 /* ---------- Indicadores ---------- */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--e-3); }
-.kpi { border: 1px solid var(--borde); border-radius: var(--radio); padding: var(--e-3) var(--e-4); background: var(--tinta-50); display: grid; gap: 2px; }
+.kpi { border: 1px solid var(--borde); border-radius: var(--radio); padding: var(--e-3) var(--e-4); background: var(--tinta-50); display: grid; gap: 2px; container-type: inline-size; }
 .kpi__etiqueta { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 650; color: var(--texto-suave); }
-.kpi__valor { font-size: clamp(1.2rem, 5vw, 1.75rem); font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+/* El tamaño sigue el ancho de la tarjeta (cqi), no el de la pantalla: así «S/ 1,234.00» no se parte. */
+.kpi__valor { font-size: clamp(1.1rem, 13cqi, 1.75rem); font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
 .kpi__nota { font-size: var(--t-sm); color: var(--texto-suave); }
 .kpi--malo { background: var(--rojo-fondo); border-color: #f1c0c0; }
 .kpi--malo .kpi__valor { color: var(--rojo); }
@@ -264,11 +265,11 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
 @media (max-width: 680px) {
   .tabla--tarjetas thead { display: none; }
   .tabla--tarjetas, .tabla--tarjetas tbody, .tabla--tarjetas tr, .tabla--tarjetas td { display: block; width: 100%; }
-  .tabla--tarjetas tr { padding: var(--e-3) var(--e-4); border-bottom: 1px solid var(--borde); display: grid; grid-template-columns: 1fr auto; gap: 2px var(--e-3); }
+  .tabla--tarjetas tr { padding: var(--e-3) var(--e-4); border-bottom: 1px solid var(--borde); display: grid; grid-template-columns: 1fr auto; gap: 2px var(--e-3); content-visibility: visible; }
   .tabla--tarjetas td { border: 0; padding: 0; text-align: left; }
   .tabla--tarjetas td[data-etiqueta]::before { content: attr(data-etiqueta) " "; color: var(--texto-suave); font-weight: 500; }
   .tabla--tarjetas td.principal { grid-column: 1 / -1; font-weight: 650; font-size: var(--t-base); }
-  .tabla--tarjetas td.num { text-align: left; }
+  .tabla--tarjetas td.num { text-align: left; white-space: normal; }
   .tabla--tarjetas td.acciones { grid-column: 1 / -1; text-align: left; padding-top: var(--e-2); }
   .tabla--tarjetas tfoot, .tabla--tarjetas tfoot tr { display: grid; }
 }

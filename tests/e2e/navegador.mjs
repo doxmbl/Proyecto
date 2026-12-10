@@ -77,6 +77,8 @@ function vigilar(page) {
   page._errores = [];
   page._permitidos = [];
   page.on('pageerror', (e) => page._errores.push(`pageerror: ${e.message}`));
+  // «¿Salir de la página?» (beforeunload con una venta a medias): se acepta para poder navegar.
+  page.on('dialog', (d) => d.accept().catch(() => {}));
   page.on('console', (m) => {
     if (m.type() === 'error') page._errores.push(`console.error: ${m.text()} (${m.location()?.url ?? ''})`);
   });
@@ -133,7 +135,7 @@ export const esperarAviso = (page, texto) => esperarTexto(page.locator('.toast',
 /** Espera a que desaparezcan los "Cargando…" del contenido principal. */
 export async function esperarCarga(page) {
   await page.waitForLoadState('networkidle').catch(() => {});
-  await esperar(async () => (await page.locator('main .cargando').count()) === 0, { mensaje: `La página ${page.url()} sigue cargando` });
+  await esperar(async () => (await page.locator('main .cargando:visible').count()) === 0, { mensaje: `La página ${page.url()} sigue cargando` });
 }
 
 /** Ingresa con correo y contraseña desde index.html y espera llegar a pages/laser.html. */

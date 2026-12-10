@@ -37,7 +37,9 @@ after(async () => {
   await srv?.cerrar();
 });
 
-const texto = async (page, selector) => limpio(await page.locator(selector).first().innerText());
+// textContent (no innerText): algunos rótulos se muestran en MAYÚSCULAS solo por CSS.
+const texto = async (page, selector) => limpio(await page.locator(selector).first().textContent());
+const textos = async (localizador) => (await localizador.allTextContents()).map(limpio);
 const valor = (page, selector) => page.locator(selector).inputValue();
 const filaCon = (page, contenedor, contenido) => page.locator(`${contenedor} > *`, { hasText: contenido });
 
@@ -79,8 +81,7 @@ prueba('Login: el dueño entra, llega a pages/laser.html y ve «Ajustes» en la 
   sesion.dueno = await entrar(nav, srv, DUENO);
   const { page } = sesion.dueno;
   assert.match(page.url(), /\/pages\/laser\.html/);
-  const enlaces = (await page.locator('nav.nav a').allInnerTexts()).map(limpio);
-  assert.deepEqual(enlaces, ['Láser', 'Ventas', 'Stock', 'Caja', 'Ajustes']);
+  assert.deepEqual(await textos(page.locator('nav.nav a')), ['Láser', 'Ventas', 'Stock', 'Caja', 'Ajustes']);
   assert.equal(await texto(page, '.usuario__nombre'), 'Dueño');
   assert.equal(await texto(page, '.usuario__rol'), 'Admin');
   sinErrores(page);
@@ -89,8 +90,7 @@ prueba('Login: el dueño entra, llega a pages/laser.html y ve «Ajustes» en la 
 prueba('Login: una vendedora ve «Cuenta» en lugar de «Ajustes»', async () => {
   sesion.ana = await entrar(nav, srv, ANA);
   const { page } = sesion.ana;
-  const enlaces = (await page.locator('nav.nav a').allInnerTexts()).map(limpio);
-  assert.deepEqual(enlaces, ['Láser', 'Ventas', 'Stock', 'Caja', 'Cuenta']);
+  assert.deepEqual(await textos(page.locator('nav.nav a')), ['Láser', 'Ventas', 'Stock', 'Caja', 'Cuenta']);
   assert.equal(await texto(page, '.usuario__rol'), 'Vendedor');
   sinErrores(page);
 });
@@ -98,11 +98,12 @@ prueba('Login: una vendedora ve «Cuenta» en lugar de «Ajustes»', async () =>
 prueba('Login: «Salir» cierra la sesión y las páginas internas vuelven al login', async () => {
   const { context, page } = await entrar(nav, srv, BETO);
   await page.getByRole('button', { name: 'Salir' }).click();
-  await page.waitForURL((u) => /\/(index\.html)?(\?.*)?$/.test(u.pathname + u.search) && !u.pathname.includes('/pages/'));
+  await esperar(() => !page.url().includes('/pages/'), { mensaje: 'Salir no volvió al login' });
+  await page.getByRole('button', { name: 'Ingresar' }).waitFor();
   const guardada = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token')));
   assert.deepEqual(guardada, [], 'no queda la sesión guardada');
   await page.goto(`${srv.url}/pages/laser.html`);
-  await page.waitForURL((u) => !u.pathname.includes('/pages/'));
+  await esperar(() => !page.url().includes('/pages/'), { mensaje: 'sin sesión, laser.html no volvió al login' });
   await page.getByRole('button', { name: 'Ingresar' }).waitFor();
   sinErrores(page);
   await nav.cerrarContexto(context);
@@ -132,7 +133,7 @@ prueba('Láser: el admin sin máquinas ve el estado vacío y agrega «Láser 1»
   await page.getByLabel('Meta de tiempo perdido (min/día)').fill('20');
   await dialogo.getByRole('button', { name: 'Agregar máquina' }).click();
 
-  await esperarAviso(page, 'Máquina "Láser 1" agregada.');
+  await esperarAviso(page, 'Máquina «Láser 1» agregada.');
   await esperarTexto(page.locator('#pestanas a[aria-current="page"]'), 'Láser 1');
   await esperarTexto(page.locator('#pestanas a[aria-current="page"]'), 'S/ 1.00/min');
   assert.equal(await texto(page, '#titulo-maquina'), 'Nueva sesión · Láser 1');
@@ -189,6 +190,9 @@ prueba('Láser: Beto registra 3236:53 → 3237:30 por Yape pagando 30; aparece �
   await esperarTexto(page.locator('#resta .resta__presta'), 'presta 1 h → 3236:90');
   assert.equal(await texto(page, '#resta .resta__monto'), 'S/ 37.00');
   await page.locator('#metodos label', { hasText: 'Yape' }).click();
+  await page.getByLabel('Monto pagado (S/)').fill('40');
+  await page.getByRole('button', { name: 'Guardar sesión' }).click();
+  await esperarTexto(page.locator('#error-sesion'), 'no puede ser mayor que el total');
   await page.getByLabel('Monto pagado (S/)').fill('30');
   await page.getByRole('button', { name: 'Guardar sesión' }).click();
   await esperarAviso(page, 'Sesión guardada: 37 min · S/ 37.00');
@@ -328,8 +332,7 @@ prueba('Stock (vendedora): «acrilico 92x60» filtra las 4 filas de acrílico; P
   const { page } = sesion.ana;
   await ir(page, srv, 'stock.html');
   await esperar(async () => (await page.locator('#filas tr').count()) === 55, { mensaje: 'no cargaron los 55 productos' });
-  const cabecera = (await page.locator('#cabecera th').allInnerTexts()).map(limpio);
-  assert.deepEqual(cabecera, ['Producto', 'Medida', 'Entera', 'Media', 'Stock']);
+  assert.deepEqual(await textos(page.locator('#cabecera th')), ['Producto', 'Medida', 'Entera', 'Media', 'Stock']);
   assert.equal(await page.locator('#acciones-admin').isHidden(), true);
   assert.equal(await page.locator('#zona-compras').isHidden(), true);
 
@@ -349,7 +352,7 @@ prueba('Stock (vendedora): «acrilico 92x60» filtra las 4 filas de acrílico; P
 prueba('Stock (admin): registra la compra de 10 Panka 1.5 a S/ 9.00 → stock 8, costo S/ 9.00 y margen', async () => {
   const { page } = sesion.dueno;
   await ir(page, srv, 'stock.html');
-  const cabecera = (await page.locator('#cabecera th').allInnerTexts()).map(limpio);
+  const cabecera = await textos(page.locator('#cabecera th'));
   assert.deepEqual(cabecera.slice(0, 7), ['Producto', 'Medida', 'Entera', 'Media', 'Stock', 'Costo prom.', 'Margen']);
 
   await page.getByRole('button', { name: '+ Registrar compra' }).click();
@@ -447,12 +450,12 @@ prueba('Caja (admin): tabla por persona, materiales vendidos por persona y láse
 
 prueba('Caja (admin): filtro por persona, exportar CSV (ventas y láser) y borrar un gasto', async () => {
   const { page } = sesion.dueno;
-  await page.getByLabel('Persona').selectOption({ label: 'Beto' });
+  await page.locator('#persona').selectOption({ label: 'Beto' });
   await esperarTexto(page.locator('#alcance-cierre'), 'Solo Beto');
   assert.deepEqual(await filasCuaderno(page), [
     'Láser | 37.00', 'Materiales | 0.00', 'Total | 37.00', '− Yape | 30.00', '− Por cobrar | 7.00', 'Efectivo en caja | S/ 0.00',
   ]);
-  await page.getByLabel('Persona').selectOption({ label: 'Todas' });
+  await page.locator('#persona').selectOption({ label: 'Todas' });
   await esperarTexto(page.locator('#alcance-cierre'), 'Todo el taller');
 
   const descargar = async (boton) => {
@@ -500,7 +503,7 @@ prueba('Caja (vendedora): Ana solo ve sus propios números', async () => {
   await esperarTexto(page.locator('#lista-gastos'), 'Sin gastos en este rango');
   const todo = limpio(await page.locator('main').innerText());
   assert.doesNotMatch(todo, /Beto|Bolsa rosa|Dueño/, 'no aparecen datos de otras personas');
-  const cabecera = (await page.locator('#cabecera-maquinas th').allInnerTexts()).map(limpio);
+  const cabecera = await textos(page.locator('#cabecera-maquinas th'));
   assert.equal(cabecera.includes('Monto'), false, 'la vendedora no ve el monto por máquina');
   sinErrores(page);
 });
@@ -521,7 +524,7 @@ prueba('Ajustes (admin): edita la tarifa de «Láser 1» y la vendedora ve la nu
   assert.equal(await dlg.getByLabel('Tarifa por minuto (S/)').inputValue(), '1.00');
   await dlg.getByLabel('Tarifa por minuto (S/)').fill('1.20');
   await dlg.getByRole('button', { name: 'Guardar máquina' }).click();
-  await esperarAviso(page, 'Máquina "Láser 1" actualizada.');
+  await esperarAviso(page, 'Máquina «Láser 1» actualizada.');
   await esperarTexto(filaCon(page, '#maquinas', 'Láser 1'), 'S/ 1.20/min');
   const [m] = await consultar(BASE, 'select tarifa_minuto::text, ultima_lectura_min from public.maquinas');
   assert.deepEqual(m, { tarifa_minuto: '1.20', ultima_lectura_min: 3237 * 60 + 30 });
@@ -541,7 +544,7 @@ prueba('Ajustes (admin): cambia nombre y rol de un usuario; quitarse el último 
   await dlg.getByLabel('Nombre').fill('Beto Ríos');
   await dlg.locator('label', { hasText: 'Admin' }).click();
   await dlg.getByRole('button', { name: 'Guardar usuario' }).click();
-  await esperarAviso(page, 'Usuario "Beto Ríos" actualizado.');
+  await esperarAviso(page, 'Usuario «Beto Ríos» actualizado.');
   const beto = filaCon(page, '#usuarios', 'Beto Ríos');
   await esperarTexto(beto, 'Admin');
   assert.deepEqual(await consultar(BASE, "select nombre, rol::text from public.perfiles where email = 'beto@taller.pe'"), [{ nombre: 'Beto Ríos', rol: 'admin' }]);
@@ -552,7 +555,7 @@ prueba('Ajustes (admin): cambia nombre y rol de un usuario; quitarse el último 
   await dlg.getByLabel('Nombre').fill('Beto');
   await dlg.locator('label', { hasText: 'Vendedor' }).click();
   await dlg.getByRole('button', { name: 'Guardar usuario' }).click();
-  await esperarAviso(page, 'Usuario "Beto" actualizado.');
+  await esperarAviso(page, 'Usuario «Beto» actualizado.');
   await esperarTexto(filaCon(page, '#usuarios', /^Beto/), 'Vendedor');
 
   // El dueño es el único admin: no puede quitarse el rol.
@@ -575,7 +578,7 @@ prueba('Ajustes (vendedora): «Mi cuenta» solo con la contraseña; el cambio de
   await esperarTexto(page.locator('#solo-admin'), 'Las máquinas y los usuarios solo los gestiona el administrador.');
   assert.equal(await page.locator('#zona-maquinas').isHidden(), true);
   assert.equal(await page.locator('#zona-usuarios').isHidden(), true);
-  assert.equal(limpio(await page.locator('nav.nav a[aria-current="page"]').innerText()), 'Cuenta');
+  assert.equal(await texto(page, 'nav.nav a[aria-current="page"]'), 'Cuenta');
 
   const nueva = page.getByLabel('Nueva contraseña');
   const repetir = page.getByLabel('Repite la contraseña');
@@ -593,7 +596,7 @@ prueba('Ajustes (vendedora): «Mi cuenta» solo con la contraseña; el cambio de
   sinErrores(page);
 
   await page.getByRole('button', { name: 'Salir' }).click();
-  await page.waitForURL((u) => !u.pathname.includes('/pages/'));
+  await esperar(() => !page.url().includes('/pages/'), { mensaje: 'Salir no volvió al login' });
   permitirError(page, /status of 400/);
   await page.getByLabel('Correo').fill(ANA.email);
   await page.getByLabel('Contraseña').fill(ANA.clave);
@@ -606,65 +609,219 @@ prueba('Ajustes (vendedora): «Mi cuenta» solo con la contraseña; el cambio de
   sinErrores(page);
 });
 
+prueba('Ajustes (admin): quitar el acceso a Beto lo saca con «Tu usuario está desactivado»; al devolvérselo vuelve a entrar', async () => {
+  const { page } = sesion.dueno;
+  await ir(page, srv, 'ajustes.html');
+  const dlg = page.locator('#dlg-usuario');
+  await page.getByRole('button', { name: 'Editar Beto' }).click();
+  await dlg.waitFor();
+  await dlg.getByLabel('Puede ingresar al sistema').uncheck();
+  await dlg.getByRole('button', { name: 'Guardar usuario' }).click();
+  await page.locator('dialog[open]', { hasText: 'Quitar el acceso' }).getByRole('button', { name: /Sí, quitar acceso/ }).click();
+  await esperarAviso(page, 'Usuario «Beto» actualizado.');
+  await esperarTexto(filaCon(page, '#usuarios', /^Beto/), 'Sin acceso');
+
+  // La sesión abierta de Beto deja de servir en la siguiente página que abre.
+  const beto = sesion.beto.page;
+  await beto.goto(`${srv.url}/pages/ventas.html`);
+  await esperar(() => beto.url().includes('inactivo=1'), { mensaje: 'Beto inactivo no volvió al login con ?inactivo=1' });
+  await esperarTexto(beto.locator('#aviso-estado'), 'Tu usuario está desactivado. Habla con el administrador.');
+  sinErrores(beto);
+
+  await page.getByRole('button', { name: 'Editar Beto' }).click();
+  await dlg.waitFor();
+  await dlg.getByLabel('Puede ingresar al sistema').check();
+  await dlg.getByRole('button', { name: 'Guardar usuario' }).click();
+  await esperarAviso(page, 'Usuario «Beto» actualizado.');
+  await esperarTexto(filaCon(page, '#usuarios', /^Beto/), 'Activo');
+  await nav.cerrarContexto(sesion.beto.context);
+  sesion.beto = await entrar(nav, srv, BETO);
+  sinErrores(page, sesion.beto.page);
+});
+
+prueba('Sesión: el token se renueva con refresh_token y la página sigue funcionando', async () => {
+  const { page } = sesion.beto;
+  const r = await page.evaluate(async () => {
+    const { supabase } = await import('/js/supabase.js');
+    const antes = (await supabase.auth.getSession()).data.session;
+    const { data, error } = await supabase.auth.refreshSession();
+    const consulta = await supabase.from('maquinas').select('nombre');
+    return { error: error?.message ?? null, rotado: data.session?.refresh_token !== antes.refresh_token, maquinas: consulta.data, errConsulta: consulta.error };
+  });
+  assert.deepEqual(r, { error: null, rotado: true, maquinas: [{ nombre: 'Láser 1' }], errConsulta: null });
+  assert.ok(srv.registro.some((x) => x.ruta.includes('grant_type=refresh_token') && x.estado === 200), 'se pidió /auth/v1/token?grant_type=refresh_token');
+  sinErrores(page);
+});
+
+prueba('Anular (admin): una sesión láser anulada deja de contar y una venta anulada devuelve el stock', async () => {
+  const { page } = sesion.dueno;
+  await ir(page, srv, 'laser.html');
+  await page.getByRole('button', { name: 'Anular sesión 3236:53 → 3237:30' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Sí, anular' }).click();
+  await esperarAviso(page, 'Sesión anulada.');
+  const anulada = filaCon(page, '#lista-sesiones', '3236:53 → 3237:30');
+  await esperarTexto(anulada, 'Anulada');
+  await esperarTexto(page.locator('#kpis .kpi', { hasText: 'Sesiones' }).locator('.kpi__valor'), /^1$/);
+  assert.equal(await page.locator('#lista-sesiones .hueco').count(), 0, 'sin la sesión anulada ya no hay hueco');
+  assert.equal(await page.getByRole('button', { name: 'Anular sesión 3236:53 → 3237:30' }).count(), 0);
+  sinErrores(page);
+
+  // La vendedora no tiene botones para anular.
+  const ana = sesion.ana.page;
+  await ir(ana, srv, 'laser.html');
+  await esperarTexto(ana.locator('#lista-sesiones'), '3234:07 → 3236:43');
+  assert.equal(await ana.locator('#lista-sesiones button').count(), 0);
+  await ir(ana, srv, 'ventas.html');
+  await esperarTexto(ana.locator('#ventas-hoy'), 'S/ 52.00');
+  assert.equal(await ana.locator('#ventas-hoy button').count(), 0);
+  sinErrores(ana);
+
+  await ir(page, srv, 'ventas.html');
+  await page.getByRole('button', { name: /^Anular venta de S\/\s52\.00/ }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Sí, anular' }).click();
+  await esperarAviso(page, 'Venta anulada.');
+  await esperarTexto(page.locator('#ventas-hoy'), 'Anulada');
+  await esperarTexto(page.locator('#total-hoy'), 'S/ 0.00');
+
+  await ir(page, srv, 'stock.html');
+  await page.getByLabel('Buscar').fill('panka 1.5');
+  await esperarTexto(filaProducto(page, 'Panka 1.5').locator('td').nth(4), /^9$/);
+
+  await ir(page, srv, 'caja.html');
+  await esperarTexto(page.locator('#cuaderno'), 'Efectivo en caja');
+  assert.deepEqual(await filasCuaderno(page), [
+    'Láser | 156.00', 'Materiales | 0.00', 'Total | 156.00', '− Gastos en efectivo | 3.00', 'Efectivo en caja | S/ 153.00',
+  ]);
+  sinErrores(page);
+});
+
 /* =====================================================================================
  * Responsive y capturas
  * ===================================================================================== */
 const PAGINAS = ['laser', 'ventas', 'stock', 'caja', 'ajustes'];
 
-/** Desbordes horizontales: scrollWidth y elementos que se salen del viewport (fuera de zonas con scroll propio). */
-async function desbordes(page) {
-  return page.evaluate(() => {
+/**
+ * Problemas de maquetación visibles. Siempre: contenido que no cabe en su celda/botón, montos «S/ 0.00» partidos
+ * en dos líneas y campos de dos columnas desalineados. Con `viewport`: además, elementos que se salen de la pantalla.
+ */
+async function problemasDeDiseno(page, { viewport = false } = {}) {
+  return page.evaluate((conViewport) => {
     const ancho = window.innerWidth;
     const problemas = [];
-    const doc = document.documentElement;
-    if (doc.scrollWidth > ancho + 1) problemas.push(`documentElement.scrollWidth=${doc.scrollWidth} > ${ancho}`);
-    if (document.body.scrollWidth > ancho + 1) problemas.push(`body.scrollWidth=${document.body.scrollWidth} > ${ancho}`);
-    const conScrollPropio = (el) => {
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        const ox = getComputedStyle(p).overflowX;
-        if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') return true;
-      }
-      return false;
-    };
     const nombre = (el) => el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + (el.classList.length ? `.${[...el.classList].join('.')}` : '');
-    for (const el of document.body.querySelectorAll('*')) {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || cs.position === 'fixed' && el.closest('.avisos')) continue;
-      if (el.closest('.sr-only, .skip, dialog:not([open])')) continue;
-      if ((r.right > ancho + 1 || r.left < -1) && !conScrollPropio(el)) {
-        problemas.push(`${nombre(el)} (${Math.round(r.left)}→${Math.round(r.right)}) «${(el.innerText ?? '').trim().slice(0, 40)}»`);
+    const corto = (el) => (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const oculto = (el) => !el.getClientRects().length || el.closest('.sr-only, .skip, dialog:not([open]), [hidden]');
+
+    if (conViewport) {
+      const doc = document.documentElement;
+      if (doc.scrollWidth > ancho + 1) problemas.push(`documentElement.scrollWidth=${doc.scrollWidth} > ${ancho}`);
+      if (document.body.scrollWidth > ancho + 1) problemas.push(`body.scrollWidth=${document.body.scrollWidth} > ${ancho}`);
+      const conScrollPropio = (el) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(p).overflowX)) return true;
+        }
+        return false;
+      };
+      for (const el of document.body.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || oculto(el) || el.closest('.avisos')) continue;
+        if ((r.right > ancho + 1 || r.left < -1) && !conScrollPropio(el)) {
+          problemas.push(`se sale de la pantalla: ${nombre(el)} (${Math.round(r.left)}→${Math.round(r.right)}) «${corto(el)}»`);
+        }
       }
     }
-    return problemas.slice(0, 8);
-  });
+
+    // Texto que no cabe en su caja (se monta sobre lo de al lado o se corta).
+    for (const el of document.querySelectorAll('td, th, .kpi__valor, .lista__monto, .lista__titulo, .insignia, .btn, button, label, .linea__subtotal, .resta__monto')) {
+      if (oculto(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'inline' || cs.overflowX !== 'visible') continue;
+      if (el.scrollWidth > el.clientWidth + 1) problemas.push(`no cabe: ${nombre(el)} (${el.scrollWidth} > ${el.clientWidth} px) «${corto(el)}»`);
+    }
+
+    // Montos partidos en dos líneas («S/ 193.0» y «0» debajo).
+    const recorrido = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (recorrido.nextNode()) {
+      const nodo = recorrido.currentNode;
+      if (!nodo.parentElement || oculto(nodo.parentElement)) continue;
+      for (const m of nodo.textContent.matchAll(/S\/\s?-?[\d,]+\.\d{2}/g)) {
+        const rango = document.createRange();
+        rango.setStart(nodo, m.index);
+        rango.setEnd(nodo, m.index + m[0].length);
+        const lineas = new Set([...rango.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+        if (lineas.size > 1) problemas.push(`monto partido en ${lineas.size} líneas: «${m[0]}» en ${nombre(nodo.parentElement)}`);
+      }
+    }
+
+    // Campos en dos columnas: las cajas de texto de una misma fila deben tener la misma altura y quedar alineadas.
+    for (const grupo of document.querySelectorAll('.campos--2')) {
+      if (oculto(grupo)) continue;
+      const filas = new Map();
+      for (const campo of grupo.querySelectorAll(':scope > .campo')) {
+        const entrada = campo.querySelector(':scope > input:not([type="hidden"]):not([hidden]), :scope > select, :scope > textarea');
+        const etiqueta = campo.querySelector(':scope > label');
+        if (!entrada || oculto(entrada)) continue;
+        const top = Math.round(campo.getBoundingClientRect().top);
+        if (!filas.has(top)) filas.set(top, []);
+        filas.get(top).push({ e: entrada.getBoundingClientRect(), l: etiqueta?.getBoundingClientRect().height ?? 0, id: entrada.id });
+      }
+      for (const fila of filas.values()) {
+        for (const otro of fila.slice(1)) {
+          const a = fila[0];
+          if (Math.abs(a.e.height - otro.e.height) > 1 || (Math.abs(a.l - otro.l) <= 1 && Math.abs(a.e.top - otro.e.top) > 1)) {
+            problemas.push(`campos desalineados: #${a.id} (top ${Math.round(a.e.top)}, alto ${Math.round(a.e.height)}) y #${otro.id} (top ${Math.round(otro.e.top)}, alto ${Math.round(otro.e.height)})`);
+          }
+        }
+      }
+    }
+    return [...new Set(problemas)].slice(0, 10);
+  }, viewport);
 }
 
+/** Al bajar hasta el final, la altura de la página no debe cambiar (filas que «crecen» al aparecer). */
+async function alturaInestable(page) {
+  const antes = await page.evaluate(() => document.documentElement.scrollHeight);
+  const despues = await page.evaluate(async () => {
+    const cuadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 300) { window.scrollTo(0, y); await cuadro(); }
+    await cuadro();
+    const alto = document.documentElement.scrollHeight;
+    window.scrollTo(0, 0);
+    return alto;
+  });
+  return Math.abs(despues - antes) > 2 ? `la altura de la página cambia al hacer scroll (${antes} → ${despues} px)` : null;
+}
+
+/** Captura de página completa. `content-visibility: auto` deja en blanco lo que está fuera de pantalla: se desactiva solo para la foto. */
 async function capturar(page, nombre) {
+  await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(CAPTURAS, `${nombre}.png`), fullPage: true });
 }
 
 for (const [quien, usuario] of [['admin', DUENO], ['vendedora', ANA]]) {
-  prueba(`Responsive (${quien}): a 390×844 ninguna página se desborda y la barra inferior se ve; capturas en móvil y escritorio`, async () => {
+  prueba(`Responsive (${quien}): a 390×844 nada se desborda ni se monta y la barra inferior se ve; a 1280×800 tampoco hay textos montados; capturas`, async () => {
     const movil = await entrar(nav, srv, usuario, MOVIL);
     const escritorio = await entrar(nav, srv, usuario, ESCRITORIO);
     const fallos = [];
     for (const p of PAGINAS) {
-      await ir(movil.page, srv, `${p}.html`);
-      const problemas = await desbordes(movil.page);
-      if (problemas.length) fallos.push(`${p}.html: ${problemas.join('; ')}`);
-      const barra = await movil.page.locator('nav.nav').boundingBox();
-      const visible = barra && barra.y >= 0 && Math.abs(barra.y + barra.height - 844) <= 2 && barra.x >= -1 && barra.x + barra.width <= 391;
-      if (!visible) fallos.push(`${p}.html: la barra de navegación inferior no está pegada abajo y visible (${JSON.stringify(barra)})`);
-      for (const enlace of await movil.page.locator('nav.nav a').all()) {
-        const caja = await enlace.boundingBox();
-        if (!caja || caja.x < -1 || caja.x + caja.width > 391 || caja.height < 44) fallos.push(`${p}.html: enlace «${limpio(await enlace.innerText())}» fuera de la barra o menor a 44 px (${JSON.stringify(caja)})`);
+      for (const [tipo, { page }] of [['movil', movil], ['escritorio', escritorio]]) {
+        await ir(page, srv, `${p}.html`);
+        const inestable = await alturaInestable(page);
+        if (inestable) fallos.push(`${tipo} ${p}.html: ${inestable}`);
+        await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
+        for (const problema of await problemasDeDiseno(page, { viewport: tipo === 'movil' })) fallos.push(`${tipo} ${p}.html: ${problema}`);
+        if (tipo === 'movil') {
+          const barra = await page.locator('nav.nav').boundingBox();
+          const visible = barra && barra.y >= 0 && Math.abs(barra.y + barra.height - 844) <= 2 && barra.x >= -1 && barra.x + barra.width <= 391;
+          if (!visible) fallos.push(`movil ${p}.html: la barra de navegación inferior no está pegada abajo y visible (${JSON.stringify(barra)})`);
+          for (const enlace of await page.locator('nav.nav a').all()) {
+            const caja = await enlace.boundingBox();
+            if (!caja || caja.x < -1 || caja.x + caja.width > 391 || caja.height < 44) fallos.push(`movil ${p}.html: enlace «${limpio(await enlace.textContent())}» fuera de la barra o menor a 44 px (${JSON.stringify(caja)})`);
+          }
+        }
+        await capturar(page, `${tipo}-${quien}-${p}`);
       }
-      await capturar(movil.page, `movil-${quien}-${p}`);
-      await ir(escritorio.page, srv, `${p}.html`);
-      await capturar(escritorio.page, `escritorio-${quien}-${p}`);
     }
     sinErrores(movil.page, escritorio.page);
     await nav.cerrarContexto(movil.context);
@@ -679,7 +836,7 @@ prueba('Responsive: la página de ingreso no se desborda a 390×844; capturas en
     const { context, page } = await nav.nuevaPagina(opciones);
     await page.goto(`${srv.url}/index.html`);
     await page.getByRole('button', { name: 'Ingresar' }).waitFor();
-    if (tipo === 'movil') fallos.push(...await desbordes(page));
+    fallos.push(...(await problemasDeDiseno(page, { viewport: tipo === 'movil' })).map((x) => `${tipo}: ${x}`));
     await capturar(page, `${tipo}-ingreso`);
     sinErrores(page);
     await nav.cerrarContexto(context);
