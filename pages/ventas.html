@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ventas · Taller Láser</title>
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<script type="module" src="../js/ventas.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="pagina" id="contenido" tabindex="-1">
+  <div class="encabezado">
+    <div>
+      <h1>Ventas de materiales</h1>
+      <p id="fecha-hoy">Hoy</p>
+    </div>
+  </div>
+
+  <div class="rejilla rejilla--venta">
+    <form class="tarjeta" id="form-venta" novalidate autocomplete="off">
+      <div class="tarjeta__cabeza">
+        <h2>Nueva venta</h2>
+      </div>
+
+      <div class="campo">
+        <label for="buscar">Buscar material</label>
+        <div class="buscador">
+          <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="m21 21-4.3-4.3"/></svg>
+          <input class="entrada" id="buscar" type="search" name="buscar" placeholder="2 panka 1.5…" autocomplete="off" spellcheck="false" aria-describedby="ayuda-buscar" aria-controls="resultados">
+        </div>
+        <span class="campo__ayuda" id="ayuda-buscar">Escribe como en el cuaderno: «2 panka 1.5» o «1/2 liner 1», y presiona Enter.</span>
+      </div>
+      <ul class="resultados" id="resultados" aria-label="Productos encontrados" aria-live="polite"></ul>
+
+      <div class="tarjeta__cabeza">
+        <h3>Productos de la venta</h3>
+        <button class="btn btn--fantasma btn--chico" type="button" id="btn-otro">+ Otro concepto</button>
+      </div>
+      <ul class="lineas" id="lineas"></ul>
+
+      <div class="total-venta">
+        <span>Total</span>
+        <strong id="total" aria-live="polite">S/&nbsp;0.00</strong>
+      </div>
+
+      <fieldset>
+        <legend>Método de pago</legend>
+        <div id="metodos"></div>
+      </fieldset>
+      <div class="campos campos--2">
+        <div class="campo">
+          <label for="pagado">Monto pagado (S/)</label>
+          <input class="entrada entrada--num" id="pagado" name="pagado" inputmode="decimal" placeholder="Total" autocomplete="off">
+          <span class="campo__ayuda">Déjalo vacío si pagó todo.</span>
+        </div>
+        <div class="campo">
+          <label for="cliente">Cliente (opcional)</label>
+          <input class="entrada" id="cliente" name="cliente" maxlength="80" placeholder="Nombre…" autocomplete="off">
+        </div>
+      </div>
+      <p class="campo__error" id="error-venta" role="alert"></p>
+      <button class="btn btn--primario btn--grande btn--bloque" type="submit" id="btn-guardar">Guardar venta</button>
+    </form>
+
+    <section class="tarjeta" aria-labelledby="titulo-hoy">
+      <div class="tarjeta__cabeza">
+        <h2 id="titulo-hoy">Ventas de hoy</h2>
+        <strong class="num" id="total-hoy"></strong>
+      </div>
+      <ul class="lista" id="ventas-hoy"><li class="cargando">Cargando ventas…</li></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

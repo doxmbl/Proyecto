@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ingresar · Taller Láser</title>
+<meta name="description" content="Sistema del taller: horas láser por máquina, ventas de materiales, stock y caja del día.">
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<script type="module" src="js/login.js"></script>
+</head>
+<body>
+<main class="acceso" id="contenido">
+  <div class="acceso__caja">
+    <div class="acceso__marca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>
+      <h1 translate="no">Taller Láser</h1>
+      <p>Horas de máquina, ventas, stock y caja</p>
+    </div>
+
+    <form class="tarjeta" id="form-acceso" novalidate>
+      <h2>Ingresa a tu cuenta</h2>
+      <div class="aviso aviso--ambar" id="aviso-config" hidden>
+        <strong>Falta conectar Supabase.</strong>
+        <span>Copia la URL del proyecto y la anon key en <code>js/config.js</code>. La guía está en <code>docs/SUPABASE.md</code>.</span>
+      </div>
+      <div class="aviso" id="aviso-estado" hidden></div>
+      <div class="campo">
+        <label for="email">Correo</label>
+        <input class="entrada" id="email" name="email" type="email" autocomplete="username" spellcheck="false" inputmode="email" placeholder="nombre@correo.com…" required>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <input class="entrada" id="clave" name="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="campo__error" id="error-acceso" role="alert"></p>
+      <button class="btn btn--primario btn--grande btn--bloque" id="btn-ingresar" type="submit">Ingresar</button>
+      <p class="suave" style="font-size: var(--t-sm)">¿No tienes cuenta? Pide al administrador que te cree un usuario.</p>
+    </form>
+  </div>
+</main>
+</body>
+</html>

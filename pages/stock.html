@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock · Taller Láser</title>
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<script type="module" src="../js/stock.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="pagina" id="contenido" tabindex="-1">
+  <div class="encabezado">
+    <div>
+      <h1>Stock de materiales</h1>
+      <p id="resumen-stock">Precios de venta y planchas disponibles</p>
+    </div>
+    <div class="encabezado__acciones" id="acciones-admin" hidden>
+      <button class="btn btn--primario" type="button" id="btn-compra">+ Registrar compra</button>
+      <button class="btn btn--secundario" type="button" id="btn-ajuste">Ajuste de stock</button>
+      <button class="btn btn--secundario" type="button" id="btn-producto">+ Producto</button>
+    </div>
+  </div>
+
+  <section class="tarjeta" aria-labelledby="titulo-catalogo">
+    <h2 id="titulo-catalogo" class="sr-only">Catálogo</h2>
+    <div class="filtros">
+      <div class="campo campo--ancho">
+        <label for="q">Buscar</label>
+        <div class="buscador">
+          <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="m21 21-4.3-4.3"/></svg>
+          <input class="entrada" id="q" type="search" name="q" placeholder="mdf 3, acrilico 92x60…" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="material">Material</label>
+        <select class="selector" id="material" name="material"><option value="">Todos</option></select>
+      </div>
+      <label class="casilla"><input type="checkbox" id="bajo" name="bajo"> Solo poco stock</label>
+    </div>
+    <p class="suave" id="conteo" aria-live="polite"></p>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas" id="tabla">
+        <thead><tr id="cabecera"></tr></thead>
+        <tbody id="filas"><tr><td class="cargando">Cargando productos…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="zona-compras" aria-labelledby="titulo-compras" hidden>
+    <div class="tarjeta__cabeza">
+      <h2 id="titulo-compras">Últimas compras</h2>
+      <p>Lo que pagaste por cada plancha</p>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr><th>Fecha</th><th>Producto</th><th class="num">Cant.</th><th class="num">Costo c/u</th><th class="num">Total</th><th>Proveedor · pago</th></tr></thead>
+        <tbody id="compras"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<dialog class="dialogo" id="dlg-compra" aria-labelledby="dlg-compra-titulo">
+  <form method="dialog" id="form-compra" novalidate autocomplete="off">
+    <h2 id="dlg-compra-titulo">Registrar compra</h2>
+    <div class="campo">
+      <label for="compra-producto">Producto</label>
+      <select class="selector" id="compra-producto" name="producto" required></select>
+    </div>
+    <div class="campos campos--2">
+      <div class="campo">
+        <label for="compra-fecha">Fecha de compra</label>
+        <input class="entrada" id="compra-fecha" name="fecha" type="date" required>
+      </div>
+      <div class="campo">
+        <label for="compra-cantidad">Cantidad (planchas)</label>
+        <input class="entrada entrada--num" id="compra-cantidad" name="cantidad" inputmode="decimal" placeholder="10…" required>
+      </div>
+      <div class="campo">
+        <label for="compra-costo">Precio de compra c/u (S/)</label>
+        <input class="entrada entrada--num" id="compra-costo" name="costo" inputmode="decimal" placeholder="9.00…" required>
+      </div>
+      <div class="campo">
+        <label for="compra-metodo">Cómo pagaste</label>
+        <select class="selector" id="compra-metodo" name="metodo"></select>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="compra-proveedor">Proveedor (opcional)</label>
+      <input class="entrada" id="compra-proveedor" name="proveedor" maxlength="80" placeholder="Nombre de la tienda…">
+    </div>
+    <p class="suave" id="compra-total" aria-live="polite"></p>
+    <p class="campo__error" id="error-compra" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-guardar-compra">Guardar compra</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialogo" id="dlg-ajuste" aria-labelledby="dlg-ajuste-titulo">
+  <form method="dialog" id="form-ajuste" novalidate autocomplete="off">
+    <h2 id="dlg-ajuste-titulo">Ajuste de stock</h2>
+    <p class="suave">Para el stock inicial o un conteo físico usa «Conteo». Para planchas usadas en trabajos o dañadas usa «Uso» o «Merma».</p>
+    <div class="campo">
+      <label for="ajuste-producto">Producto</label>
+      <select class="selector" id="ajuste-producto" name="producto" required></select>
+    </div>
+    <fieldset>
+      <legend>Motivo</legend>
+      <div id="ajuste-motivos"></div>
+    </fieldset>
+    <div class="campo">
+      <label for="ajuste-cantidad" id="ajuste-cantidad-etiqueta">Cantidad (planchas)</label>
+      <input class="entrada entrada--num" id="ajuste-cantidad" name="cantidad" inputmode="decimal" required>
+      <span class="campo__ayuda" id="ajuste-ayuda"></span>
+    </div>
+    <div class="campo">
+      <label for="ajuste-notas">Notas (opcional)</label>
+      <input class="entrada" id="ajuste-notas" name="notas" maxlength="300">
+    </div>
+    <p class="campo__error" id="error-ajuste" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-guardar-ajuste">Guardar ajuste</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialogo" id="dlg-producto" aria-labelledby="dlg-producto-titulo">
+  <form method="dialog" id="form-producto" novalidate autocomplete="off">
+    <h2 id="dlg-producto-titulo">Producto</h2>
+    <div class="campos campos--2">
+      <div class="campo">
+        <label for="prod-material">Material</label>
+        <input class="entrada" id="prod-material" name="material" maxlength="40" required list="lista-materiales" placeholder="Panka…">
+        <datalist id="lista-materiales"></datalist>
+      </div>
+      <div class="campo">
+        <label for="prod-espesor">Espesor</label>
+        <input class="entrada" id="prod-espesor" name="espesor" maxlength="20" placeholder="1.5, Delgado…">
+      </div>
+      <div class="campo">
+        <label for="prod-medida">Medida</label>
+        <input class="entrada" id="prod-medida" name="medida" maxlength="20" placeholder="100x70…">
+      </div>
+      <div class="campo">
+        <label for="prod-minimo">Stock mínimo (alerta)</label>
+        <input class="entrada entrada--num" id="prod-minimo" name="minimo" inputmode="decimal" value="0">
+      </div>
+      <div class="campo">
+        <label for="prod-precio">Precio plancha entera (S/)</label>
+        <input class="entrada entrada--num" id="prod-precio" name="precio" inputmode="decimal" placeholder="14.00…">
+      </div>
+      <div class="campo">
+        <label for="prod-media">Precio media plancha (S/)</label>
+        <input class="entrada entrada--num" id="prod-media" name="media" inputmode="decimal" placeholder="Mitad automática">
+      </div>
+    </div>
+    <label class="casilla"><input type="checkbox" id="prod-activo" name="activo" checked> Disponible para vender</label>
+    <p class="campo__error" id="error-producto" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-guardar-producto">Guardar producto</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

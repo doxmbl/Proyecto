@@ -1,0 +1,189 @@
+// Ajustes: máquinas y usuarios (solo admin) y cambio de contraseña (todos).
+import { supabase } from './supabase.js';
+import { iniciarPagina } from './layout.js';
+import { el, llenar, soles, fmtHM, pad2, num, avisar, mensajeError, ocupado, confirmar } from './ui.js';
+
+const { perfil, esAdmin, session } = await iniciarPagina('ajustes');
+const $id = (id) => document.getElementById(id);
+
+$id('mi-correo').textContent = `Cuenta: ${perfil.email ?? session.user.email ?? ''}`;
+$id('clave-usuario').value = perfil.email ?? session.user.email ?? '';
+
+for (const dlg of document.querySelectorAll('dialog')) {
+  dlg.querySelector('[data-cerrar]')?.addEventListener('click', () => dlg.close());
+}
+
+/* ---------- Contraseña ---------- */
+$id('form-clave').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const err = $id('error-clave');
+  err.textContent = '';
+  const nueva = form.nueva.value;
+  if (nueva.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; form.nueva.focus(); return; }
+  if (nueva !== form.repetir.value) { err.textContent = 'Las dos contraseñas no coinciden.'; form.repetir.focus(); return; }
+  const boton = $id('btn-clave');
+  ocupado(boton, true);
+  const { error } = await supabase.auth.updateUser({ password: nueva });
+  ocupado(boton, false);
+  if (error) { err.textContent = mensajeError(error); return; }
+  form.reset();
+  avisar('Contraseña cambiada. Úsala la próxima vez que ingreses.');
+});
+
+if (!esAdmin) {
+  $id('titulo-pagina').textContent = 'Mi cuenta';
+  $id('subtitulo').textContent = perfil.nombre;
+  $id('solo-admin').hidden = false;
+} else {
+  $id('zona-maquinas').hidden = false;
+  $id('zona-usuarios').hidden = false;
+  iniciarAdmin();
+}
+
+function iniciarAdmin() {
+  /* ---------- Máquinas ---------- */
+  let maquinas = [];
+  let editando = null;
+  const form = $id('form-maquina');
+
+  async function cargarMaquinas() {
+    const { data, error } = await supabase.from('maquinas').select('*').order('orden').order('nombre');
+    if (error) { llenar($id('maquinas'), el('tr', {}, el('td', { colspan: 6 }, mensajeError(error)))); return; }
+    maquinas = data;
+    if (!data.length) {
+      llenar($id('maquinas'), el('tr', {}, el('td', { colspan: 6, class: 'vacio', text: 'Todavía no hay máquinas. Agrega la primera con «+ Máquina».' })));
+      return;
+    }
+    llenar($id('maquinas'), data.map((m) => el('tr', {},
+      el('td', { class: 'principal', text: m.nombre }),
+      el('td', { class: 'num', 'data-etiqueta': 'Tarifa:', text: `${soles(m.tarifa_minuto)}/min` }),
+      el('td', { class: 'num', 'data-etiqueta': 'Meta perdida:', text: `${m.meta_perdida_min} min` }),
+      el('td', { class: 'num', 'data-etiqueta': 'Última lectura:', text: fmtHM(m.ultima_lectura_min) }),
+      el('td', {}, el('span', { class: `insignia ${m.activa ? 'insignia--verde' : 'insignia--gris'}`, text: m.activa ? 'Activa' : 'Desactivada' })),
+      el('td', { class: 'acciones' },
+        el('button', { class: 'btn btn--secundario btn--chico', type: 'button', 'aria-label': `Editar ${m.nombre}`, onclick: () => abrir(m), text: 'Editar' })),
+    )));
+  }
+
+  function abrir(m = null) {
+    editando = m;
+    form.reset();
+    $id('error-maquina').textContent = '';
+    $id('dlg-maquina-titulo').textContent = m ? `Editar ${m.nombre}` : 'Agregar máquina';
+    form.nombre.value = m?.nombre ?? '';
+    form.tarifa.value = Number(m?.tarifa_minuto ?? 1).toFixed(2);
+    form.meta.value = m?.meta_perdida_min ?? 20;
+    form.orden.value = m?.orden ?? maquinas.length;
+    form.lh.value = m?.ultima_lectura_min == null ? '' : Math.floor(m.ultima_lectura_min / 60);
+    form.lm.value = m?.ultima_lectura_min == null ? '' : pad2(m.ultima_lectura_min % 60);
+    form.activa.checked = m?.activa ?? true;
+    $id('dlg-maquina').showModal();
+    form.nombre.focus();
+  }
+  $id('btn-nueva-maquina').addEventListener('click', () => abrir());
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $id('error-maquina');
+    const nombre = form.nombre.value.trim();
+    const tarifa = num(form.tarifa.value);
+    const meta = num(form.meta.value);
+    const orden = num(form.orden.value || 0);
+    const lh = num(form.lh.value), lm = num(form.lm.value || 0);
+    if (!nombre) { err.textContent = 'Escribe el nombre de la máquina.'; form.nombre.focus(); return; }
+    if (!(tarifa >= 0)) { err.textContent = 'La tarifa debe ser un número, por ejemplo 1.00.'; form.tarifa.focus(); return; }
+    if (!Number.isInteger(meta) || meta < 0) { err.textContent = 'La meta debe ser un número entero de minutos.'; form.meta.focus(); return; }
+    if (!Number.isInteger(orden)) { err.textContent = 'El orden debe ser un número entero.'; form.orden.focus(); return; }
+    let ultima = null;
+    if (form.lh.value.trim()) {
+      if (!Number.isInteger(lh) || lh < 0 || !Number.isInteger(lm) || lm < 0 || lm > 59) {
+        err.textContent = 'Revisa la última lectura: horas enteras y minutos de 0 a 59.';
+        form.lh.focus();
+        return;
+      }
+      ultima = lh * 60 + lm;
+    }
+    const fila = { nombre, tarifa_minuto: tarifa, meta_perdida_min: meta, orden, ultima_lectura_min: ultima, activa: form.activa.checked };
+    if (editando && editando.activa && !fila.activa) {
+      const ok = await confirmar({
+        titulo: `¿Desactivar ${editando.nombre}?`,
+        mensaje: 'Dejará de aparecer en Láser. Sus sesiones anteriores se conservan.',
+        aceptar: 'Sí, desactivar',
+      });
+      if (!ok) return;
+    }
+    const boton = $id('btn-guardar-maquina');
+    ocupado(boton, true);
+    const { error } = editando
+      ? await supabase.from('maquinas').update(fila).eq('id', editando.id)
+      : await supabase.from('maquinas').insert(fila);
+    ocupado(boton, false);
+    if (error) { err.textContent = mensajeError(error); return; }
+    $id('dlg-maquina').close();
+    avisar(editando ? `Máquina "${nombre}" actualizada.` : `Máquina "${nombre}" agregada.`);
+    cargarMaquinas();
+  });
+
+  /* ---------- Usuarios ---------- */
+  let usuario = null;
+  const formU = $id('form-usuario');
+
+  async function cargarUsuarios() {
+    const { data, error } = await supabase.from('perfiles').select('id, nombre, email, rol, activo').order('nombre');
+    if (error) { llenar($id('usuarios'), el('tr', {}, el('td', { colspan: 5 }, mensajeError(error)))); return; }
+    llenar($id('usuarios'), data.map((u) => el('tr', {},
+      el('td', { class: 'principal' }, u.nombre, u.id === perfil.id ? el('span', { class: 'suave', text: ' (tú)' }) : null),
+      el('td', { 'data-etiqueta': 'Correo:', text: u.email ?? '—' }),
+      el('td', {}, el('span', { class: `insignia ${u.rol === 'admin' ? '' : 'insignia--gris'}`, text: u.rol === 'admin' ? 'Admin' : 'Vendedor' })),
+      el('td', {}, el('span', { class: `insignia ${u.activo ? 'insignia--verde' : 'insignia--rojo'}`, text: u.activo ? 'Activo' : 'Sin acceso' })),
+      el('td', { class: 'acciones' },
+        el('button', { class: 'btn btn--secundario btn--chico', type: 'button', 'aria-label': `Editar ${u.nombre}`, onclick: () => abrirUsuario(u), text: 'Editar' })),
+    )));
+  }
+
+  function abrirUsuario(u) {
+    usuario = u;
+    formU.reset();
+    $id('error-usuario').textContent = '';
+    $id('dlg-usuario-titulo').textContent = `Editar ${u.nombre}`;
+    $id('usuario-correo').textContent = u.email ?? '';
+    formU.nombre.value = u.nombre;
+    formU.querySelector(`input[name="rol"][value="${u.rol === 'admin' ? 'admin' : 'vendedor'}"]`).checked = true;
+    formU.activo.checked = u.activo;
+    $id('dlg-usuario').showModal();
+    formU.nombre.focus();
+  }
+
+  formU.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $id('error-usuario');
+    const nombre = formU.nombre.value.trim();
+    const rol = formU.querySelector('input[name="rol"]:checked')?.value ?? 'vendedor';
+    if (!nombre) { err.textContent = 'Escribe el nombre de la persona.'; formU.nombre.focus(); return; }
+    const cambios = { nombre, rol, activo: formU.activo.checked };
+    if (usuario.activo && !cambios.activo) {
+      const ok = await confirmar({
+        titulo: `¿Quitar el acceso a ${usuario.nombre}?`,
+        mensaje: 'Ya no podrá ingresar. Sus ventas y sesiones se conservan en los reportes.',
+        aceptar: 'Sí, quitar acceso',
+      });
+      if (!ok) return;
+    }
+    const boton = $id('btn-guardar-usuario');
+    ocupado(boton, true);
+    const { error } = await supabase.from('perfiles').update(cambios).eq('id', usuario.id);
+    ocupado(boton, false);
+    if (error) { err.textContent = mensajeError(error); return; }
+    $id('dlg-usuario').close();
+    avisar(`Usuario "${nombre}" actualizado.`);
+    if (usuario.id === perfil.id && (rol !== 'admin' || !cambios.activo)) {
+      location.reload();
+      return;
+    }
+    cargarUsuarios();
+  });
+
+  cargarMaquinas();
+  cargarUsuarios();
+}

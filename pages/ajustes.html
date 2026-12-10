@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ajustes · Taller Láser</title>
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<script type="module" src="../js/ajustes.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="pagina" id="contenido" tabindex="-1">
+  <div class="encabezado">
+    <div>
+      <h1 id="titulo-pagina">Ajustes</h1>
+      <p id="subtitulo">Máquinas, usuarios y tu cuenta</p>
+    </div>
+  </div>
+
+  <div id="solo-admin" class="aviso" hidden>
+    <strong>Las máquinas y los usuarios solo los gestiona el administrador.</strong>
+    <span>Aquí puedes cambiar tu contraseña.</span>
+  </div>
+
+  <section class="tarjeta" id="zona-maquinas" aria-labelledby="titulo-maquinas" hidden>
+    <div class="tarjeta__cabeza">
+      <div>
+        <h2 id="titulo-maquinas">Máquinas</h2>
+        <p>Tarifa por minuto, meta de tiempo perdido y última lectura del contador</p>
+      </div>
+      <button class="btn btn--primario btn--chico" type="button" id="btn-nueva-maquina">+ Máquina</button>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr>
+          <th scope="col">Máquina</th><th scope="col" class="num">Tarifa</th><th scope="col" class="num">Meta perdida</th>
+          <th scope="col" class="num">Última lectura</th><th scope="col">Estado</th><th scope="col" class="acciones"><span class="sr-only">Acciones</span></th>
+        </tr></thead>
+        <tbody id="maquinas"><tr><td class="cargando">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="zona-usuarios" aria-labelledby="titulo-usuarios" hidden>
+    <div class="tarjeta__cabeza">
+      <div>
+        <h2 id="titulo-usuarios">Usuarios</h2>
+        <p>Cada persona entra con su propio correo y solo ve sus ventas</p>
+      </div>
+    </div>
+    <div class="aviso">
+      <strong>Para agregar una persona</strong>
+      <span>En Supabase entra a <b>Authentication → Users → Add user → Create new user</b>, escribe su correo y una contraseña y marca <b>Auto Confirm User</b>. Aparecerá aquí como vendedor; luego puedes cambiar su nombre o hacerla admin.</span>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr>
+          <th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Estado</th>
+          <th scope="col" class="acciones"><span class="sr-only">Acciones</span></th>
+        </tr></thead>
+        <tbody id="usuarios"><tr><td class="cargando">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-cuenta" id="cuenta">
+    <div class="tarjeta__cabeza">
+      <div>
+        <h2 id="titulo-cuenta">Mi contraseña</h2>
+        <p id="mi-correo"></p>
+      </div>
+    </div>
+    <form class="campos" id="form-clave" novalidate>
+      <input type="text" name="username" id="clave-usuario" autocomplete="username" hidden>
+      <div class="campos campos--2">
+        <div class="campo">
+          <label for="clave-nueva">Nueva contraseña</label>
+          <input class="entrada" id="clave-nueva" name="nueva" type="password" autocomplete="new-password" minlength="8" required>
+          <span class="campo__ayuda">Mínimo 8 caracteres.</span>
+        </div>
+        <div class="campo">
+          <label for="clave-repetir">Repite la contraseña</label>
+          <input class="entrada" id="clave-repetir" name="repetir" type="password" autocomplete="new-password" required>
+        </div>
+      </div>
+      <p class="campo__error" id="error-clave" role="alert"></p>
+      <div><button class="btn btn--primario" type="submit" id="btn-clave">Cambiar contraseña</button></div>
+    </form>
+  </section>
+</main>
+
+<dialog class="dialogo" id="dlg-maquina" aria-labelledby="dlg-maquina-titulo">
+  <form method="dialog" id="form-maquina" novalidate autocomplete="off">
+    <h2 id="dlg-maquina-titulo">Máquina</h2>
+    <div class="campo">
+      <label for="maq-nombre">Nombre</label>
+      <input class="entrada" id="maq-nombre" name="nombre" maxlength="40" required placeholder="Láser 1…">
+    </div>
+    <div class="campos campos--2">
+      <div class="campo">
+        <label for="maq-tarifa">Tarifa por minuto (S/)</label>
+        <input class="entrada entrada--num" id="maq-tarifa" name="tarifa" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label for="maq-meta">Meta de tiempo perdido (min/día)</label>
+        <input class="entrada entrada--num" id="maq-meta" name="meta" inputmode="numeric">
+      </div>
+      <div class="campo">
+        <label for="maq-orden">Orden en las pestañas</label>
+        <input class="entrada entrada--num" id="maq-orden" name="orden" inputmode="numeric">
+      </div>
+    </div>
+    <fieldset>
+      <legend>Última lectura del contador (para autocompletar)</legend>
+      <div class="lectura">
+        <input class="entrada entrada--num lectura__h" id="maq-lh" name="lh" inputmode="numeric" placeholder="Horas" aria-label="Horas de la última lectura">
+        <span class="lectura__sep" aria-hidden="true">:</span>
+        <input class="entrada entrada--num lectura__m" id="maq-lm" name="lm" inputmode="numeric" placeholder="Min" aria-label="Minutos de la última lectura">
+      </div>
+      <span class="campo__ayuda">Corrígela si el contador no coincide. Déjala vacía si no se conoce.</span>
+    </fieldset>
+    <label class="casilla"><input type="checkbox" id="maq-activa" name="activa" checked> Máquina activa</label>
+    <p class="campo__error" id="error-maquina" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-guardar-maquina">Guardar máquina</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialogo" id="dlg-usuario" aria-labelledby="dlg-usuario-titulo">
+  <form method="dialog" id="form-usuario" novalidate autocomplete="off">
+    <h2 id="dlg-usuario-titulo">Usuario</h2>
+    <p class="suave" id="usuario-correo"></p>
+    <div class="campo">
+      <label for="usr-nombre">Nombre</label>
+      <input class="entrada" id="usr-nombre" name="nombre" maxlength="80" required>
+    </div>
+    <fieldset>
+      <legend>Rol</legend>
+      <div class="segmentos">
+        <label><input type="radio" name="rol" value="vendedor"> Vendedor</label>
+        <label><input type="radio" name="rol" value="admin"> Admin</label>
+      </div>
+      <span class="campo__ayuda">El admin ve todo: ventas de todos, compras, costos y ajustes.</span>
+    </fieldset>
+    <label class="casilla"><input type="checkbox" id="usr-activo" name="activo"> Puede ingresar al sistema</label>
+    <p class="campo__error" id="error-usuario" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-guardar-usuario">Guardar usuario</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

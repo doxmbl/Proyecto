@@ -20,18 +20,25 @@ Plan completo, modelo de datos y fases: [`docs/PLAN.md`](docs/PLAN.md).
   importado como módulo ES desde CDN (por ejemplo `https://esm.sh/@supabase/supabase-js@2`).
 - **Despliegue:** sitio estático (Vercel u otro hosting estático).
 
-## Estructura prevista
+## Estructura
 
 ```
-index.html            página de entrada
-pages/                resto de páginas .html
-css/                  estilos (tokens de diseño en css/tokens.css)
+index.html            login
+pages/                laser, ventas, stock, caja (cierre y reportes), ajustes (admin) / cuenta (vendedor)
+css/                  tokens.css (diseño), base.css, componentes.css
 js/
-  supabase.js         crea y exporta el cliente de Supabase (único sitio)
   config.js           URL del proyecto y anon key públicas
-  ...                 un módulo por página o funcionalidad
+  supabase.js         crea y exporta el cliente de Supabase (único sitio)
+  auth.js, layout.js  sesión, perfil/rol y barra de navegación
+  ui.js               nodos seguros (el/llenar), formatos S/ y H:MM, avisos, diálogos, CSV
+  productos.js        catálogo y buscador ("2 panka 1.5")
+  <página>.js         un módulo por página
 supabase/
-  migrations/         SQL de tablas, políticas RLS y funciones
+  migrations/         SQL de tablas, políticas RLS y funciones (aplicadas en producción)
+  seed/               productos iniciales
+  tests/              pruebas SQL locales y prueba de humo de producción
+tests/e2e/            pruebas de navegador (servidor local que imita Supabase)
+docs/                 PLAN.md, SUPABASE.md
 ```
 
 ## Reglas de Supabase y seguridad

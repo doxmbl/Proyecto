@@ -1,258 +1,179 @@
-# Plan del sistema: Taller láser (horas de máquina + control de stock)
+# Plan del sistema: Taller láser (horas de máquina, ventas, stock y caja)
 
-Sistema web para un taller de corte láser con venta de materiales. Tiene dos módulos principales y un panel del día:
+Sistema web para un taller de corte láser que además vende planchas de material. Reemplaza el **cuaderno del día**:
 
-1. **Horas láser por máquina.** Sale de la calculadora `calculadora-horas-laser.html`: restar dos lecturas del contador
-   (horas:minutos), cobrar por minuto, **guardar cada sesión**, seguir con la siguiente y ver el **total del día** y el
-   **tiempo perdido** (normalmente unos 20 min).
-2. **Control de stock de materiales.** Sale de la tabla de la imagen (MDF, balsa, cedro, acrílico, etc.): espesor, medida,
-   **fecha de compra, cantidad, precio de compra, precio de venta**, stock actual y un **buscador**.
-3. **Panel del día y reportes.** Cuánto se cobró, cuánto tiempo se trabajó y se perdió por máquina, qué material se está
-   acabando y cuánto se vendió.
+```
+Láser      3236:43 − 3234:07 = 156.00      (lecturas del contador por máquina o persona)
+           Ydo  1264:21 − 1259:42 = 279.00
+           Mery  933:44 −  929:56 = 228.00
+Materiales 2 Panka 1.5 … ½ Liner 1 … 6 Maquetas 1.5 …   = 442.00
+Total                                                    1,709.00
+− Yape                                                     246.50
+− otros (120.00) y gastos (bolsa rosa 3.00)
+= Efectivo en caja                                        ≈ 1,340
+```
 
-Stack (según `CLAUDE.md`): HTML + CSS propio + JavaScript vanilla con módulos ES, Supabase (base de datos, login,
+Stack (según `CLAUDE.md`): HTML + CSS propio + JavaScript vanilla con módulos ES, Supabase (base de datos, login y
 RLS) y despliegue estático en Vercel.
 
----
+## Decisiones tomadas con el dueño
 
-## 1. Módulo de horas láser
-
-### Cómo funciona en la pantalla
-
-- **Pestañas por máquina** arriba (por ejemplo "Láser 1", "Láser 2"), cada una con su tarifa por minuto.
-- Se mantiene la calculadora actual: lectura inicial, lectura final y la **resta "a mano"** con préstamo de 1 hora,
-  más los minutos y el monto en S/.
-- Campos opcionales por sesión: cliente o descripción del trabajo, y método de pago (efectivo, Yape, Plin…).
-- Botón **"Guardar sesión"**. Al guardar:
-  - la sesión queda registrada con fecha, hora, máquina, lecturas, minutos, tarifa y monto;
-  - el formulario se limpia y la **lectura inicial de la próxima sesión se rellena sola con la lectura final anterior**
-    de esa máquina. Así se sigue sin volver a escribir el contador.
-- Debajo, la **lista de sesiones de hoy** de esa máquina, con opción de corregir o anular una sesión (solo el admin).
-
-### Tiempo perdido (cálculo automático)
-
-El contador de la máquina avanza también con las pruebas, los errores, la calibración, etc. El sistema lo calcula solo,
-por máquina y por día:
-
-```
-minutos del contador = lectura final de la última sesión − lectura inicial de la primera sesión
-minutos cobrados     = suma de los minutos de las sesiones guardadas
-minutos perdidos     = minutos del contador − minutos cobrados
-```
-
-- Cada hueco entre una sesión y la siguiente (final anterior → inicial nueva) se muestra como **tiempo perdido**, y se
-  le puede poner un motivo opcional: prueba, error de corte, calibración u otro.
-- Cada máquina tiene una **tolerancia diaria configurable (por defecto 20 min)**. Si el día la supera, el panel lo marca
-  en rojo.
-- También se puede registrar a mano un tiempo perdido que no sale del contador.
-
-### Historial
-
-- Filtros por fecha o rango y por máquina. Totales: minutos cobrados, minutos perdidos y S/ cobrado.
-- Exportar a CSV (Excel).
+| Tema | Decisión |
+|---|---|
+| Precios de la lista (imagen) | Son **precios de venta**. Los precios de compra todavía no existen: se irán registrando con cada compra |
+| Máquinas | No hay lista fija: el admin **agrega las máquinas desde el sistema** cuando quiera (nombre, tarifa, tolerancia) |
+| Tiempo perdido | Son los **huecos entre sesiones** (sacar cuentas, preparar el siguiente proceso). Los 20 min son una **meta orientativa** que se puede cambiar por máquina |
+| Usuarios | **Varios usuarios** con login propio. Cada venta y sesión queda a nombre de quien la registró |
+| Privacidad | Cada vendedor ve **solo lo suyo**. El **admin** (dueño) ve todo y el reporte de cada persona |
+| Medidas | Son **medidas propias de cada material** (no se corrigen). Se guardan tal cual y el admin puede editarlas |
+| Presentación | Se vende **plancha entera** y **media plancha** (con su propio precio). La media plancha resta 0.5 del stock |
+| Pagos | Se registra **cuánto pagó** el cliente y **cómo**: efectivo, Yape, Plin, transferencia o tarjeta. Si paga menos que el total, queda "por cobrar" |
+| Reportes | **Por persona**: cuánto vendió en láser y en materiales, y qué materiales vendió |
 
 ---
 
-## 2. Módulo de stock de materiales
+## 1. Horas láser (`pages/laser.html`)
 
-### Productos (catálogo)
+- **Pestañas por máquina**, creadas por el admin. Cada una tiene su tarifa por minuto (por defecto S/ 1.00).
+- Se mantiene la calculadora original: lectura inicial, lectura final y la **resta "a mano"** con préstamo de 1 hora,
+  más los minutos y el monto.
+- Campos de la sesión: cliente (opcional), **método de pago** y **monto pagado** (por defecto, el total).
+- **Guardar sesión**: queda a nombre del usuario con fecha y hora. El formulario se limpia y la **lectura inicial de la
+  siguiente se rellena sola** con la última lectura final de esa máquina.
+- Lista de las sesiones del día con los **huecos** entre una y otra ("hueco de 12 min").
+- **Tiempo perdido del día** por máquina = (última lectura final − primera lectura inicial) − minutos cobrados.
+  Se marca en rojo si pasa la meta (20 min por defecto).
+- Solo el admin puede **anular** una sesión. Las sesiones no se borran.
 
-Cada fila de la imagen es un **producto** = material + espesor + medida:
+## 2. Ventas de materiales (`pages/ventas.html`)
 
-| Campo | Ejemplo | Nota |
-|---|---|---|
-| Material | MDF, Balsa, Acrílico, Panka… | Agrupa la tabla, como en la imagen |
-| Espesor | `3`, `1.5`, `DELGADO`, `175 GR`, `1/2 pulg` | Texto, porque hay valores que no son números, más un número opcional para ordenar |
-| Medida | `120x80`, `1600x800` | Normalizada en minúsculas y sin puntos |
-| Precio de venta | S/ 20.00 | Precio actual |
-| Stock mínimo | 3 | Para la alerta de "se está acabando" |
-| Activo | sí/no | Para ocultarlo sin borrar su historial |
+Pensado para anotar tan rápido como en el cuaderno:
 
-La primera carga se hace con **los ~60 productos de la imagen** (un archivo SQL de datos iniciales), después de
-corregir lo que parecen erratas (ver preguntas al final).
+1. Escribir en el **buscador** (`panka 1.5`, `liner 1`, `maqueta`) y tocar el producto.
+2. La línea se agrega con **cantidad**, **Entera / Media** y el **precio** de la lista (se puede cambiar para un
+   descuento o redondeo).
+3. Línea de **otro concepto** con texto y monto libres, para servicios o cosas fuera de la lista.
+4. Cliente (opcional), **método de pago** y **monto pagado** → **Guardar venta**.
 
-### Compras (entradas)
+Debajo, las ventas del día del usuario (el admin ve todas y puede anular).
 
-- Fecha de compra, producto, **cantidad**, **precio de compra unitario**, proveedor y notas.
-- Cada compra suma al stock y queda en el historial de precios de compra del producto.
+## 3. Stock (`pages/stock.html`)
 
-### Ventas y salidas
+- Catálogo con **material, espesor, medida, precio de entera, precio de media y stock actual**, con buscador
+  instantáneo (sin tildes ni mayúsculas, varias palabras) y filtro "poco stock".
+- **Stock actual** = compras − planchas vendidas (entera = 1, media = 0.5) ± ajustes.
+- Solo el admin:
+  - **Registrar compra**: fecha, cantidad, **precio de compra unitario**, proveedor y cómo pagó.
+  - Ve el **costo promedio** y el **margen** de cada producto.
+  - Agrega o edita productos y precios.
+  - Registra **ajustes** de stock: uso en un trabajo, merma o conteo físico.
+- Carga inicial: los productos de la lista que mandaste.
 
-- Fecha, producto, cantidad, **precio de venta unitario** (sale del catálogo pero se puede cambiar) y tipo:
-  **venta**, **uso en trabajo láser** o **merma**.
-- Cada salida resta del stock.
+## 4. Caja y reportes (`pages/caja.html`)
 
-### Lo que calcula el sistema
+Con un rango de fechas que por defecto es **hoy**:
 
-- **Stock actual** = compras − salidas.
-- **Costo promedio** de compra y **margen** (precio de venta − costo promedio, en S/ y en %).
-- Alerta cuando el stock baja del mínimo.
+- **Cierre del día dibujado como el cuaderno**: láser + materiales = total, menos lo cobrado por Yape, Plin, etc.,
+  menos gastos en efectivo = **efectivo que debe haber en caja**.
+- **Gastos del día**: concepto, monto y método (por ejemplo "Bolsa rosa · S/ 3.00 · efectivo").
+- Totales por **método de pago** y monto **por cobrar**.
+- **Por persona** (el admin ve a todos y un vendedor solo a sí mismo): láser S/, minutos, materiales S/, total.
+- **Materiales vendidos por persona**: producto, enteras, medias y S/.
+- **Láser por máquina**: minutos cobrados, minutos perdidos frente a la meta, y S/.
+- Exportar a CSV.
 
-### Buscador
+## 5. Ajustes (`pages/ajustes.html`, solo admin)
 
-- Una caja de búsqueda que filtra mientras escribes, sin distinguir mayúsculas ni tildes, y entiende varias palabras:
-  `mdf 3`, `acrilico 92x60`, `panka 1.5`.
-- Filtros por material y por "solo con poco stock".
-- El catálogo es pequeño (cientos de filas), así que se carga una vez y se filtra en el navegador, al instante.
+- **Máquinas**: agregar, renombrar, tarifa, meta de tiempo perdido, corregir la última lectura, activar o desactivar.
+- **Usuarios**: nombre, rol (admin o vendedor), activo. Los usuarios se crean en Supabase → Authentication → Add user;
+  el **primer usuario que se crea queda como admin** automáticamente.
 
 ---
 
-## 3. Panel del día
+## 6. Base de datos en Supabase
 
-- Por máquina: minutos cobrados, minutos perdidos (en rojo si pasan la tolerancia) y S/ cobrado.
-- Total del día en láser, y total de ventas de materiales del día.
-- Lista de materiales con poco stock.
-- Selector de fecha para ver cualquier día anterior.
-
----
-
-## 4. Base de datos en Supabase
-
-Todas las tablas con **RLS activada** y políticas explícitas. Cada cambio va en un archivo de `supabase/migrations/`.
+RLS activada en **todas** las tablas. Archivos en `supabase/migrations/`.
 
 ```
-perfiles          id (= auth.users.id), nombre, rol ('admin' | 'operador')
-maquinas          id, nombre, tarifa_minuto, tolerancia_perdida_min (20), activa, orden
-sesiones_laser    id, maquina_id, fecha, lectura_inicial_min, lectura_final_min,
-                  minutos (calculado), tarifa_minuto, monto (calculado),
-                  cliente, metodo_pago, notas, anulada, creado_por, creado_en
-tiempos_perdidos  id, maquina_id, fecha, minutos, motivo, notas, creado_por   (registro manual / motivos)
-productos         id, material, espesor, espesor_orden, medida, precio_venta,
-                  stock_minimo, activo     (único: material + espesor + medida)
-compras           id, producto_id, fecha, cantidad, costo_unitario, proveedor, notas, creado_por
-salidas           id, producto_id, fecha, cantidad, precio_unitario, tipo, notas, creado_por
+perfiles        id (= auth.users), nombre, rol (admin|vendedor), activo
+maquinas        id, nombre, tarifa_minuto, meta_perdida_min (20), ultima_lectura_min, activa, orden
+sesiones_laser  id, maquina_id, fecha, lectura_inicial_min, lectura_final_min, minutos*, tarifa_minuto, monto*,
+                monto_pagado, metodo_pago, cliente, notas, vendedor_id, anulada
+productos       id, material, espesor, espesor_orden, medida, precio_venta, precio_media, stock_minimo, activo
+compras         id, producto_id, fecha, cantidad, costo_unitario, total*, proveedor, metodo_pago, notas, creado_por
+ventas          id, fecha, vendedor_id, cliente, total, monto_pagado, metodo_pago, notas, anulada
+venta_items     id, venta_id, producto_id (o vacío si es otro concepto), concepto, presentacion (entera|media|unidad),
+                cantidad, precio_unitario, subtotal*, planchas*
+ajustes_stock   id, producto_id, fecha, cantidad (±), motivo (uso|merma|conteo), notas, creado_por
+gastos          id, fecha, concepto, monto, metodo_pago, creado_por
+                                                                        * = columna calculada en la base
 ```
 
-Decisiones técnicas:
-
-- **Las lecturas se guardan como minutos totales** (enteros: `horas*60 + min`) y se muestran como `H:MM`. Así no hay
-  errores de redondeo y la resta es exacta.
-- `minutos` y `monto` son **columnas calculadas** en la base, con la regla `lectura_final >= lectura_inicial`.
-- La tarifa se **copia en cada sesión**, para que un cambio de tarifa no altere las sesiones ya cobradas.
-- El dinero va en `numeric(10,2)`, nunca en `float`.
-- Vistas `v_stock` (stock, costo promedio, margen) y `v_resumen_dia` (por máquina y fecha) con
-  `security_invoker = true`, para que respeten RLS.
-- Las sesiones no se borran: se **anulan**, para no perder el rastro.
+- Lecturas en **minutos totales** (enteros) y se muestran como `H:MM`. El dinero va en `numeric(10,2)`.
+- La tarifa y el precio se **copian** en cada sesión o venta: cambiar un precio no altera lo ya vendido.
+- Una venta con varias líneas se guarda **de una sola vez** con la función `registrar_venta()`.
+- Funciones de reporte (`resumen_laser`, `reporte_ingresos`, `reporte_productos`, `stock_productos`) que hacen los
+  totales en la base y respetan quién puede ver qué.
+- Fecha de negocio en hora de Perú (`America/Lima`).
 
 ### Permisos (RLS)
 
-| Acción | Operador | Admin |
+| Acción | Vendedor | Admin |
 |---|---|---|
-| Ver máquinas, productos, stock, sesiones | ✅ | ✅ |
-| Guardar sesiones, compras y salidas | ✅ | ✅ |
-| Corregir o anular sesiones, compras y salidas | ❌ | ✅ |
-| Cambiar precios, tarifas, máquinas y productos | ❌ | ✅ |
-
-Solo usuarios con login pueden ver algo. Nadie anónimo lee ni escribe datos.
+| Ver máquinas, productos, precios de venta, stock | ✅ | ✅ |
+| Registrar sesiones láser, ventas y gastos (a su nombre) | ✅ | ✅ |
+| Ver sesiones, ventas y gastos | solo los suyos | todos |
+| Anular o corregir sesiones, ventas y gastos | ❌ | ✅ |
+| Compras, costos, márgenes y ajustes de stock | ❌ | ✅ |
+| Máquinas, productos, precios y usuarios | ❌ | ✅ |
 
 ---
 
-## 5. ¿Alcanza el plan gratuito de Supabase?
+## 7. ¿Alcanza el plan gratuito de Supabase?
 
-**Sí, de sobra para este uso.** Límites del plan Free, que hay que verificar siempre en
-[supabase.com/pricing](https://supabase.com/pricing) porque cambian:
+**Sí, de sobra.** Verificar siempre en [supabase.com/pricing](https://supabase.com/pricing).
 
 | Recurso | Free | Uso estimado del taller |
 |---|---|---|
-| Base de datos | 500 MB por proyecto | ~120 sesiones/día + ~50 movimientos/día ≈ **20–40 MB por año** → más de 10 años |
-| Usuarios activos (MAU) | 50 000 / mes | 1–5 personas |
-| Tráfico de salida (egress) | 5 GB / mes | Respuestas JSON pequeñas: unos pocos MB al mes |
-| Almacenamiento de archivos | 1 GB | Solo si se suben fotos de productos (comprimidas) |
-| Proyectos activos | 2 | 1 |
+| Base de datos | 500 MB | ≈ 20–40 MB por año → más de 10 años |
+| Usuarios activos | 50 000 / mes | 2–10 personas |
+| Tráfico (egress) | 5 GB / mes | Unos pocos MB al mes |
+| Archivos | 1 GB | No se usan (sin fotos por ahora) |
 
-Las dos limitaciones reales del plan Free:
-
-1. **El proyecto se pausa tras 1 semana sin actividad.** Con uso diario no pasa. Si cierran por vacaciones se reactiva
-   desde el panel de Supabase y los datos no se pierden.
-2. **No tiene copias de seguridad automáticas descargables.** Solución: botón **"Exportar todo (CSV)"** en el sistema y
-   la costumbre de una copia semanal. Opcionalmente, más adelante, una copia automática.
-
-**Cuándo pasar a Pro:** si necesitan copias diarias automáticas, que nunca se pause, o guardar muchas fotos o archivos.
+Limitaciones reales: el proyecto **se pausa tras 7 días sin uso** (con uso diario no pasa; si ocurre se reactiva sin
+perder datos) y **no tiene copias de seguridad descargables**, así que se agrega exportación a CSV y la costumbre de
+una copia semanal.
 
 ---
 
-## 6. Estructura de archivos
+## 8. Diseño
 
-```
-index.html                 login (redirige al panel si ya hay sesión)
-pages/
-  panel.html               resumen del día
-  laser.html               calculadora + guardar sesiones (pestañas por máquina)
-  laser-historial.html     historial y reportes de horas
-  stock.html               catálogo + buscador + stock actual
-  producto.html            detalle: compras, salidas, costo promedio, margen
-  compras.html             registrar compra
-  salidas.html             registrar venta / uso / merma
-  ajustes.html             máquinas, tarifas, tolerancia, usuarios (solo admin)
-css/
-  tokens.css               colores, tipografía, espacios (fuente única de diseño)
-  base.css                 reset, tipografía, formularios, foco visible
-  componentes.css          botones, tarjetas, tablas, pestañas, avisos
-js/
-  config.js                URL del proyecto + anon key (públicas)
-  supabase.js              cliente único de Supabase
-  auth.js                  login, logout, proteger páginas, rol del usuario
-  ui.js                    formato H:MM, S/, fechas, avisos, helpers DOM seguros (sin innerHTML)
-  laser.js  historial.js  stock.js  producto.js  compras.js  salidas.js  panel.js  ajustes.js
-  csv.js                   exportar a CSV
-supabase/
-  migrations/
-    0001_perfiles_y_roles.sql
-    0002_maquinas_y_sesiones.sql
-    0003_productos_compras_salidas.sql
-    0004_vistas.sql
-  seed/
-    productos_iniciales.sql   (datos de la imagen)
-docs/
-  PLAN.md                  este documento
-```
+Sistema persistido por **ui-ux-pro-max** en `design-system/taller-laser/MASTER.md`, ajustado al cuaderno:
 
----
+- App interna con navegación fija: barra superior en escritorio y **barra inferior en el celular**, que es donde
+  se usa junto a la máquina.
+- Tinta azul (`#1E40AF`) como color principal y del encabezado, rojo para errores, préstamos y tiempo perdido, ámbar
+  para el stock bajo y verde para lo cobrado. Fondo ligeramente azulado y tarjetas blancas.
+- Inter con números tabulares para la interfaz. **Kalam** ("letra a mano") como **sello del sistema**: solo en la
+  resta del láser y en el cierre de caja, dibujados como en el cuaderno.
+- Accesible: contraste 4.5:1, foco visible, etiquetas en todos los campos, `aria-live` en resultados y botones de
+  44 px o más.
 
-## 7. Diseño
+## 9. Fases y skills
 
-Dirección propuesta por **ui-ux-pro-max** (`--design-system`), ajustada a la calculadora que ya tienes:
-
-- **Patrón:** app interna con navegación (barra lateral en escritorio y barra inferior en celular), barra de búsqueda
-  y filtros, tira de indicadores y tabla de datos. Priorizar lectura rápida, no marketing.
-- **Estilo:** "dashboard de datos" limpio, fondo claro y tarjetas blancas, como tu calculadora.
-- **Colores:** azul tinta como principal (`#1E40AF`, casi el `#1d3fb0` de tu HTML), rojo para errores, préstamos y
-  tiempo perdido (`#C62828`), ámbar para alertas de stock (`#D97706`) y verde para lo cobrado.
-- **Tipografía:** Inter para la interfaz, con números tabulares para que las cifras se alineen. **Kalam solo para la
-  "resta a mano"** de la calculadora, que es el sello del sistema.
-- **Mobile first:** se usa desde el celular junto a la máquina. Botones grandes (mínimo 44 px) y teclado numérico en
-  los campos de lectura.
-- Accesible: contraste 4.5:1, foco visible, etiquetas en todos los campos, `aria-live` en los resultados y
-  `prefers-reduced-motion` respetado.
-
----
-
-## 8. Fases de trabajo y skills que se usan en cada una
-
-| Fase | Qué se hace | Skills |
+| Fase | Contenido | Skills |
 |---|---|---|
-| **0. Preparación** | Crear el proyecto en Supabase (lo haces tú, te guío). Estructura de carpetas, `config.js`, `supabase.js`. Contexto del producto y sistema de diseño: `css/tokens.css` | **ui-ux-pro-max** (`--design-system --persist` → `design-system/…/MASTER.md`), **impeccable** `init` (PRODUCT.md) y `shape` (planificar la UX de cada pantalla) |
-| **1. Login y esqueleto** | Migración de perfiles y roles, login, protección de páginas, navegación y layout base | **impeccable** (nuevo trabajo con el sistema de diseño), **web-design-guidelines** sobre el login y el layout |
-| **2. Horas láser** ⭐ | Migración de máquinas y sesiones, `laser.html` con pestañas, guardar sesión, autocompletar la lectura siguiente, tiempo perdido, lista del día | **impeccable** `shape` → construir → `harden` (errores, casos raros, sin conexión), `clarify` (textos y mensajes en español) |
-| **3. Catálogo y buscador** | Migración de productos, carga de los datos de la imagen, `stock.html` con buscador y filtros | **ui-ux-pro-max** (patrones de tabla y búsqueda), **impeccable** `layout` y `adapt` (tabla en celular) |
-| **4. Compras y salidas** | Migración de compras y salidas, vista de stock, costo promedio, margen, alertas de stock mínimo, detalle del producto | **impeccable** `harden` y `clarify` |
-| **5. Panel e historial** | `panel.html`, `laser-historial.html`, filtros por fecha, exportar CSV, copia de seguridad | **dataviz** (si se agregan gráficos de horas por día), **impeccable** `critique` |
-| **6. Revisión y publicación** | Auditoría completa, seguridad de RLS, pulido final, publicar en Vercel (vista previa → producción) | **impeccable** `audit` + `polish`, **web-design-guidelines** sobre todas las páginas, **security-review** (RLS y claves), **deploy-to-vercel** |
+| 0 | Plan, PRODUCT.md, sistema de diseño, tokens | **ui-ux-pro-max** (`--design-system --persist`), **impeccable** (`init` → PRODUCT.md) |
+| 1 | Migraciones + semilla, probadas en Postgres local | **security-review** (RLS) |
+| 2 | Base del frontend: login, layout, navegación | **impeccable**, **web-design-guidelines** |
+| 3 | Láser, ventas, stock, caja, ajustes | **impeccable** (`harden`, `clarify`, `adapt`) |
+| 4 | Revisión: detector de impeccable, guías web, capturas en celular y escritorio | **impeccable** `audit` / `polish`, **web-design-guidelines** |
+| 5 | Conectar el Supabase real y publicar | **deploy-to-vercel** |
 
-Se entrega por fases. **La fase 2 (horas láser) va primero** después del esqueleto, porque es lo que se usa todos los
-días. Al final de cada fase el sistema queda usable y se sube a la rama de trabajo.
+## 10. Preguntas abiertas
 
----
-
-## 9. Preguntas para cerrar antes de programar
-
-1. En la imagen, la columna **"COSTO"**: ¿es lo que **tú pagas** al proveedor o lo que **cobras** al cliente?
-2. ¿Cuántas **máquinas** hay, cómo se llaman y **cada una tiene su propia tarifa** por minuto, o todas cobran S/ 1.00?
-3. Los **20 minutos perdidos**: ¿son los huecos del contador entre trabajos (pruebas, errores), o un tiempo fijo
-   (calentamiento, limpieza)? El plan asume lo primero, con una tolerancia de 20 min.
-4. ¿Quiénes usarán el sistema? ¿Solo tú, o también operadores con permisos limitados?
-5. Posibles erratas de la imagen: Balsa `30X91`, `30X92`, `30X93`; MDF `120X81`; Cedro `20X81` y `10X81`. ¿Todas son
-   `30X90`, `120X80`, `20X80` y `10X80`? La Cartulina no tiene espesor ni precio: ¿cuáles son?
-6. ¿Venden solo **planchas enteras** o también **pedazos o cortes** (medias planchas, por cm²)?
-7. ¿Quieren registrar **cliente** y **método de pago** (efectivo, Yape, Plin, transferencia) en las sesiones láser y
-   en las ventas?
+1. En el cuaderno, el bloque de **120.00** (`x0.7 = 7.00`, `x0.05 = 24.00`, "… 20.00"), ¿qué es? ¿Un servicio
+   (impresión, corte por cm), un descuento o un gasto? Por ahora se registra como "otro concepto" o como gasto.
+2. ¿"Ydo" y "Mery" son **personas** o **nombres de máquinas**?
+3. El precio de la **media plancha**: ¿siempre es la mitad o tiene su propio precio? El sistema propone la mitad y se
+   puede cambiar por producto.

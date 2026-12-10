@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caja y reportes · Taller Láser</title>
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<script type="module" src="../js/caja.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="pagina" id="contenido" tabindex="-1">
+  <div class="encabezado">
+    <div>
+      <h1>Caja y reportes</h1>
+      <p id="subtitulo">Cierre del día</p>
+    </div>
+    <div class="encabezado__acciones">
+      <button class="btn btn--secundario" type="button" id="btn-csv-ventas">Exportar ventas (CSV)</button>
+      <button class="btn btn--secundario" type="button" id="btn-csv-laser">Exportar láser (CSV)</button>
+    </div>
+  </div>
+
+  <section class="tarjeta" aria-label="Filtros">
+    <div class="filtros">
+      <div class="campo">
+        <label for="desde">Desde</label>
+        <input class="entrada" type="date" id="desde" name="desde">
+      </div>
+      <div class="campo">
+        <label for="hasta">Hasta</label>
+        <input class="entrada" type="date" id="hasta" name="hasta">
+      </div>
+      <div class="campo" id="campo-persona" hidden>
+        <label for="persona">Persona</label>
+        <select class="selector" id="persona" name="persona"><option value="">Todas</option></select>
+      </div>
+    </div>
+    <div class="rapidos" role="group" aria-label="Rangos rápidos">
+      <button class="btn btn--secundario btn--chico" type="button" data-rango="hoy">Hoy</button>
+      <button class="btn btn--secundario btn--chico" type="button" data-rango="ayer">Ayer</button>
+      <button class="btn btn--secundario btn--chico" type="button" data-rango="7">Últimos 7 días</button>
+      <button class="btn btn--secundario btn--chico" type="button" data-rango="mes">Este mes</button>
+    </div>
+  </section>
+
+  <div class="rejilla rejilla--2">
+    <section class="tarjeta" aria-labelledby="titulo-cierre">
+      <div class="tarjeta__cabeza">
+        <h2 id="titulo-cierre">Cierre de caja</h2>
+        <p id="alcance-cierre"></p>
+      </div>
+      <div id="cuaderno" aria-live="polite"><p class="cargando">Calculando…</p></div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="titulo-gastos">
+      <div class="tarjeta__cabeza">
+        <h2 id="titulo-gastos">Gastos</h2>
+        <p>Se registran con la fecha de hoy</p>
+      </div>
+      <form class="campos" id="form-gasto" novalidate autocomplete="off">
+        <div class="campos campos--2">
+          <div class="campo">
+            <label for="gasto-concepto">Concepto</label>
+            <input class="entrada" id="gasto-concepto" name="concepto" maxlength="120" placeholder="Bolsa, pasaje…" required>
+          </div>
+          <div class="campo">
+            <label for="gasto-monto">Monto (S/)</label>
+            <input class="entrada entrada--num" id="gasto-monto" name="monto" inputmode="decimal" placeholder="3.00…" required>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Pagado con</legend>
+          <div id="gasto-metodos"></div>
+        </fieldset>
+        <p class="campo__error" id="error-gasto" role="alert"></p>
+        <button class="btn btn--primario" type="submit" id="btn-gasto">Agregar gasto</button>
+      </form>
+      <ul class="lista" id="lista-gastos"></ul>
+    </section>
+  </div>
+
+  <section class="tarjeta" id="zona-personas" aria-labelledby="titulo-personas">
+    <div class="tarjeta__cabeza">
+      <h2 id="titulo-personas">Por persona</h2>
+      <p>Láser, materiales y cómo les pagaron</p>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr>
+          <th scope="col">Persona</th><th scope="col" class="num">Láser</th><th scope="col" class="num">Materiales</th>
+          <th scope="col" class="num">Total</th><th scope="col" class="num">Efectivo</th><th scope="col" class="num">Yape y otros</th>
+          <th scope="col" class="num">Por cobrar</th><th scope="col" class="num">Gastos</th>
+        </tr></thead>
+        <tbody id="personas"></tbody>
+        <tfoot id="personas-total"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-materiales">
+    <div class="tarjeta__cabeza">
+      <h2 id="titulo-materiales">Materiales vendidos</h2>
+      <p>Qué vendió cada persona</p>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr>
+          <th scope="col">Producto</th><th scope="col" class="num">Enteras</th><th scope="col" class="num">Medias</th>
+          <th scope="col" class="num">Otros</th><th scope="col" class="num">Total</th>
+        </tr></thead>
+        <tbody id="materiales"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-maquinas">
+    <div class="tarjeta__cabeza">
+      <h2 id="titulo-maquinas">Láser por máquina</h2>
+      <p>Tiempo perdido = huecos del contador entre sesiones</p>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--tarjetas">
+        <thead><tr id="cabecera-maquinas"></tr></thead>
+        <tbody id="maquinas"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

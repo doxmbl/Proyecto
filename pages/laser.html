@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Láser · Taller Láser</title>
+<meta name="theme-color" content="#0d1838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<script type="module" src="../js/laser.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<main class="pagina" id="contenido" tabindex="-1">
+  <div class="encabezado">
+    <div>
+      <h1>Horas láser</h1>
+      <p id="fecha-hoy">Hoy</p>
+    </div>
+  </div>
+
+  <nav class="pestanas" id="pestanas" aria-label="Máquinas"><p class="cargando">Cargando máquinas…</p></nav>
+
+  <div id="sin-maquinas" hidden></div>
+
+  <div class="rejilla rejilla--2" id="zona-sesion" hidden>
+    <form class="tarjeta" id="form-sesion" novalidate autocomplete="off">
+      <div class="tarjeta__cabeza">
+        <h2 id="titulo-maquina">Nueva sesión</h2>
+        <span class="insignia" id="tarifa"></span>
+      </div>
+
+      <fieldset>
+        <legend>Lectura inicial (antes del trabajo)</legend>
+        <div class="lectura">
+          <input class="entrada entrada--num lectura__h" id="ih" name="ih" inputmode="numeric" placeholder="Horas" aria-label="Horas de la lectura inicial" autocomplete="off">
+          <span class="lectura__sep" aria-hidden="true">:</span>
+          <input class="entrada entrada--num lectura__m" id="im" name="im" inputmode="numeric" placeholder="Min" aria-label="Minutos de la lectura inicial" autocomplete="off">
+        </div>
+        <p class="campo__ayuda" id="ayuda-inicial" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lectura final (después del trabajo)</legend>
+        <div class="lectura">
+          <input class="entrada entrada--num lectura__h" id="fh" name="fh" inputmode="numeric" placeholder="Horas" aria-label="Horas de la lectura final" autocomplete="off">
+          <span class="lectura__sep" aria-hidden="true">:</span>
+          <input class="entrada entrada--num lectura__m" id="fm" name="fm" inputmode="numeric" placeholder="Min" aria-label="Minutos de la lectura final" autocomplete="off">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Método de pago</legend>
+        <div id="metodos"></div>
+      </fieldset>
+
+      <div class="campos campos--2">
+        <div class="campo">
+          <label for="pagado">Monto pagado (S/)</label>
+          <input class="entrada entrada--num" id="pagado" name="pagado" inputmode="decimal" placeholder="Total" autocomplete="off">
+          <span class="campo__ayuda">Déjalo vacío si pagó todo.</span>
+        </div>
+        <div class="campo">
+          <label for="cliente">Cliente (opcional)</label>
+          <input class="entrada" id="cliente" name="cliente" maxlength="80" placeholder="Nombre o trabajo…" autocomplete="off">
+        </div>
+      </div>
+
+      <p class="campo__error" id="error-sesion" role="alert"></p>
+      <button class="btn btn--primario btn--grande btn--bloque" id="btn-guardar" type="submit">Guardar sesión</button>
+    </form>
+
+    <section class="tarjeta" aria-labelledby="titulo-cuenta">
+      <h2 id="titulo-cuenta" class="sr-only">Cuenta de la sesión</h2>
+      <div class="resta" aria-live="polite" id="resta">
+        <p class="resta__vacia">Escribe las dos lecturas</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="tarjeta" id="zona-dia" aria-labelledby="titulo-dia" hidden>
+    <div class="tarjeta__cabeza">
+      <h2 id="titulo-dia">Hoy en esta máquina</h2>
+      <p id="nota-dia"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <ul class="lista" id="lista-sesiones"></ul>
+  </section>
+</main>
+
+<dialog class="dialogo" id="dlg-maquina" aria-labelledby="dlg-maquina-titulo">
+  <form method="dialog" id="form-maquina" novalidate>
+    <h2 id="dlg-maquina-titulo">Agregar máquina</h2>
+    <div class="campo">
+      <label for="maq-nombre">Nombre</label>
+      <input class="entrada" id="maq-nombre" name="nombre" maxlength="40" required placeholder="Láser 1…" autocomplete="off">
+    </div>
+    <div class="campos campos--2">
+      <div class="campo">
+        <label for="maq-tarifa">Tarifa por minuto (S/)</label>
+        <input class="entrada entrada--num" id="maq-tarifa" name="tarifa" inputmode="decimal" value="1.00" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="maq-meta">Meta de tiempo perdido (min/día)</label>
+        <input class="entrada entrada--num" id="maq-meta" name="meta" inputmode="numeric" value="20" autocomplete="off">
+      </div>
+    </div>
+    <p class="campo__error" id="error-maquina" role="alert"></p>
+    <div class="dialogo__pie">
+      <button class="btn btn--secundario" type="button" value="cancelar" data-cerrar>Cancelar</button>
+      <button class="btn btn--primario" type="submit" id="btn-maquina">Agregar máquina</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
