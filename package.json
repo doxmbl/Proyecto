@@ -1,0 +1,15 @@
+{
+  "name": "taller-laser",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sistema web del taller láser (HTML + JS + Supabase). Este package.json solo sirve para las pruebas.",
+  "type": "module",
+  "scripts": {
+    "test:db": "node supabase/tests/correr.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/sistema.test.mjs",
+    "servidor": "node tests/e2e/servidor.mjs --preparar"
+  },
+  "devDependencies": {
+    "pg": "^8.13.1"
+  }
+}
