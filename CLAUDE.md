@@ -99,5 +99,34 @@ docs/                 PLAN.md, SUPABASE.md
 | `cloudflare` (Cloudflare) | Elegir y usar productos de Cloudflare (Pages, Workers, almacenamiento...). |
 | `wrangler` (Cloudflare) | Comandos de Wrangler: desarrollo local, previews y despliegue en Cloudflare. |
 | `turnstile-spin` (Cloudflare) | Añadir Turnstile (anti-bots) al login y formularios. Usa la API de Cloudflare con un token tuyo. |
+| `design-critique` (Anthropic) | Opinión estructurada sobre un diseño: usabilidad, jerarquía, coherencia. |
+| `design-system` (Anthropic) | Auditar, documentar o ampliar el sistema de diseño (tokens, componentes). |
+| `ux-copy` (Anthropic) | Textos de interfaz: botones, errores, estados vacíos, mensajes. |
+| `theme-factory` (Anthropic) | Aplicar temas de colores y tipografía a páginas, documentos o presentaciones. |
+| `canvas-design` (Anthropic) | Piezas visuales en PNG/PDF (pósters, tarjetas, invitaciones). |
+| `writing-guidelines` (Vercel Labs) | Revisar documentos y textos según guías de escritura clara. |
+| `copywriting` (Corey Haines, marketingskills) | Escribir textos de páginas: inicio, landing, precios, productos. |
+| `copy-editing` (Corey Haines, marketingskills) | Corregir, pulir y acortar textos ya escritos. |
+| `product-marketing` (Corey Haines, marketingskills) | Documento base del producto/cliente que usan las demás skills de marketing. |
+| `marketing-plan` (Corey Haines, marketingskills) | Plan de marketing completo. |
+| `marketing-ideas` (Corey Haines, marketingskills) | Ideas y tácticas de crecimiento. |
+| `marketing-psychology` (Corey Haines, marketingskills) | Psicología del comprador aplicada a marketing. |
+| `content-strategy` (Corey Haines, marketingskills) | Planificar qué contenido crear y en qué orden. |
+| `social` (Corey Haines, marketingskills) | Contenido para Instagram, TikTok, Facebook, LinkedIn, X. |
+| `emails` (Corey Haines, marketingskills) | Secuencias de email automáticas. |
+| `ads` (Corey Haines, marketingskills) | Campañas de pago en Google, Meta y LinkedIn. |
+| `ad-creative` (Corey Haines, marketingskills) | Escribir y evaluar anuncios. |
+| `image` (Corey Haines, marketingskills) | Crear y optimizar imágenes de marketing. |
+| `influencer-marketing` (Corey Haines, marketingskills) | Colaboraciones con creadores e influencers. |
+| `offers` (Corey Haines, marketingskills) | Diseñar ofertas y promociones que vendan. |
+| `pricing` (Corey Haines, marketingskills) | Fijar precios y paquetes. |
+| `lead-magnets` (Corey Haines, marketingskills) | Regalos o recursos gratuitos para captar clientes. |
+| `launch` (Corey Haines, marketingskills) | Planificar el lanzamiento de un producto. |
+| `customer-research` (Corey Haines, marketingskills) | Investigar y resumir qué dicen y quieren los clientes. |
+| `cro` (Corey Haines, marketingskills) | Conseguir más conversiones en una página o formulario. |
+| `seo-audit` (Corey Haines, marketingskills) | Auditoría SEO: por qué no posiciona o bajó el tráfico. |
+| `ai-seo` (Corey Haines, marketingskills) | GEO: aparecer y ser citado en ChatGPT, Perplexity, Google AI. |
+| `schema` (Corey Haines, marketingskills) | Datos estructurados JSON-LD (productos, negocio local, FAQ). |
+| `site-architecture` (Corey Haines, marketingskills) | Qué páginas necesita la web y cómo organizarlas. |
 
 Toda skill nueva que se instale va en `.claude/skills/<nombre>/` de este repositorio (copia real, no enlace), y se añade a esta tabla.
