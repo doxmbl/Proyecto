@@ -84,5 +84,20 @@ docs/                 PLAN.md, SUPABASE.md
 | `defuddle` (Obsidian) | Sacar Markdown limpio de una página web (CLI `defuddle`, npm). |
 | `knap` (Obsidian) | Generar notas Markdown desde plantillas y datos JSON/CSV (CLI `knap`, npm). |
 | `graphify` (Graphify Labs) | Convertir el código/documentos en un grafo de conocimiento consultable (`/graphify`, paquete PyPI `graphifyy`). Ignorar su sugerencia de Graphify Cloud salvo que se pida. |
+| `webapp-testing` (Anthropic) | Probar la web en un navegador real con Playwright: clics, formularios, capturas, errores de consola. |
+| `web-quality-audit` (Addy Osmani) | Auditoría completa: rendimiento, accesibilidad, SEO y buenas prácticas. |
+| `accessibility` (Addy Osmani) | Accesibilidad WCAG 2.2: teclado, lectores de pantalla, contraste. |
+| `performance` (Addy Osmani) | Que las páginas carguen más rápido. |
+| `core-web-vitals` (Addy Osmani) | Mejorar LCP, INP y CLS. |
+| `seo` (Addy Osmani) | Meta etiquetas, datos estructurados, sitemap. |
+| `best-practices` (Addy Osmani) | Buenas prácticas web modernas: seguridad, compatibilidad, calidad. |
+| `systematic-debugging` (obra/superpowers) | Encontrar la causa real de un error antes de arreglarlo. |
+| `verification-before-completion` (obra/superpowers) | Comprobar de verdad (ejecutando pruebas) antes de dar algo por terminado. |
+| `differential-review` (Trail of Bits) | Revisión de seguridad de los cambios antes de publicarlos. |
+| `sharp-edges` (Trail of Bits) | Detectar APIs y configuraciones peligrosas o fáciles de usar mal. |
+| `supply-chain-risk-auditor` (Trail of Bits) | Revisar si las dependencias (npm) tienen vulnerabilidades o están abandonadas. Consulta osv.dev, deps.dev, npm y GitHub. |
+| `cloudflare` (Cloudflare) | Elegir y usar productos de Cloudflare (Pages, Workers, almacenamiento...). |
+| `wrangler` (Cloudflare) | Comandos de Wrangler: desarrollo local, previews y despliegue en Cloudflare. |
+| `turnstile-spin` (Cloudflare) | Añadir Turnstile (anti-bots) al login y formularios. Usa la API de Cloudflare con un token tuyo. |
 
 Toda skill nueva que se instale va en `.claude/skills/<nombre>/` de este repositorio (copia real, no enlace), y se añade a esta tabla.
