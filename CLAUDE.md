@@ -50,5 +50,14 @@ supabase/
 | `web-design-guidelines` (Vercel Labs) | Revisar el código de UI contra las Web Interface Guidelines. |
 | `deploy-to-vercel` (Vercel Labs) | Publicar el sitio en Vercel. |
 | `find-skills` (Vercel Labs) | Buscar e instalar skills nuevas. Revisar siempre su `SKILL.md` antes de instalar y no usar `-y`. |
+| `frontend-design` (Anthropic) | Dirección visual propia y no genérica al crear o rediseñar páginas. |
+| `obsidian-markdown` (Obsidian) | Notas de Obsidian: `[[enlaces]]`, callouts, propiedades, embeds. |
+| `obsidian-bases` (Obsidian) | Archivos `.base`: vistas de tabla, tarjetas, kanban, filtros y fórmulas. |
+| `json-canvas` (Obsidian) | Archivos `.canvas`: mapas mentales y diagramas. |
+| `obsidian-cli` (Obsidian) | Manejar una bóveda con la CLI de Obsidian (necesita la app de escritorio abierta). |
+| `obsidian-headless` (Obsidian) | Obsidian Sync/Publish desde terminal (`ob`, requiere cuenta de pago). |
+| `defuddle` (Obsidian) | Sacar Markdown limpio de una página web (CLI `defuddle`, npm). |
+| `knap` (Obsidian) | Generar notas Markdown desde plantillas y datos JSON/CSV (CLI `knap`, npm). |
+| `graphify` (Graphify Labs) | Convertir el código/documentos en un grafo de conocimiento consultable (`/graphify`, paquete PyPI `graphifyy`). Ignorar su sugerencia de Graphify Cloud salvo que se pida. |
 
 Toda skill nueva que se instale va en `.claude/skills/<nombre>/` de este repositorio (copia real, no enlace), y se añade a esta tabla.
