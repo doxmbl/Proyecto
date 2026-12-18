@@ -74,3 +74,6 @@ docs/                 PLAN.md, SUPABASE.md
 | `impeccable` | Diseñar, criticar, auditar y pulir páginas (`/impeccable audit`, `polish`, `critique`...). |
 | `web-design-guidelines` (Vercel Labs) | Revisar el código de UI contra las Web Interface Guidelines. |
 | `deploy-to-vercel` (Vercel Labs) | Publicar el sitio en Vercel. |
+| `find-skills` (Vercel Labs) | Buscar e instalar skills nuevas. Revisar siempre su `SKILL.md` antes de instalar y no usar `-y`. |
+
+Toda skill nueva que se instale va en `.claude/skills/<nombre>/` de este repositorio (copia real, no enlace), y se añade a esta tabla.
