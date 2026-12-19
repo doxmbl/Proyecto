@@ -1,6 +1,6 @@
-# Orquestador para Claude Code
+# doxeombl skill: orquestador para Claude Code
 
-Una skill (`/orquestador`) y cuatro subagentes que reparten el trabajo por modelo:
+Una skill (`/doxeombl-skill`) y cuatro subagentes que reparten el trabajo por modelo:
 
 | Subagente | Modelo | Esfuerzo | Hace |
 |---|---|---|---|
@@ -20,11 +20,11 @@ Una skill (`/orquestador`) y cuatro subagentes que reparten el trabajo por model
   agents/planificador.md
   agents/programador.md
   agents/revisor.md
-  skills/orquestador/SKILL.md
+  skills/doxeombl-skill/SKILL.md
 ```
 
 **En todos tus proyectos:** copia `agents/*.md` a `~/.claude/agents/` y
-`skills/orquestador/` a `~/.claude/skills/orquestador/`.
+`skills/doxeombl-skill/` a `~/.claude/skills/doxeombl-skill/`.
 
 Claude Code detecta los agentes nuevos sin reiniciar. Compruébalo con `/agents`.
 
@@ -34,7 +34,7 @@ en tareas medianas y grandes.
 ## Usar
 
 ```
-/orquestador añade inicio de sesión con email y contraseña usando Supabase
+/doxeombl-skill añade inicio de sesión con email y contraseña usando Supabase
 ```
 
 También puedes pedirlo con tus palabras ("usa el orquestador para...") o llamar a un agente

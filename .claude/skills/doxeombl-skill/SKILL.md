@@ -1,11 +1,11 @@
 ---
-name: orquestador
+name: doxeombl-skill
 description: Coordina un equipo de subagentes para tareas de código, repartiendo el trabajo por modelo. Haiku 5.5 (explorador) lee, Opus 5.5 en esfuerzo medio (planificador) arma el plan, Sonnet 5.5 en alto (programador) escribe el código y Opus 5.5 en alto (revisor) revisa y corrige corrección, diseño, tests y seguridad, en bucle hasta aprobar. Ajusta los pasos al tamaño de la tarea.
-when_to_use: Cuando el usuario escribe /orquestador o pide implementar una funcionalidad, arreglar un bug, refactorizar o hacer cualquier cambio de código de varios pasos con plan y revisión. No hace falta para preguntas sueltas ni para leer código.
+when_to_use: Cuando el usuario escribe /doxeombl-skill, pide usar la doxeombl skill o el orquestador, o pide implementar una funcionalidad, arreglar un bug, refactorizar o hacer cualquier cambio de código de varios pasos con plan y revisión. No hace falta para preguntas sueltas ni para leer código.
 argument-hint: "[tarea a realizar]"
 ---
 
-# Orquestador
+# doxeombl skill (orquestador)
 
 Tarea del usuario: $ARGUMENTS
 
