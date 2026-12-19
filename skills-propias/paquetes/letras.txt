@@ -1,0 +1,10 @@
+biografo
+cartas-que-importan
+comic-y-novela-grafica
+cuentista
+discursos
+ensayista
+guionista
+humor-y-stand-up
+poeta-de-oficio
+voz-propia

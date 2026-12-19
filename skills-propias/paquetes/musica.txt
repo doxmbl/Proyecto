@@ -1,0 +1,6 @@
+compositor
+curador-de-playlists
+letrista
+paisaje-sonoro
+practica-de-instrumento
+productor-de-cancion
