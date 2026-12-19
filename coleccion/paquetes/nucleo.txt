@@ -1,0 +1,6 @@
+brujula-de-vida
+el-orfebre
+evolucionador
+find-skills
+forja-de-skills
+vigia-de-skills
