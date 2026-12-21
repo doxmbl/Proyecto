@@ -3,7 +3,7 @@ name: planificador
 description: Arquitecto que convierte una tarea en un plan de implementación por pasos, con archivos, riesgos, pruebas y criterios de aceptación. Úsalo antes de programar cualquier cambio de tamaño mediano o grande. No escribe código.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 color: purple
 ---

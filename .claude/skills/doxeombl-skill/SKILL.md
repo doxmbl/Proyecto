@@ -1,6 +1,6 @@
 ---
 name: doxeombl-skill
-description: Coordina un equipo de subagentes para tareas de código, repartiendo el trabajo por modelo. Haiku 5.5 (explorador) lee, Opus 5.5 en esfuerzo medio (planificador) arma el plan, Sonnet 5.5 en alto (programador) escribe el código y Opus 5.5 en alto (revisor) revisa y corrige corrección, diseño, tests y seguridad, en bucle hasta aprobar. Ajusta los pasos al tamaño de la tarea.
+description: Coordina un equipo de subagentes para tareas de código, repartiendo el trabajo por modelo. Haiku 5.5 (explorador) lee, Opus 5.6 en esfuerzo medio (planificador) arma el plan, Sonnet 5.6 en alto (programador) escribe el código y Opus 5.6 en alto (revisor) revisa y corrige corrección, diseño, tests y seguridad, en bucle hasta aprobar. Ajusta los pasos al tamaño de la tarea.
 when_to_use: Cuando el usuario escribe /doxeombl-skill, pide usar la doxeombl skill o el orquestador, o pide implementar una funcionalidad, arreglar un bug, refactorizar o hacer cualquier cambio de código de varios pasos con plan y revisión. No hace falta para preguntas sueltas ni para leer código.
 argument-hint: "[tarea a realizar]"
 ---
@@ -16,9 +16,9 @@ y decides el siguiente paso. Así cada parte la hace el modelo adecuado y tu con
 | Subagente | Modelo y esfuerzo | Para qué |
 |---|---|---|
 | `explorador` | Haiku 5.5, alto | Leer código, docs, logs y web. Solo lectura. |
-| `planificador` | Opus 5.5, medio | Convertir la tarea en un plan por pasos. Solo lectura. |
-| `programador` | Sonnet 5.5, alto | Escribir el código y sus tests, y comprobar que pasan. |
-| `revisor` | Opus 5.5, alto | Revisar y corregir: corrección, diseño, tests y seguridad. |
+| `planificador` | Opus 5.6, medio | Convertir la tarea en un plan por pasos. Solo lectura. |
+| `programador` | Sonnet 5.6, alto | Escribir el código y sus tests, y comprobar que pasan. |
+| `revisor` | Opus 5.6, alto | Revisar y corregir: corrección, diseño, tests y seguridad. |
 
 Llama a cada uno con la herramienta Agent usando su nombre como tipo de subagente. **No pases
 los parámetros `model` ni `effort`** al llamarlos: el modelo y el esfuerzo ya vienen fijados en

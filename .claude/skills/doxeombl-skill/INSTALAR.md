@@ -5,9 +5,9 @@ Una skill (`/doxeombl-skill`) y cuatro subagentes que reparten el trabajo por mo
 | Subagente | Modelo | Esfuerzo | Hace |
 |---|---|---|---|
 | `explorador` | Haiku 5.5 (`claude-haiku-5-5`) | alto | Lee código, docs y web. No cambia nada. |
-| `planificador` | Opus 5.5 (`claude-opus-5-5`) | medio | Arma el plan por pasos. No cambia nada. |
-| `programador` | Sonnet 5.5 (`claude-sonnet-5-5`) | alto | Escribe el código y los tests. |
-| `revisor` | Opus 5.5 (`claude-opus-5-5`) | alto | Revisa y corrige: corrección, diseño, tests y seguridad. |
+| `planificador` | Opus 5.6 (`claude-opus-5-6`) | medio | Arma el plan por pasos. No cambia nada. |
+| `programador` | Sonnet 5.6 (`claude-sonnet-5-6`) | alto | Escribe el código y los tests. |
+| `revisor` | Opus 5.6 (`claude-opus-5-6`) | alto | Revisa y corrige: corrección, diseño, tests y seguridad. |
 
 ## Instalar
 
@@ -61,8 +61,8 @@ grande al programador. Nunca hace commits ni push si no se lo pides.
   modelo de los agentes. Quítalas para que se respete este reparto.
 - **Fuera de la API de Anthropic** (Bedrock, Vertex), cambia los ID de modelo por los de tu
   proveedor, o pon los alias `opus`, `sonnet` y `haiku`.
-- **Para que siga siempre a la última versión** en vez de quedarse en la 5.5, cambia
-  `model: claude-opus-5-5` por `model: opus` (y lo mismo con sonnet y haiku).
+- **Para que siga siempre a la última versión** en vez de quedarse en una versión fija, cambia
+  `model: claude-opus-5-6` por `model: opus` (y lo mismo con sonnet y haiku).
 - **Coste:** el revisor en Opus alto es la parte más cara. Si quieres ahorrar, baja su
   `effort` a `medium` en `revisor.md`.
 - El revisor usa tus skills de revisión si existen en `.claude/skills/` (`differential-review`,

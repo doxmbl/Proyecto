@@ -3,7 +3,7 @@ name: programador
 description: Escribe e implementa código siguiendo un plan o una lista de correcciones, con sus tests, y comprueba que todo pasa. Úsalo para cualquier cambio de código, nuevo o de corrección.
 tools: Read, Edit, Write, Grep, Glob, Bash
 disallowedTools: Agent
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 color: green
 ---

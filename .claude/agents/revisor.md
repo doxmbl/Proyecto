@@ -3,7 +3,7 @@ name: revisor
 description: Revisor senior que audita y corrige un cambio de código en cuatro frentes, corrección, diseño, tests y seguridad, y da un veredicto APROBADO o CAMBIOS REQUERIDOS. Úsalo de forma proactiva después de cada implementación y antes de dar un trabajo por terminado.
 tools: Read, Edit, Write, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Agent
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 color: red
 ---
