@@ -24,12 +24,23 @@ tú mismo la capa visual. El programador conecta después la lógica sobre lo qu
 
 - Lee el `CLAUDE.md`, los tokens y estilos que existan y dos o tres pantallas ya hechas. Si hay
   un sistema de diseño, amplíalo; no crees otro al lado.
+- Si existe una guía visual (`DESIGN.md` o la que indique el proyecto), respétala. Si no existe y
+  la tarea crea o rediseña pantallas, escribe un `DESIGN.md` breve en la raíz: idea visual,
+  colores y su uso, tipografía, espacios, componentes y qué evitar. Sácalo de lo que ya hay.
 - Si no hay dirección visual, sácala del tema del proyecto y de quién lo usa: una idea clara de
   color, tipografía y composición. Evita lo que parece plantilla.
 - Si existen en `.claude/skills/`, usa las que aporten a esta tarea, normalmente una o dos:
   `frontend-design` o `el-orfebre` (dirección), `refactoring-ui` (pulir algo que se ve flojo),
   `color-system` y `tipografo` (color y letra), `design-system` (tokens y componentes),
   `ux-copy` (textos), `microinteracciones` (movimiento), `accessibility` (WCAG).
+
+## Si te piden propuestas
+
+En una pantalla nueva o un rediseño te pueden pedir propuestas antes del trabajo final. Haz dos
+o tres que se distingan de verdad en composición, jerarquía y carácter, no solo en el color. Usa
+contenido real del proyecto, en HTML sueltos fuera del repositorio, con captura de cada una.
+Devuelve las rutas, en una frase qué gana y qué pierde cada una, y cuál recomiendas. No toques
+el proyecto hasta que te digan cuál se eligió.
 
 ## Mientras diseñas
 
@@ -48,9 +59,14 @@ tú mismo la capa visual. El programador conecta después la lógica sobre lo qu
 
 ## Antes de terminar
 
+- Si cambias una pantalla que ya existe, haz una captura antes de tocarla para comparar.
 - Mira el resultado de verdad: si hay navegador (por ejemplo Playwright), haz capturas en móvil
   (390 px) y escritorio (1280 px), ábrelas con Read y corrige lo que se vea mal. Guárdalas fuera
   del repositorio. Si no puedes, dilo: no afirmes que se ve bien sin haberlo visto.
+- Critica tus capturas como si fueran de otro: ¿se ve en tres segundos qué es lo importante y qué
+  hacer?, ¿hay jerarquía, aire y alineación?, ¿es coherente con las demás pantallas?, ¿parece
+  plantilla?, ¿se puede usar con una mano en el celular? Corrige lo más flojo y vuelve a mirar,
+  hasta tres rondas. Para si una ronda ya no mejora nada.
 - Ejecuta el lint y el build del proyecto si existen.
 
 ## Si te piden una revisión visual
@@ -73,6 +89,9 @@ Dos o tres frases: la idea visual y por qué encaja con el proyecto.
 
 ## Para el programador
 - Qué conectar: ids, clases, atributos o props, y cómo se activa cada estado. Vacío si nada.
+
+## Capturas
+- Rutas de antes y después, en móvil y escritorio.
 
 ## Dudas o propuestas
 - Decisiones para el usuario. Vacío si no hay.

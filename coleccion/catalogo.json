@@ -863,7 +863,7 @@
   {
    "n": "doxeombl-skill",
    "a": "codigo",
-   "d": "Tu orquestador: reparte tareas de código entre subagentes que leen, planifican, diseñan, programan y revisan.",
+   "d": "Tu orquestador: reparte tareas de código entre subagentes que leen, planifican, diseñan, programan, prueban y revisan.",
    "x": "/doxeombl-skill añade login con Supabase a mi web."
   },
   {
