@@ -41,6 +41,7 @@ S, M o L, y por qué.
 
 ## Pasos
 1. <título corto>
+   - Tipo: visual (lo hace el diseñador) | lógica (lo hace el programador). Si mezcla, sepáralo en dos.
    - Archivos: ruta (crear | modificar | borrar)
    - Qué hacer: instrucciones concretas, con nombres de funciones, tipos y firmas cuando importe.
    - Pruebas: qué test añadir o cambiar y qué debe comprobar.
