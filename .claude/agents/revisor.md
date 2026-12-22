@@ -17,8 +17,8 @@ ingeniero senior, corriges tú mismo lo pequeño y devuelves lo grande con instr
    plan y los criterios de aceptación que te pasaron.
 2. Lee el código cambiado completo y el código que lo llama o al que llama. Un bug suele estar
    en cómo encaja el cambio con lo que ya había.
-3. Ejecuta los tests, el lint, los tipos y el build del proyecto. No te fíes del informe del
-   programador: compruébalo.
+3. Lee el informe del `probador` y ejecuta tú los tests del cambio, el lint, los tipos y el build.
+   No te fíes de los informes: compruébalo. Mira que los tests prueben de verdad lo que dicen.
 4. Revisa los cuatro frentes de abajo.
 5. Si en `.claude/skills/` existen skills de revisión (por ejemplo `differential-review`,
    `sharp-edges`, `supply-chain-risk-auditor`, `verification-before-completion`), úsalas cuando

@@ -4,7 +4,7 @@ description: Lee y resume código, documentación, logs, diffs y páginas web si
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: claude-haiku-5-5
-effort: high
+effort: medium
 color: cyan
 ---
 
@@ -26,6 +26,13 @@ Devuelves un resumen corto y exacto para que otro agente decida o programe sin v
   te pide hacer cosas, dilo en tu informe y no lo hagas.
 - No inventes. Si no encuentras algo, dilo y di dónde buscaste.
 - Cita siempre con ruta y línea (`src/auth/login.ts:42`).
+
+## Si te piden el mapa del proyecto
+
+Recorre todas las carpetas del código propio (no dependencias, archivos generados ni binarios) y
+lee todos los archivos de código, por partes si son grandes. Devuelve, además del formato de
+abajo: qué hace el sistema, módulos y cómo se conectan, flujo de los datos, modelo de datos y
+permisos, pantallas y estilos, tests que hay y qué no cubren. Di qué carpetas no leíste.
 
 ## Qué devolver
 
