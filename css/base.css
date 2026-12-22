@@ -12,6 +12,10 @@ html {
 @media (max-width: 899px) {
   html { scroll-padding-bottom: calc(var(--alto-nav-movil) + 12px); }
 }
+/* Desde 1100 px el encabezado de las tablas se pega bajo la barra: que no tape lo que recibe el foco. */
+@media (min-width: 1100px) {
+  html { scroll-padding-top: calc(var(--alto-barra) + 56px); }
+}
 @media (pointer: fine) { html { overscroll-behavior: none; } }
 
 body {
@@ -25,9 +29,9 @@ body {
 }
 
 h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; color: var(--texto); }
-h1 { font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.01em; }
-h2 { font-size: var(--t-lg); font-weight: 650; }
-h3 { font-size: var(--t-md); font-weight: 600; }
+h1 { font-size: var(--t-xl); font-weight: var(--peso-fuerte); letter-spacing: -0.01em; }
+h2 { font-size: var(--t-lg); font-weight: var(--peso-medio); }
+h3 { font-size: var(--t-md); font-weight: var(--peso-medio); }
 p { margin: 0; text-wrap: pretty; }
 a { color: var(--tinta-700); text-underline-offset: 2px; }
 a:hover { color: var(--tinta-900); }
@@ -52,12 +56,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: not-allowed; }
+/* El padding del navegador corre los legend 2 px y los pega al control. */
+legend { padding: 0; }
+input, textarea { caret-color: var(--tinta-700); }
+::selection { background: var(--tinta-200); color: var(--tinta-950); }
 
 /* Saltar al contenido */
 .skip {
-  position: absolute; left: var(--e-3); top: -100px; z-index: 100;
+  position: absolute; left: var(--e-3); top: -100px; z-index: var(--z-saltar);
   background: var(--tarjeta); color: var(--tinta-700); padding: var(--e-2) var(--e-4);
-  border-radius: var(--radio-s); font-weight: 600; box-shadow: var(--sombra-alta);
+  border-radius: var(--radio-s); font-weight: var(--peso-medio); box-shadow: var(--sombra-alta);
 }
 .skip:focus { top: var(--e-3); }
 

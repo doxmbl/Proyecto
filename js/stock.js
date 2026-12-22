@@ -61,11 +61,11 @@ function dibujarTabla() {
         !p.activo ? [' ', el('span', { class: 'insignia insignia--gris', text: 'No disponible' })] : null),
       el('td', { 'data-etiqueta': 'Medida:' }, p.medida || '—'),
       el('td', { class: 'num', 'data-etiqueta': 'Entera:' }, p.precio_venta === null ? 'Sin precio' : soles(p.precio_venta)),
-      el('td', { class: 'num', 'data-etiqueta': 'Media:' }, p.precio_media === null ? '—' : soles(p.precio_media)),
-      el('td', { class: 'num', 'data-etiqueta': 'Stock:' }, insigniaStock(p)),
+      el('td', { class: `num${p.precio_media === null ? ' tenue' : ''}`, 'data-etiqueta': 'Media:' }, p.precio_media === null ? '—' : soles(p.precio_media)),
+      el('td', { class: `num${Number(p.stock) === 0 && !esBajo(p) ? ' tenue' : ''}`, 'data-etiqueta': 'Stock:' }, insigniaStock(p)),
       esAdmin ? [
-        el('td', { class: 'num', 'data-etiqueta': 'Costo:' }, costo === null ? '—' : soles(costo)),
-        el('td', { class: 'num', 'data-etiqueta': 'Margen:' }, margen === null ? '—'
+        el('td', { class: `num${costo === null ? ' tenue' : ''}`, 'data-etiqueta': 'Costo:' }, costo === null ? '—' : soles(costo)),
+        el('td', { class: `num${margen === null ? ' tenue' : ''}`, 'data-etiqueta': 'Margen:' }, margen === null ? '—'
           : `${soles(margen)} (${Math.round((margen / Number(p.precio_venta)) * 100)}%)`),
         el('td', { class: 'acciones' },
           el('button', { class: 'btn btn--secundario btn--chico', type: 'button', onclick: () => abrirCompra(p.id), 'aria-label': `Registrar compra de ${nombreLargo(p)}` }, 'Compra'),

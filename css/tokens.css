@@ -19,24 +19,34 @@
 }
 
 /* Tokens de diseño · Taller Láser
-   Fuente: design-system/taller-laser/MASTER.md (ui-ux-pro-max), ajustado a la calculadora original
-   (tinta azul y roja del cuaderno, letra Kalam para las cuentas "a mano"). */
+   Mandan CLAUDE.md y este archivo (no design-system/taller-laser/MASTER.md): tinta azul y roja del
+   cuaderno, letra Kalam para las cuentas "a mano". */
 :root {
   color-scheme: light;
 
   /* Tinta */
   --tinta-950: #0d1838;      /* barra superior */
   --tinta-900: #14245c;
+  --tinta-850: #1b2b63;      /* hover en la barra */
+  --tinta-800: #22346f;      /* líneas sobre la barra */
+  --tinta-750: #3a4f8f;      /* bordes sobre la barra */
   --tinta-700: #1e40af;      /* principal */
   --tinta-600: #1d4ed8;
+  --tinta-500: #5a70b3;
+  --tinta-200: #c9d4f2;      /* texto secundario sobre tinta */
   --tinta-100: #e3e9f8;
   --tinta-50:  #f1f4fb;
+  --sobre-tinta: #ffffff;
+  --marca: #ff8a80;          /* coral del logo */
+  --cuadricula-noche: #14214a; /* papel del login */
 
   /* Superficies y texto */
   --fondo: #f3f5fa;
   --tarjeta: #ffffff;
   --borde: #d6deec;
-  --borde-fuerte: #8592ab;    /* 3.1:1, bordes de campos */
+  --borde-suave: #e6ebf5;     /* filas y esqueleto */
+  --superficie-2: #f8faff;    /* hover de fila, línea de venta */
+  --borde-fuerte: #7d8aa5;    /* bordes de campos: 3.5:1 sobre blanco, 3.2:1 sobre el fondo */
   --texto: #16213a;
   --texto-suave: #4f5d77;     /* 6.3:1 sobre blanco */
 
@@ -44,14 +54,24 @@
   --rojo: #b91c1c;            /* errores, tiempo perdido */
   --rojo-mano: #c62828;       /* tinta roja del cuaderno */
   --rojo-fondo: #fdecec;
+  --rojo-borde: #f1c0c0;
+  --rojo-tinta: #7f1414;      /* texto sobre rojo claro y aviso de error */
   --ambar: #a14a05;           /* poco stock (texto) */
   --ambar-fondo: #fff4d6;
+  --ambar-borde: #f3dc9c;
+  --ambar-tinta: #6b3403;
   --verde: #137333;           /* cobrado, 5:1 también sobre su fondo */
   --verde-fondo: #e3f6e9;
+  --verde-borde: #b9e5c7;
+  --verde-vivo: #4ade80;
+  --gris-fondo: #eef0f4;
+  --gris-borde: #dde2ea;
+  --velo: rgb(13 24 56 / 0.5); /* fondo detrás de los diálogos */
 
   /* Tipografía */
   --fuente: "Inter", "Inter respaldo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fuente-mano: "Kalam", "Comic Neue", cursive;
+  --t-2xs: 0.75rem;
   --t-xs: 0.8125rem;
   --t-sm: 0.875rem;
   --t-base: 1rem;
@@ -59,6 +79,8 @@
   --t-lg: 1.375rem;
   --t-xl: 1.75rem;
   --t-2xl: clamp(2rem, 7vw, 2.75rem);
+  --peso-medio: 600;
+  --peso-fuerte: 700;
 
   /* Espacios */
   --e-1: 4px;
@@ -74,14 +96,22 @@
   --radio: 12px;
   --radio-l: 16px;
   --sombra: 0 1px 2px rgb(13 24 56 / 0.06), 0 2px 8px rgb(13 24 56 / 0.05);
+  --sombra-media: 0 2px 4px rgb(13 24 56 / 0.06), 0 8px 24px rgb(13 24 56 / 0.09); /* una por pantalla */
   --sombra-alta: 0 12px 40px rgb(13 24 56 / 0.22);
-  --foco: 0 0 0 3px #ffffff, 0 0 0 5px var(--tinta-600);
+  --foco: 0 0 0 3px var(--sobre-tinta), 0 0 0 5px var(--tinta-600);
 
   /* Medidas de la app */
   --alto-barra: 56px;
   --alto-nav-movil: 64px;
   --ancho-max: 1180px;
   --toque: 44px;
-  --anulado: #6b7488;
+  --alto-campo: 52px;
+  --anulado: #667085;
   --placeholder: #6b778f;
+
+  /* Capas */
+  --z-pegado: 10;
+  --z-barra: 30;
+  --z-avisos: 60;
+  --z-saltar: 100;
 }

@@ -11,6 +11,7 @@
 </style>
 <link rel="preconnect" href="https://dmvclyinmzwqgtboicds.supabase.co" crossorigin>
 <link rel="preload" href="../fuentes/inter-latin-v21.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fuentes/kalam-700-latin-v18.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/tokens.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/componentes.css">
@@ -69,13 +70,13 @@
       <p id="subtitulo">Cierre del día</p>
     </div>
     <div class="encabezado__acciones">
-      <button class="btn btn--primario" type="button" id="btn-pdf" aria-haspopup="dialog">Descargar PDF</button>
-      <button class="btn btn--secundario" type="button" id="btn-csv-ventas">Exportar ventas (CSV)</button>
-      <button class="btn btn--secundario" type="button" id="btn-csv-laser">Exportar láser (CSV)</button>
+      <button class="btn btn--secundario" type="button" id="btn-pdf" aria-haspopup="dialog">Descargar PDF</button>
+      <button class="btn btn--fantasma" type="button" id="btn-csv-ventas">Exportar ventas (CSV)</button>
+      <button class="btn btn--fantasma" type="button" id="btn-csv-laser">Exportar láser (CSV)</button>
     </div>
   </div>
 
-  <section class="tarjeta" aria-label="Filtros">
+  <section class="tarjeta tarjeta--plana" aria-label="Filtros">
     <div class="filtros">
       <div class="campo">
         <label for="desde">Desde</label>
@@ -99,13 +100,13 @@
   </section>
 
   <div class="rejilla rejilla--2">
-    <section class="tarjeta" aria-labelledby="titulo-cierre">
+    <section class="tarjeta tarjeta--foco" aria-labelledby="titulo-cierre">
       <div class="tarjeta__cabeza">
         <h2 id="titulo-cierre">Cierre de caja</h2>
         <p id="alcance-cierre"></p>
       </div>
       <div id="cuaderno" aria-live="polite"><p class="cargando">Calculando…</p></div>
-      <div class="kpis" id="kpis"></div>
+      <div class="kpis kpis--resumen" id="kpis"></div>
     </section>
 
     <section class="tarjeta" aria-labelledby="titulo-gastos">
@@ -135,7 +136,7 @@
     </section>
   </div>
 
-  <section class="tarjeta" id="zona-personas" aria-labelledby="titulo-personas">
+  <section class="tarjeta tarjeta--plana" id="zona-personas" aria-labelledby="titulo-personas">
     <div class="tarjeta__cabeza">
       <h2 id="titulo-personas">Por persona</h2>
       <p>Láser, materiales y cómo les pagaron</p>
@@ -153,7 +154,7 @@
     </div>
   </section>
 
-  <section class="tarjeta" aria-labelledby="titulo-materiales">
+  <section class="tarjeta tarjeta--plana" aria-labelledby="titulo-materiales">
     <div class="tarjeta__cabeza">
       <h2 id="titulo-materiales">Materiales vendidos</h2>
       <p>Qué vendió cada persona</p>
@@ -169,7 +170,7 @@
     </div>
   </section>
 
-  <section class="tarjeta" aria-labelledby="titulo-maquinas">
+  <section class="tarjeta tarjeta--plana" aria-labelledby="titulo-maquinas">
     <div class="tarjeta__cabeza">
       <h2 id="titulo-maquinas">Láser por máquina</h2>
       <p>Tiempo perdido = huecos del contador entre sesiones</p>

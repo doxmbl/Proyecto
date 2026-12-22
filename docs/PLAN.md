@@ -159,7 +159,9 @@ Sistema persistido por **ui-ux-pro-max** en `design-system/taller-laser/MASTER.m
 - Tinta azul (`#1E40AF`) como color principal y del encabezado, rojo para errores, préstamos y tiempo perdido, ámbar
   para el stock bajo y verde para lo cobrado. Fondo ligeramente azulado y tarjetas blancas.
 - Inter con números tabulares para la interfaz. **Kalam** ("letra a mano") como **sello del sistema**: solo en la
-  resta del láser y en el cierre de caja, dibujados como en el cuaderno.
+  marca y el ingreso, en la resta del láser y en el cierre de caja, dibujados como en el cuaderno.
+- Niveles: sección plana (filtros y tablas), tarjeta con borde y **una sola** tarjeta con sombra media por pantalla
+  (ninguna en Ajustes). Los tokens de `css/tokens.css` mandan sobre `design-system/taller-laser/MASTER.md`.
 - Accesible: contraste 4.5:1, foco visible, etiquetas en todos los campos, `aria-live` en resultados y botones de
   44 px o más.
 
