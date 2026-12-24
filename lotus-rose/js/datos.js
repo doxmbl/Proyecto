@@ -216,6 +216,7 @@ export function normalizar(crudo) {
     rangos: leerRangos(c.rangos, avisos),
     donadores: leerDonadores(c.donadores, avisos),
     redes: leerRedes(c.redes, avisos),
+    musica: leerInterruptor(c.musica, 'musica', avisos),
     caballo3D: leerInterruptor(c.caballo3D, 'caballo3D', avisos),
     avisos,
   };

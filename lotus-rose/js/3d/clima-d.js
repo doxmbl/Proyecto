@@ -9,13 +9,14 @@
   Contrato de un clima: medir(), actualizar(t, dt, viento), calidad(nivel), tocar(x, y),
   quieto(t), info() y destruir().
 */
+import { escucharToques } from '../toques.js';
 import { quieto as sinMovimiento } from '../estado.js';
 import {
   THREE, GLSL_PANTALLA, cintas, cubica, cuadros, cambiarGeometria, azarCon, suave,
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  perfilPor, geometriaLoma, crearLoma, crearTroncos, crearPasto, crearRojos, degradado, radial, ovalo,
+  perfilPor, geometriaLoma, crearLoma, crearTroncos, crearPasto, crearRojos, degradado, radial, ovalo, crearArboles, enOvalos,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -505,6 +506,7 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
   const pasto = crearPasto(base, { raiz: '#3B2145', punta: '#6B3D6E', encendida: '#F59E85' }, 20);
   const petalos = crearPetalos(base, { colores: ['#8E73C4', '#C3AEE6', '#F1E2F8'], muesca: 0.15 }, 21);
   const rojos = crearRojos({ comunes, poner: base.poner, movil }, 22);
+  const arboles = crearArboles(base, { movil, orden: 21, buscar: (x, y) => P && enOvalos(P.zonas, x, y) });
 
   let P = null;
   let reloj = 0;
@@ -513,12 +515,14 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
   const cuantos = { petalos: 0, alfombra: 0 };
   const enDirecto = () => document.documentElement.classList.contains('en-directo');
 
-  /* En vertical el reproductor ocupa todo el ancho: el horizonte se pone justo por encima de él. */
-  function alturaDelReproductor(H) {
+  /* Píxeles desde arriba de la escena hasta el reproductor. */
+  function huecoDelReproductor(H) {
     const hueco = seccion.querySelector('.pantalla__hueco');
-    if (!hueco) return 0.53;
-    return acotar((hueco.getBoundingClientRect().top - seccion.getBoundingClientRect().top) / H, 0.42, 0.6);
+    return hueco ? hueco.getBoundingClientRect().top - seccion.getBoundingClientRect().top : H * 0.53;
   }
+
+  /* En vertical el reproductor ocupa todo el ancho: el horizonte se pone justo por encima de él. */
+  const alturaDelReproductor = (H) => acotar(huecoDelReproductor(H) / H, 0.42, 0.6);
 
   /* ── Geometría que depende del tamaño ── */
   function medir() {
@@ -578,6 +582,7 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
   function medirArboles(p) {
     const { W, H, estrecho, loma: suelo } = p;
     const azar = azarCon(53);
+    p.zonas = [];
     const tiras = [];
     const flores = [];
     const rama = (puntos, grueso, fino, k) => tiras.push({
@@ -590,6 +595,9 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
       const pie = suelo(x) + 12;
       const alto = H * talla;
       const cruz = [x + l * alto * 0.05, pie - alto * 0.42];
+      const copa = [x + l * alto * 0.02, pie - alto * 0.82];
+      p.zonas.push({ tipo: 'jacaranda', x: copa[0], y: copa[1], rx: alto * 0.64, ry: alto * 0.36, radio: alto * 0.9 },
+        { tipo: 'jacaranda', x, y: pie - alto * 0.25, rx: Math.max(14, alto * 0.16), ry: alto * 0.3, radio: alto * 0.9, mueve: copa });
       rama(cubica([[x, pie], [x + l * alto * 0.12, pie - alto * 0.16], [x - l * alto * 0.07, pie - alto * 0.3], cruz], 14), alto * 0.1, alto * 0.055, k);
       const puntas = [[-0.34, 0.74], [-0.1, 0.9], [0.14, 0.86], [0.38, 0.7]];
       puntas.forEach(([dx, dy], i) => {
@@ -627,6 +635,9 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
       }
     });
     p.flamboyan = { x: fx, y: cima + alto * 0.2, ancho, alto };
+    const sombrilla = [fx, cima + alto * 0.25];
+    p.zonas.push({ tipo: 'flamboyan', x: fx, y: sombrilla[1], rx: ancho * 0.56, ry: alto * 0.4, radio: ancho * 0.7 },
+      { tipo: 'flamboyan', x: fx, y: pie - alto * 0.25, rx: Math.max(16, alto * 0.2), ry: alto * 0.3, radio: ancho * 0.7, mueve: sombrilla });
     cambiarGeometria(troncos, cintas(tiras));
     cambiarGeometria(copas, geometriaLaminas(flores, 3));
     cambiarGeometria(flamboyan, geometriaLaminas(copa, 3));
@@ -654,13 +665,19 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     for (let x = 0; x < W; x += azar.entre(8, 18)) mata(x, cerca(x) + 5, 5, azar.entre(13, 30) * chico, 8);
     for (let x = 0; x < W; x += azar.entre(16, 38)) mata(x, cerca(x) + azar.entre(14, H - cerca(x)), 6, azar.entre(18, 40) * chico, 12);
 
-    /* A lo estrecho caben dos; si la ventana se estrechó con tres, el tercero queda sin talla. */
-    const sitios = estrecho ? [[0.17, 1, 1], [0.79, -1, 0.9], [0, 1, 0]] : [[0.11, 1, 1], [0.835, -1, 0.94], [0.945, -1, 0.72]];
+    /*
+      A lo estrecho caben dos; si la ventana se estrechó con tres, el tercero queda sin talla. Van en la
+      cresta del caballo, a su derecha: la loma de delante la tapa el reproductor.
+    */
+    const sitios = estrecho ? [[0.645, -1, 0.82], [0.875, -1, 0.72], [0, 1, 0]] : [[0.11, 1, 1], [0.835, -1, 0.94], [0.945, -1, 0.72]];
+    const firme = estrecho ? suelo : cerca;
     cervatillos.forEach((c, i) => {
       const [u, mira, talla] = sitios[i];
       const x = W * u;
       const k = (Math.min(96, H * 0.11) * talla) / 200 * Math.max(0.95, chico);
-      c.sitio = { x, y: cerca(x) + 9 + (1 - talla) * 26, k, mira };
+      const y = estrecho ? firme(x) - 4 : firme(x) + 9 + (1 - talla) * 26;
+      /* En vertical, si la cresta quedara detrás del reproductor no caben: no se ponen. */
+      c.sitio = { x, y, k: estrecho && y > huecoDelReproductor(H) ? 0 : k, mira };
       mata(x - 30 * k * mira, c.sitio.y + 2, 9, 30 * k, 22 * k);
       mata(x + 52 * k * mira, c.sitio.y + 4, 8, 34 * k, 18 * k);
     });
@@ -731,12 +748,10 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     toques += 1;
     return true;
   }
-  const alClic = (evento) => {
-    if (evento.target.closest('button, a, iframe')) return;
-    const r = ancla.getBoundingClientRect();
-    alzar(evento.clientX - r.left, evento.clientY - r.top);
-  };
-  seccion.addEventListener('click', alClic);
+  const dejarDeOir = escucharToques(seccion, ancla, {
+    toque: (x, y) => { if (!alzar(x, y)) arboles.tocar(x, y); },
+    pasar: (x, y) => ancla.contains(seccion.querySelector('.lienzo3d')) && arboles.pasar(x, y),
+  });
 
   return {
     medir,
@@ -755,6 +770,7 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
         c.alza = i === 0 ? 1 : 0;
         c.hasta = -10;
       });
+      arboles.borrar();
       animar(t, 3, 0);
     },
     /* El toque llega por el clic de la sección: el contenido está por delante del lienzo. */
@@ -769,9 +785,11 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
       clima: 'colinas', petalos: petalos.objeto.geometry.instanceCount, toques,
       vivo: uVivo.value, rojos: rojos.cuantos(),
       alza: Number(Math.max(...cervatillos.map((c) => c.alza)).toFixed(2)),
+      cervatillos: cervatillos.filter((c) => c.sitio.k > 0).map((c) => ({ x: c.sitio.x, y: c.sitio.y, k: c.sitio.k })),
+      ...arboles.info(),
     }),
     destruir() {
-      seccion.removeEventListener('click', alClic);
+      dejarDeOir();
       base.destruir();
     },
   };

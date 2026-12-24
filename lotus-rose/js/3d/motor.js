@@ -8,7 +8,7 @@
 */
 import { THREE } from './comun.js';
 import { NIVELES, indiceDeNivel, crearMonitor, trasVentanaLenta } from './calidad.js';
-import { horaActual, viento, quieto, alCambiarMovimiento } from '../estado.js';
+import { horaActual, viento, quieto, alCambiarMovimiento, quitarExtras } from '../estado.js';
 
 /* Cuánto más tiene que verse otra escena para llevarse el lienzo: evita el ir y venir en el borde. */
 const MARGEN_CAMBIO = 24;
@@ -200,6 +200,7 @@ export function crearMotor({ forzada }) {
 
   const monitor = forzada ? null : crearMonitor({
     alBajar(fps) {
+      quitarExtras();
       const siguiente = trasVentanaLenta(nivel, fps);
       if (siguiente === null) {
         rendirse(); // ni en calidad baja llega al mínimo
@@ -357,6 +358,12 @@ export function crearMotor({ forzada }) {
       };
       seccion.addEventListener('pointerdown', tocar, { passive: true });
       entrada.limpiezas.push(() => seccion.removeEventListener('pointerdown', tocar, { passive: true }));
+      /* Con dos escenas a la vista, la tocada se lleva el lienzo: su respuesta tiene que moverse. */
+      const traer = () => {
+        if (!quieto() && activo !== entrada && aLaVista(ancla) > 0) activar(entrada);
+      };
+      seccion.addEventListener('click', traer, { passive: true });
+      entrada.limpiezas.push(() => seccion.removeEventListener('click', traer, { passive: true }));
       if (tamanos) {
         tamanos.observe(ancla);
         entrada.limpiezas.push(() => tamanos.unobserve(ancla));

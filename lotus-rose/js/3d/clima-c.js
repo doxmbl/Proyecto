@@ -9,11 +9,12 @@
   Contrato de un clima: medir(), actualizar(t, dt, viento), calidad(nivel), tocar(x, y),
   quieto(t), info() y destruir().
 */
-import { quieto as sinMovimiento } from '../estado.js';
+import { quieto as sinMovimiento, hayExtras } from '../estado.js';
+import { escucharToques } from '../toques.js';
 import { THREE, GLSL_PANTALLA, cintas, cuadros, cambiarGeometria, azarCon } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  crearRojos, tira, degradado, radial, hoja, ovalo,
+  crearRojos, tira, degradado, radial, hoja, ovalo, crearArboles, GLSL_SACUDIDA,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -22,6 +23,8 @@ export const MONTAJE = { seccion: '#videos', ancla: '.escena', imagenes: {} };
 const HONDOS = [1.55, 2.35, 3.3, 4.5, 6.0, 7.8, 10.0]; // profundidad de cada arco
 const SUELO = 0.66; // cuánto queda el suelo por debajo del ojo, en alturas de arco
 const RECORRIDO = 2.4; // lo que avanza el visitante en toda la sección
+const MAX_POLEN = 42; // granos a la vez (un tercio en móvil)
+const VIDA_GRANO = 1.4; // s
 
 /* ═════ Dibujos ═════ */
 
@@ -175,9 +178,11 @@ function pintarAbeja(g) {
   });
 }
 
+const pielZorro = (g, x, y, r) => radial(g, x - r * 0.1, y - r * 0.7, r * 0.12, r * 1.6, [[0, '#FBC793'], [0.42, '#E58A55'], [1, '#9C4C55']]);
+
 /* Zorrito enroscado y dormido, con la cabeza apoyada a la izquierda (320 x 220). */
 function pintarZorro(g) {
-  const piel = (x, y, r) => radial(g, x - r * 0.1, y - r * 0.7, r * 0.12, r * 1.6, [[0, '#FBC793'], [0.42, '#E58A55'], [1, '#9C4C55']]);
+  const piel = (x, y, r) => pielZorro(g, x, y, r);
   const crema = (x, y, r) => radial(g, x, y - r * 0.5, r * 0.1, r * 1.3, [[0, '#FFFDF8'], [0.6, '#FBEBDD'], [1, '#C9AFD0']]);
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -292,6 +297,45 @@ function pintarOreja(g) {
   g.quadraticCurveTo(74, 62, 66, 94);
   g.quadraticCurveTo(48, 82, 32, 94);
   g.fill();
+}
+
+/*
+  El ojo abierto, aparte: tapa el cerrado con el mismo degradado de la cabeza y dibuja encima
+  (64 x 48, que corresponde al trozo del zorro que empieza en 51, 124).
+*/
+function pintarOjo(g) {
+  g.translate(-51, -124);
+  g.beginPath();
+  g.ellipse(83, 148, 20, 12, 0, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = pielZorro(g, 108, 138, 56);
+  g.fillRect(51, 124, 64, 48);
+  ovalo(g, 98, 160, 10, 5.5, 'rgba(244, 140, 160, 0.45)');
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(70, 147);
+  g.quadraticCurveTo(82, 134, 97, 144);
+  g.quadraticCurveTo(85, 157, 70, 147);
+  g.fillStyle = '#FFF1C9';
+  g.fill();
+  ovalo(g, 82, 146, 7, 7.5, '#B9702E');
+  ovalo(g, 81.5, 146, 4, 5.5, '#3A2147');
+  ovalo(g, 79.5, 143.5, 2, 2.2, '#FBF7F4');
+  g.strokeStyle = '#3A2147';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(69, 148);
+  g.quadraticCurveTo(82, 132, 98, 144);
+  g.moveTo(70, 147);
+  g.lineTo(65, 150);
+  g.stroke();
+}
+
+/* Un grano de polen dorado. */
+function pintarPolen(g) {
+  g.fillStyle = radial(g, 16, 16, 1, 15, [[0, '#FFF6D8'], [0.4, '#F6C651'], [0.72, '#C98F24'], [1, 'rgba(201, 143, 36, 0)']]);
+  g.fillRect(0, 0, 32, 32);
 }
 
 /* ═════ Shaders propios ═════ */
@@ -430,12 +474,14 @@ uniform vec2 uVP;
 uniform float uZ, uAvance, uTiempo, uViento;
 varying vec2 vUv;
 varying float vD, vLargo;
+${GLSL_SACUDIDA}
 void main() {
   vD = max(uZ - uAvance, 0.05);
   vec2 p = vec2(position.x * aSitio.z, position.y * aSitio.w);
   p.x += (sin(uTiempo * 1.25 + aExtra.z + position.y * 1.5) * 0.7 + sin(uTiempo * 0.5 + aExtra.z * 2.3) * 0.3)
          * aExtra.w * aSitio.w * position.y * position.y * (0.35 + uViento);
   p = mat2(cos(aExtra.x), sin(aExtra.x), -sin(aExtra.x), cos(aExtra.x)) * p;
+  p.x += sacudida(uVP + aSitio.xy / vD, uTiempo) * 11.0 * vD * position.y;
   vUv = vec2((aExtra.y + position.x + 0.5) * 0.25, 1.0 - position.y);
   vLargo = position.y;
   gl_Position = aPantalla(uVP + (aSitio.xy + p) / vD);
@@ -487,6 +533,8 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
   const mapaAbeja = base.pintado(192, 80, pintarAbeja);
   const mapaZorro = base.pintado(320, 220, pintarZorro);
   const mapaOreja = base.pintado(96, 112, pintarOreja);
+  const mapaOjo = base.pintado(64, 48, pintarOjo);
+  const mapaPolen = base.pintado(32, 32, pintarPolen);
 
   const fondo = base.poner(new THREE.BufferGeometry(), {
     vertexShader: VERTICE_PLANO, fragmentShader: FRAGMENTO_FONDO, uniforms: comunPlano,
@@ -501,7 +549,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     const orden = 2 + (HONDOS.length - 1 - i) * 2;
     const uniforms = {
       uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte,
-      uRuido: comunes.uRuido, uVP, uAvance, uZ: { value: z },
+      uRuido: comunes.uRuido, uVP, uAvance, uZ: { value: z }, uSacude: comunes.uSacude, uSacudeMas: comunes.uSacudeMas,
     };
     const ramas = base.poner(new THREE.BufferGeometry(), {
       vertexShader: VERTICE_ARCO, fragmentShader: FRAGMENTO_ARCO, uniforms,
@@ -517,19 +565,28 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     vertexShader: VERTICE_PLANO, fragmentShader: FRAGMENTO_HAZ, blending: THREE.AdditiveBlending, uniforms: comunPlano,
   }, 20);
   const abejas = crearLaminas(base, mapaAbeja, [2, 1], 21);
+  const polen = crearLaminas(base, mapaPolen, [1, 1], 21);
   const zorro = crearFigura(base, mapaZorro, 22);
+  const ojo = crearFigura(base, mapaOjo, 23);
   const oreja = crearFigura(base, mapaOreja, 23);
   const petalos = crearPetalos(base, { colores: ['#8E73C4', '#CBB6EC', '#F6E4F4'], muesca: 0.15 }, 24);
   const rojos = crearRojos({ comunes, poner: base.poner, movil }, 25);
+  const arboles = crearArboles(base, { movil, orden: 24, buscar: (x, y) => glicinaEn(x, y) });
 
   let P = null;
   let reloj = 0;
   let avance = null;
   let toque = -10;
+  let alfaOjo = 0;
   let toques = 0;
   let nivelParticulas = 1;
   let cuantosPetalos = 0;
   let cuantasAbejas = 0;
+  let extrasPorNivel = true;
+  let flores = []; // dónde se puede posar una abeja: { x, y, z } como se vería a una unidad
+  let vuelos = []; // el estado de cada abeja
+  let granos = []; // polen en el aire
+  let azarVuelo = azarCon(203);
 
   /* ── Geometría que depende del tamaño ── */
   function medir() {
@@ -564,12 +621,16 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     }))));
 
     cuantasAbejas = movil ? 2 : 5;
+    vuelos = [];
+    granos = [];
     cambiarGeometria(abejas, geometriaLaminas(Array.from({ length: cuantasAbejas }, () => ({ x: 0, y: 0, w: 1, h: 1 })), 1));
+    cambiarGeometria(polen, geometriaLaminas(Array.from({ length: movil ? MAX_POLEN / 3 : MAX_POLEN }, () => ({ x: 0, y: 0, w: 0, h: 0 })), 1));
     ajustarCuantos();
   }
 
   function medirArcos({ fx, fy }) {
     const u = Math.min(fy, fx * 1.5); // tamaño de los racimos: en pantallas estrechas no se agigantan
+    flores = [];
     arcos.forEach((arco, k) => {
       const azar = azarCon(101 + k * 13);
       const px = ([x, y]) => [x * fx, y * fy];
@@ -627,6 +688,11 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
         colgar(lado * azar.entre(1.0, 1.28), azar.entre(-0.34, 0.2), azar.entre(0.24, 0.46), Math.floor(azar.entre(0, 3)), azar.entre(-0.15, 0.15));
       }
 
+      /* Cada racimo es una flor donde posarse, algo por debajo de su mitad. */
+      lista.forEach(([x, y, , alto, giro]) => {
+        flores.push({ x: x - Math.sin(giro) * alto * 0.6, y: y + Math.cos(giro) * alto * 0.6, z: arco.z, alto });
+      });
+
       const g = tira(4);
       g.setAttribute('aSitio', new THREE.InstancedBufferAttribute(new Float32Array(lista.flatMap((l) => l.slice(0, 4))), 4));
       g.setAttribute('aExtra', new THREE.InstancedBufferAttribute(new Float32Array(lista.flatMap((l) => l.slice(4))), 4));
@@ -637,23 +703,128 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
   }
 
   /* ── Movimiento ── */
+  /* Dónde cae ahora en pantalla una flor, o null si no está a la vista. */
+  function enPantalla(flor) {
+    const d = flor.z - uAvance.value;
+    if (d < 1 || d > 4.6) return null;
+    const x = uVP.value.x + flor.x / d;
+    const y = uVP.value.y + flor.y / d;
+    return x > 18 && x < P.W - 18 && y > P.H * 0.1 && y < P.H * 0.84 ? { x, y } : null;
+  }
+
+  /* Otra flor a la vista, mejor si no está ni pegada ni en la otra punta. */
+  function elegirFlor(desde) {
+    const vistas = flores.map((flor) => ({ flor, sitio: enPantalla(flor) })).filter((f) => f.sitio);
+    if (!vistas.length) return null;
+    const lejos = (f) => Math.hypot(f.sitio.x - desde.x, f.sitio.y - desde.y);
+    const buenas = vistas.filter((f) => lejos(f) > 50 && lejos(f) < Math.max(220, P.W * 0.45));
+    const entre = buenas.length ? buenas : vistas;
+    return entre[Math.floor(azarVuelo() * entre.length)];
+  }
+
+  function despegar(abeja, segundos) {
+    const destinoFlor = elegirFlor(abeja);
+    const meta = destinoFlor ? destinoFlor.sitio : { x: azarVuelo.entre(0.1, 0.9) * P.W, y: azarVuelo.entre(0.25, 0.7) * P.H };
+    const largo = Math.hypot(meta.x - abeja.x, meta.y - abeja.y);
+    Object.assign(abeja, {
+      flor: destinoFlor && destinoFlor.flor, meta, x0: abeja.x, y0: abeja.y, sale: segundos,
+      dura: Math.min(2.6, Math.max(0.9, largo / (150 * P.chico))), posada: false,
+      /* Dos puntos de control por encima y a un lado: la curva nunca es una recta. */
+      curva: [azarVuelo.entre(-0.5, 0.5) * largo, -azarVuelo.entre(0.2, 0.6) * largo, azarVuelo.entre(-0.35, 0.35) * largo, -azarVuelo.entre(0.1, 0.45) * largo],
+    });
+  }
+
+  function soltarPolen(abeja, segundos) {
+    const sitios = polen.geometry.instanceCount;
+    if (granos.length >= sitios) granos.shift();
+    granos.push({
+      x: abeja.x + azarVuelo.entre(-7, 7), y: abeja.y + azarVuelo.entre(4, 12), vx: azarVuelo.entre(-12, 12),
+      vy: azarVuelo.entre(-4, 14), lado: azarVuelo.entre(5, 8.5) * P.chico, sale: segundos,
+    });
+  }
+
   function ponerAbejas(segundos) {
-    const { W, H, chico } = P;
-    const sitios = [[0.16, 0.3], [0.85, 0.4], [0.72, 0.17], [0.12, 0.62], [0.9, 0.68]];
+    const { chico, W, H } = P;
+    const visibles = extrasPorNivel && hayExtras();
+    abejas.visible = visibles;
+    polen.visible = visibles;
+    if (!visibles) return;
     const atributo = abejas.geometry.getAttribute('aSitio');
     const extra = abejas.geometry.getAttribute('aExtra');
-    for (let i = 0; i < cuantasAbejas; i += 1) {
-      const [sx, sy] = sitios[i];
-      const t = segundos * (0.55 + i * 0.07) + i * 2.1;
-      const x = sx * W + Math.sin(t) * 34 * chico + Math.sin(t * 2.3) * 9;
-      const y = sy * H + Math.sin(t * 1.7) * 18 * chico + Math.cos(t * 3.1) * 5;
-      const va = Math.cos(t) * 34 * chico + Math.cos(t * 2.3) * 20.7 >= 0 ? 1 : -1;
-      const lado = (30 + (i % 3) * 3) * chico;
-      atributo.setXYZW(i, x, y, lado * 1.2 * va, lado);
-      extra.setXY(i, Math.sin(t * 1.7) * 0.16 * va, Math.floor(segundos * 18 + i) % 2);
+    while (vuelos.length < cuantasAbejas) {
+      const i = vuelos.length;
+      const abeja = { x: W * (i % 2 ? 1.05 : -0.05), y: H * (0.25 + 0.12 * i), va: i % 2 ? -1 : 1 };
+      despegar(abeja, segundos - i * 0.3);
+      vuelos.push(abeja);
     }
+    vuelos.forEach((abeja, i) => {
+      let giro = 0;
+      let celda = 0;
+      if (abeja.posada) {
+        const sitio = enPantalla(abeja.flor);
+        /* La flor se mueve con el avance del túnel: la abeja va con ella. */
+        if (sitio) Object.assign(abeja, sitio);
+        if (segundos - abeja.llego < 0.8 && segundos - abeja.ultimoGrano > 0.08) {
+          abeja.ultimoGrano = segundos;
+          soltarPolen(abeja, segundos);
+        }
+        if (!sitio || segundos > abeja.hasta) despegar(abeja, segundos);
+      } else {
+        const u = acotar((segundos - abeja.sale) / abeja.dura);
+        const s2 = u * u * (3 - 2 * u);
+        const meta = (abeja.flor && enPantalla(abeja.flor)) || abeja.meta;
+        const [ax, ay, bx, by] = abeja.curva;
+        const v = 1 - s2;
+        const en = (p0, p1, p2, p3) => v * v * v * p0 + 3 * v * v * s2 * p1 + 3 * v * s2 * s2 * p2 + s2 * s2 * s2 * p3;
+        const temblor = Math.sin(Math.PI * u) * 4 * chico;
+        const x = en(abeja.x0, abeja.x0 + ax, meta.x + bx, meta.x) + Math.sin(segundos * 11 + i) * temblor;
+        const y = en(abeja.y0, abeja.y0 + ay, meta.y + by, meta.y) + Math.cos(segundos * 13 + i) * temblor;
+        if (Math.abs(x - abeja.x) > 0.4) abeja.va = x > abeja.x ? 1 : -1;
+        giro = acotar((y - abeja.y) * 0.04, -0.3, 0.3) * abeja.va;
+        abeja.x = x;
+        abeja.y = y;
+        celda = Math.floor(segundos * 18 + i) % 2;
+        if (u >= 1) {
+          if (abeja.flor && enPantalla(abeja.flor)) {
+            Object.assign(abeja, { posada: true, llego: segundos, hasta: segundos + azarVuelo.entre(1.2, 2.8), ultimoGrano: -1 });
+          } else despegar(abeja, segundos);
+        }
+      }
+      const lado = (30 + (i % 3) * 3) * chico;
+      atributo.setXYZW(i, abeja.x, abeja.y - (abeja.posada ? lado * 0.2 : 0), lado * 1.2 * abeja.va, lado);
+      extra.setXY(i, giro, celda);
+    });
     atributo.needsUpdate = true;
     extra.needsUpdate = true;
+    ponerPolen(segundos);
+  }
+
+  function ponerPolen(segundos) {
+    granos = granos.filter((g) => segundos - g.sale < VIDA_GRANO);
+    const atributo = polen.geometry.getAttribute('aSitio');
+    for (let i = 0; i < polen.geometry.instanceCount; i += 1) {
+      const g = granos[i];
+      if (!g) {
+        atributo.setXYZW(i, 0, 0, 0, 0);
+        continue;
+      }
+      const e = segundos - g.sale;
+      const lado = g.lado * (1 - e / VIDA_GRANO);
+      atributo.setXYZW(i, g.x + g.vx * e, g.y + g.vy * e + 22 * e * e, lado, lado);
+    }
+    atributo.needsUpdate = true;
+  }
+
+  /* Instante fijo: cada abeja posada en una flor, sin polen en el aire. */
+  function posarAbejas(segundos) {
+    azarVuelo = azarCon(203);
+    granos = [];
+    vuelos = Array.from({ length: cuantasAbejas }, (_, i) => {
+      const desde = { x: P.W * (i % 2 ? 0.85 : 0.15), y: P.H * (0.25 + 0.11 * i) };
+      const elegida = elegirFlor(desde);
+      return Object.assign({ va: i % 2 ? -1 : 1, flor: elegida && elegida.flor, posada: Boolean(elegida), llego: -10, hasta: segundos + 2 },
+        elegida ? elegida.sitio : desde, elegida ? {} : { meta: desde, x0: desde.x, y0: desde.y, sale: segundos, dura: 1, curva: [0, 0, 0, 0] });
+    });
   }
 
   /* Sitio del zorrito: abajo a la izquierda, a la entrada del túnel. */
@@ -663,16 +834,23 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     return { x: Math.max(ancho / 2 + 2, W * 0.1), y: H * 0.895, ancho, alto: ancho * (220 / 320) };
   }
 
+  /* Dormido; tocado, abre un ojo, mueve la oreja, lo cierra y se acurruca. */
   function ponerZorro(segundos) {
     const z = sitioZorro();
     const respira = 1 + Math.sin(segundos * 1.5) * 0.018;
-    zorro.poner({ x: z.x, y: z.y, w: z.ancho, h: z.alto * respira, apoyoY: 0.9 });
     const e = segundos - toque;
     const tic = e >= 0 && e < 1.4 ? Math.sin(e * 22) * Math.exp(-e * 2.6) * 0.5 : 0;
+    const acurruca = e > 1.25 && e < 3.4 ? Math.sin((Math.PI * (e - 1.25)) / 2.15) : 0;
     const k = z.ancho / 320;
+    const kx = k * (1 - 0.05 * acurruca);
+    const ky = k * respira * (1 - 0.13 * acurruca);
+    zorro.poner({ x: z.x, y: z.y, w: 320 * kx, h: 220 * ky, apoyoY: 0.9 });
+    alfaOjo = e >= 0 ? Math.min(1, e / 0.18) * (1 - acotar((e - 1.25) / 0.2)) : 0;
+    ojo.objeto.visible = alfaOjo > 0;
+    ojo.poner({ x: z.x + (83 - 160) * kx, y: z.y + (148 - 198) * ky, w: 64 * kx, h: 48 * ky, alfa: alfaOjo });
     oreja.poner({
-      x: z.x + (114 - 160) * k, y: z.y + (115 - 198) * k * respira, w: 56 * k, h: 66 * k,
-      giro: 0.12 + tic, apoyoY: 0.94,
+      x: z.x + (114 - 160) * kx, y: z.y + (115 - 198) * ky, w: 56 * kx, h: 66 * ky,
+      giro: 0.12 + tic + acurruca * 0.3, apoyoY: 0.94,
     });
   }
 
@@ -696,6 +874,21 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
 
   const destino = (t) => -0.5 * (1 - acotar((t - 0.34) / 0.08)) + acotar((t - 0.42) / 0.14) * RECORRIDO;
 
+  /* Cada racimo a la vista responde; de cerca se ven más grandes y también lo es su sitio. */
+  function glicinaEn(x, y) {
+    if (!P) return null;
+    for (const flor of flores) {
+      const d = flor.z - uAvance.value;
+      if (d < 0.6 || d > 6) continue;
+      const alto = flor.alto / d;
+      if (Math.abs(x - uVP.value.x - flor.x / d) < Math.max(13, alto * 0.2) &&
+        Math.abs(y - uVP.value.y - flor.y / d) < Math.max(13, alto * 0.5)) {
+        return { tipo: 'glicina', clave: 'glicina', radio: Math.max(120, alto * 1.5) };
+      }
+    }
+    return null;
+  }
+
   function despertar(x, y) {
     if (!P || sinMovimiento()) return false;
     const z = sitioZorro();
@@ -704,12 +897,10 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     toques += 1;
     return true;
   }
-  const alClic = (evento) => {
-    if (evento.target.closest('button, a, iframe')) return;
-    const r = ancla.getBoundingClientRect();
-    despertar(evento.clientX - r.left, evento.clientY - r.top);
-  };
-  seccion.addEventListener('click', alClic);
+  const dejarDeOir = escucharToques(seccion, ancla, {
+    toque: (x, y) => { if (!despertar(x, y)) arboles.tocar(x, y); },
+    pasar: (x, y) => ancla.contains(seccion.querySelector('.lienzo3d')) && arboles.pasar(x, y),
+  });
 
   return {
     medir,
@@ -729,12 +920,21 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
       comunes.uTiempo.value = 4;
       comunes.uViento.value = 0.5;
       comunes.uDeriva.value = 2;
+      uAvance.value = avance;
+      posarAbejas(3);
       animar(t, 3);
+      granos = [];
+      ponerPolen(3);
+      arboles.borrar();
     },
     /* El toque llega por el clic de la sección: el contenido está por delante del lienzo. */
     tocar: () => false,
     calidad(nivel) {
       nivelParticulas = nivel.particulas;
+      /* Abejas y polen son lo primero que se quita si el equipo va justo. */
+      extrasPorNivel = nivel.nombre === 'alta';
+      abejas.visible = extrasPorNivel && hayExtras();
+      polen.visible = abejas.visible;
       haces.visible = nivel.reflejo;
       rojos.calidad(nivel);
       arcos.forEach((arco) => {
@@ -745,10 +945,13 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     },
     info: () => ({
       clima: 'glicinas', avance: Number((avance || 0).toFixed(3)), petalos: petalos.objeto.geometry.instanceCount, toques,
-      rojos: rojos.cuantos(),
+      rojos: rojos.cuantos(), ojo: Number(alfaOjo.toFixed(2)),
+      abejas: abejas.visible ? vuelos.map((a) => ({ x: Math.round(a.x), y: Math.round(a.y), posada: a.posada })) : [],
+      polen: polen.visible ? granos.length : 0,
+      ...arboles.info(),
     }),
     destruir() {
-      seccion.removeEventListener('click', alClic);
+      dejarDeOir();
       base.destruir();
     },
   };

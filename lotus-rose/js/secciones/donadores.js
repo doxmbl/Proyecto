@@ -1,6 +1,6 @@
 /* B · Bosque de cerezos: los tres primeros en tocones y el resto en farolitos de 12 en 12. */
 import { el, svg, vaciar } from '../dom.js';
-import { rangoDe } from '../rangos.js';
+import { rangoDe, insignia } from '../rangos.js';
 
 const TANDA = 12;
 const LARGO = 90;
@@ -45,7 +45,7 @@ function datosDe(donador, { moneda, rangos }, prefijo) {
   return [
     el('p', { clase: `${prefijo}__nombre`, texto: donador.nombre }),
     el('p', { clase: `${prefijo}__monto`, texto: escribirMonto(donador.monto, moneda) }, [
-      rango ? el('span', { clase: `${prefijo}__rango`, texto: rango.nombre }) : null,
+      rango ? el('span', { clase: `${prefijo}__rango` }, [insignia(rango, rangos), el('span', { texto: rango.nombre })]) : null,
     ]),
   ];
 }

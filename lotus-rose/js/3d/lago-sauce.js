@@ -4,9 +4,11 @@
   que al aparecer el 3D el árbol no cambie de sitio.
 */
 import { THREE, GLSL_PANTALLA, material, malla, cintas, cubica, cambiarGeometria, azarCon } from './comun.js';
+import { GLSL_SACUDIDA } from './clima-comun.js';
 
 const GLSL_VIENTO = /* glsl */`
 uniform float uTiempo, uViento, uAmp;
+${GLSL_SACUDIDA}
 float mecer(float u, float fase) {
   float onda = sin(uTiempo * 1.2 + fase + u * 2.4) * 0.65 + sin(uTiempo * 0.47 + fase * 1.7 + 1.0) * 0.35;
   return onda * u * u * (0.35 + uViento) * uAmp;
@@ -56,7 +58,7 @@ varying vec2 vPx;
 void main() {
   vCinta = aCinta;
   vec2 p = position.xy;
-  p.x += mecer(aCinta.y, aCinta.z);
+  p.x += mecer(aCinta.y, aCinta.z) + sacudida(p, uTiempo) * 11.0 * aCinta.y;
   vPx = p;
   gl_Position = aPantalla(p);
 }
@@ -85,7 +87,7 @@ void main() {
   vTono = aForma.z;
   float giro = aForma.x + sin(uTiempo * 1.7 + aFase * 3.0 + aForma.w * 9.0) * 0.16 * (0.4 + uViento);
   vec2 local = mat2(cos(giro), sin(giro), -sin(giro), cos(giro)) * (position.xy * aForma.y);
-  vec2 p = aAncla + local + vec2(mecer(aForma.w, aFase), 0.0);
+  vec2 p = aAncla + local + vec2(mecer(aForma.w, aFase) + sacudida(aAncla, uTiempo) * 11.0 * aForma.w, 0.0);
   vPx = p;
   gl_Position = aPantalla(p);
 }
@@ -143,6 +145,7 @@ export function crearSauce(ctx) {
   const uniforms = {
     uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte,
     uDia: comunes.uDia, uRuido: comunes.uRuido, uAmp, uSombra: ctx.sombra,
+    uSacude: comunes.uSacude, uSacudeMas: comunes.uSacudeMas,
   };
   const ramas = malla(new THREE.BufferGeometry(), material({ vertexShader: VERTICE_RAMA, fragmentShader: FRAGMENTO_RAMA, uniforms }), 11);
   const hilos = malla(new THREE.BufferGeometry(), material({ vertexShader: VERTICE_HILO, fragmentShader: FRAGMENTO_HILO, uniforms }), 12);

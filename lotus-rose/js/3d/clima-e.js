@@ -10,12 +10,13 @@
   Contrato de un clima: medir(), actualizar(t, dt, viento), calidad(nivel), tocar(x, y),
   quieto(t), info() y destruir().
 */
+import { escucharToques } from '../toques.js';
 import {
   THREE, GLSL_PANTALLA, aColor, cintas, cuadros, cambiarGeometria, azarCon, cubica,
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, perfilPor, geometriaLoma, crearLoma, crearPasto,
-  crearRojos, cuadroInstanciado, GLSL_REFLEJO, radial, hoja, ovalo,
+  crearRojos, cuadroInstanciado, GLSL_REFLEJO, radial, hoja, ovalo, crearArboles, enOvalos,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -377,6 +378,8 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
   const orilla = crearLoma(base, { arriba: '#2A1D55', abajo: '#100C28', bruma: '#100C28', filo: '#9C62A6', fuerza: 0.8, sol: uSol }, 21);
   const juncos = crearPasto(base, { raiz: '#130F2E', punta: '#4A3274', encendida: '#E29ABE' }, 22);
   const rojos = crearRojos({ comunes, poner: base.poner, movil }, 23);
+  let zonas = []; // la copa y el tronco del árbol de la noche
+  const arboles = crearArboles(base, { movil, orden: 24, buscar: (x, y) => enOvalos(zonas, x, y) });
 
   let nivelParticulas = 1;
   const cuantos = { estrellas: 0, chispas: 0 };
@@ -402,6 +405,11 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     uCopa.value.set(cx, en([400, 190])[1], 330 * sx, 210 * sy);
     uPie.value.set(cx, pie, 300 * sx, 60 * sy);
     uAlto.value = H * 0.4;
+    const [, copaY] = en([400, 190]);
+    zonas = [
+      { tipo: 'luz', x: cx, y: copaY, rx: 210 * sx, ry: 140 * sy, radio: 260 * sx },
+      { tipo: 'luz', x: cx, y: en([400, 460])[1], rx: 80 * sx, ry: 150 * sy, radio: 260 * sx, mueve: [cx, copaY] },
+    ];
 
     const sky = cuadros([{ x: 0, y: 0, w: W, h: H * 0.68 }]);
     cambiarGeometria(aurora, sky);
@@ -601,6 +609,11 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     chispas.geometry.instanceCount = Math.ceil(cuantos.chispas * nivelParticulas);
   }
 
+  const dejarDeOir = escucharToques(seccion, ancla, {
+    toque: (x, y) => arboles.tocar(x, y),
+    pasar: (x, y) => ancla.contains(seccion.querySelector('.lienzo3d')) && arboles.pasar(x, y),
+  });
+
   return {
     medir,
     actualizar(t, dt, viento) {
@@ -613,6 +626,7 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
       comunes.uViento.value = 0.5;
       comunes.uDeriva.value = 2;
       rojos.mirar();
+      arboles.borrar();
     },
     tocar: () => false,
     calidad(nivel) {
@@ -621,8 +635,12 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
       rojos.calidad(nivel);
       ajustarCuantos();
     },
-    info: () => ({ clima: 'arbol', petalos: chispas.geometry.instanceCount, rojos: rojos.cuantos(), tiempo: Number(comunes.uTiempo.value.toFixed(2)) }),
+    info: () => ({
+      clima: 'arbol', petalos: chispas.geometry.instanceCount, rojos: rojos.cuantos(), tiempo: Number(comunes.uTiempo.value.toFixed(2)),
+      ...arboles.info(),
+    }),
     destruir() {
+      dejarDeOir();
       base.destruir();
     },
   };

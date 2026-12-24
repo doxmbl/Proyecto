@@ -184,6 +184,20 @@ html:not(.js) .menu { width: 100%; background: var(--perla); border-radius: var(
   border: 0; border-top: 1px solid var(--lila); background: transparent; color: var(--ciruela); font-weight: 600;
 }
 .pausa[aria-pressed='true'] { background: #F6E4EE; }
+/* Música: un botón de flor. Apagada, la flor es un contorno; encendida, se llena de rosa. */
+.musica { display: none; }
+.menu-listo .musica {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 6px; padding: 4px 8px 0;
+  border: 0; border-top: 1px solid var(--lila); background: transparent; color: var(--ciruela); font-weight: 600;
+}
+.musica__flor {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 1.5px solid var(--ciruela-media); border-radius: 50%; background: var(--perla);
+}
+.musica__flor .icono { width: 28px; height: 28px; }
+.musica__estado { margin-left: auto; font-size: 0.8125rem; font-weight: 400; color: var(--ciruela-media); }
+.musica[aria-pressed='true'] .musica__flor { background: var(--rosa); box-shadow: inset 0 0 0 3px var(--perla); }
+.musica[aria-pressed='true'] .musica__flor .icono { fill: var(--dorado); }
 
 /* ───── Avisos ───── */
 .aviso-error, .revision {

@@ -6,8 +6,9 @@
   quieto() y destruir().
 */
 import { colorEn } from '../dia.js';
+import { escucharToques } from '../toques.js';
 import { THREE, texturaRuido, aColor, suave, material, malla } from './comun.js';
-import { crearRojos } from './clima-comun.js';
+import { crearRojos, crearArboles, enOvalos, uniformesSacudida } from './clima-comun.js';
 import { crearAgua } from './lago-agua.js';
 import { crearFlora } from './lago-flora.js';
 import { crearSauce } from './lago-sauce.js';
@@ -82,6 +83,7 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
     uMedio: vector(),
     uCenit: vector(),
     uNiebla: vector(),
+    ...uniformesSacudida(),
   };
   const sombra = { value: new THREE.Vector4() };
   const tinteDia = new THREE.Vector3(1.02, 0.99, 0.97);
@@ -102,6 +104,18 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
       return petalosRojos;
     },
   }, 18);
+  /* El sauce responde al toque: se sacude y suelta hojas. */
+  let zonas = [];
+  const hojasSueltas = [];
+  const arboles = crearArboles({
+    comunes,
+    poner(geometria, opciones, orden) {
+      const objeto = malla(geometria, material(opciones), orden);
+      grupo.add(objeto);
+      hojasSueltas.push(objeto);
+      return objeto;
+    },
+  }, { movil, orden: 19, buscar: (x, y) => enOvalos(zonas, x, y) });
 
   let reloj = 0; // segundos que se ha visto la escena: marca el momento de la portada
   let gota = 0;
@@ -133,6 +147,12 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
     P.base = base;
     P.f = Math.max(280, (base.y - P.hor) / ELEVACION);
     P.solX = P.W * 0.8;
+    const s = P.sauce.w / 420;
+    zonas = [
+      { tipo: 'sauce', x: P.sauce.x + 110 * s, y: P.sauce.y + 170 * s, rx: 165 * s, ry: 230 * s, radio: 280 * s },
+      { tipo: 'sauce', x: P.sauce.x + 16 * s, y: P.sauce.y + 440 * s, rx: 52 * s, ry: 260 * s, radio: 300 * s,
+        mueve: [P.sauce.x + 100 * s, P.sauce.y + 200 * s] },
+    ];
     /* Punto del agua que cae en el píxel (x, y). porPx: unidades de mundo por píxel a esa distancia. */
     P.enAgua = (x, y) => {
       const d = (P.f * ALTURA) / Math.max(8, y - P.hor);
@@ -182,6 +202,11 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
     flora.uBrillo.value = suave(0.5, 1.5, reloj) * (0.75 - 0.65 * suave(2.4, 5, reloj));
   }
 
+  const dejarDeOir = escucharToques(seccion, ancla, {
+    toque: (x, y) => arboles.tocar(x, y),
+    pasar: (x, y) => ancla.contains(seccion.querySelector('.lienzo3d')) && arboles.pasar(x, y),
+  });
+
   return {
     medir,
     actualizar(t, dt, viento) {
@@ -207,6 +232,7 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
       reloj = 30;
       gota = 1;
       comunes.uTiempo.value = 40;
+      arboles.borrar();
       pintarHora(t);
       animar(t);
     },
@@ -216,8 +242,10 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
       partes.forEach((p) => p.calidad(nivel));
       rojos.calidad(nivel);
     },
-    info: () => ({ momento: reloj > 6 ? 'fin' : 'escribiendo', ondas: agua.ondas(), rojos: rojos.cuantos() }),
+    info: () => ({ momento: reloj > 6 ? 'fin' : 'escribiendo', ondas: agua.ondas(), rojos: rojos.cuantos(), ...arboles.info() }),
     destruir() {
+      dejarDeOir();
+      hojasSueltas.forEach((o) => { o.geometry.dispose(); o.material.dispose(); });
       partes.forEach((p) => p.destruir());
       petalosRojos.geometry.dispose();
       petalosRojos.material.dispose();

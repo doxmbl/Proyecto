@@ -8,18 +8,22 @@
   quieto(t), info() y destruir().
 */
 import { quieto as sinMovimiento } from '../estado.js';
+import { trinar } from '../sonido.js';
+import { escucharToques } from '../toques.js';
 import {
   THREE, GLSL_PANTALLA, cintas, cubica, cambiarGeometria, azarCon, suave,
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  crearRojos, GLSL_PETALO, degradado, radial, hoja, ovalo,
+  crearRojos, GLSL_PETALO, degradado, radial, hoja, ovalo, crearArboles, enOvalos,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
 export const MONTAJE = { seccion: '#donadores', ancla: '.escena', imagenes: {} };
 
 const MAX_SUELTOS = 48; // pétalos que sueltan los farolitos: cuatro a la vez
+const ESCONDIDO = 4.5; // s: lo que tarda un conejo tocado en volver a asomar
+const DURA_VUELO = 3; // s
 
 /* ═════ Dibujos ═════ */
 
@@ -186,10 +190,10 @@ function pintarConejo(g) {
   });
 }
 
-/* Pajarito de perfil, mirando a la derecha. */
-function pintarPajaro(g, ox, dorso, pecho, ala) {
+/* Pajarito de perfil, mirando a la derecha. `vuela`: ala en alto y patas recogidas. */
+function pintarPajaro(g, ox, oy, dorso, pecho, ala, vuela) {
   g.save();
-  g.translate(ox, 0);
+  g.translate(ox, oy);
   g.strokeStyle = '#6B4A78';
   g.lineJoin = 'round';
   g.lineWidth = 2;
@@ -205,12 +209,14 @@ function pintarPajaro(g, ox, dorso, pecho, ala) {
   g.fill();
   g.stroke();
   /* patas */
-  g.beginPath();
-  g.moveTo(62, 88);
-  g.lineTo(60, 104);
-  g.moveTo(76, 88);
-  g.lineTo(78, 104);
-  g.stroke();
+  if (!vuela) {
+    g.beginPath();
+    g.moveTo(62, 88);
+    g.lineTo(60, 104);
+    g.moveTo(76, 88);
+    g.lineTo(78, 104);
+    g.stroke();
+  }
   /* cuerpo y cabeza en una sola forma */
   g.fillStyle = degradado(g, 60, 20, 80, 96, [[0, dorso], [0.52, dorso], [0.72, pecho], [1, '#FFF6EE']]);
   g.beginPath();
@@ -225,8 +231,13 @@ function pintarPajaro(g, ox, dorso, pecho, ala) {
   g.fillStyle = degradado(g, 40, 50, 84, 82, [[0, '#FFF6EE'], [0.25, ala], [1, ala]]);
   g.beginPath();
   g.moveTo(80, 58);
-  g.bezierCurveTo(80, 80, 56, 82, 32, 72);
-  g.bezierCurveTo(42, 56, 62, 48, 80, 58);
+  if (vuela) {
+    g.bezierCurveTo(74, 30, 52, 8, 26, 6);
+    g.bezierCurveTo(32, 34, 44, 62, 80, 58);
+  } else {
+    g.bezierCurveTo(80, 80, 56, 82, 32, 72);
+    g.bezierCurveTo(42, 56, 62, 48, 80, 58);
+  }
   g.fill();
   g.stroke();
   /* pico y ojo */
@@ -324,6 +335,50 @@ function pintarArdilla(g) {
     g.stroke();
   }
   g.restore();
+}
+
+/* La bellota que suelta la ardilla (48 x 56). */
+function pintarBellota(g) {
+  g.lineJoin = 'round';
+  g.strokeStyle = '#5E3048';
+  g.lineWidth = 2;
+  g.fillStyle = radial(g, 19, 28, 3, 26, [[0, '#F0C185'], [0.6, '#C98A4E'], [1, '#8E5A40']]);
+  g.beginPath();
+  g.moveTo(10, 24);
+  g.bezierCurveTo(9, 42, 18, 50, 24, 54);
+  g.bezierCurveTo(30, 50, 39, 42, 38, 24);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = degradado(g, 0, 10, 0, 28, [[0, '#A9764A'], [1, '#6E4636']]);
+  g.beginPath();
+  g.moveTo(6, 26);
+  g.bezierCurveTo(8, 6, 40, 6, 42, 26);
+  g.quadraticCurveTo(24, 32, 6, 26);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(24, 11);
+  g.quadraticCurveTo(24, 4, 30, 2);
+  g.stroke();
+}
+
+/* Nota de un canto: dos cabezas unidas, con filo claro para leerse sobre las flores (64 x 64). */
+function pintarNota(g) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  [['#FBF7F4', 10], ['#6B4A78', 4.5]].forEach(([color, ancho]) => {
+    g.strokeStyle = color;
+    g.fillStyle = color;
+    g.lineWidth = ancho;
+    g.beginPath();
+    g.moveTo(22, 46);
+    g.lineTo(22, 14);
+    g.lineTo(50, 8);
+    g.lineTo(50, 40);
+    g.stroke();
+    [[16, 47], [44, 41]].forEach(([x, y]) => ovalo(g, x, y, 7 + (ancho - 4.5) / 2, 5.5 + (ancho - 4.5) / 2, color, -0.35));
+  });
 }
 
 /* ═════ Shaders propios ═════ */
@@ -614,10 +669,16 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
 
   const atlas = base.pintado(512, 512, pintarAtlas);
   const mapaConejo = base.pintado(160, 232, pintarConejo);
-  const mapaPajaro = base.pintado(256, 128, (g) => {
-    pintarPajaro(g, 0, '#9C8AC8', '#F9C6D6', '#7E6AA8');
-    pintarPajaro(g, 128, '#8FB8AE', '#FBE3BE', '#6B8F8C');
+  /* Arriba, los dos pájaros posados; abajo, los mismos con el ala en alto. */
+  const mapaPajaro = base.pintado(256, 256, (g) => {
+    [false, true].forEach((vuela) => {
+      const y = vuela ? 128 : 0;
+      pintarPajaro(g, 0, y, '#9C8AC8', '#F9C6D6', '#7E6AA8', vuela);
+      pintarPajaro(g, 128, y, '#8FB8AE', '#FBE3BE', '#6B8F8C', vuela);
+    });
   });
+  const mapaBellota = base.pintado(48, 56, pintarBellota);
+  const mapaNota = base.pintado(64, 64, pintarNota);
   const mapaArdilla = base.pintado(400, 200, pintarArdilla);
 
   const luz = plano(FRAGMENTO_LUZ, {}, 0);
@@ -638,11 +699,17 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   const rama = corteza(11);
   const flores = crearLaminas(base, atlas, [2, 2], 12);
   const hilo = corteza(13);
-  const pajaros = [crearFigura(base, mapaPajaro, 14, [2, 1]), crearFigura(base, mapaPajaro, 14, [2, 1])];
+  const pajaros = [crearFigura(base, mapaPajaro, 14, [2, 2]), crearFigura(base, mapaPajaro, 14, [2, 2])];
+  const notas = [0, 1, 2].map(() => crearFigura(base, mapaNota, 14));
   const colaArdilla = crearFigura(base, mapaArdilla, 15, [2, 1]);
   const cuerpoArdilla = crearFigura(base, mapaArdilla, 16, [2, 1]);
+  const bellota = crearFigura(base, mapaBellota, 16);
   const sueltos = crearSueltos(base, 17);
   const petalos = crearPetalos(base, { colores: ['#E57FA6', '#FBD0DE', '#FFF4F6'], muesca: 0.6 }, 18);
+  const arboles = crearArboles(base, {
+    movil, orden: 17,
+    buscar: (x, y) => P && enOvalos([...P.zonas.rama, ...P.zonas.roble, ...P.zonas.cerezos], x, y),
+  });
   const rojos = crearRojos({ comunes, poner: base.poner, movil }, 19);
 
   let P = null; // medidas
@@ -652,6 +719,11 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   let nivelParticulas = 1;
   let toques = 0;
   const encendidos = new Set();
+  /* Cuándo se tocó cada animalito (en segundos de la escena); -100 es "nunca". */
+  const salto = [-100, -100];
+  const vuelo = [-100, -100];
+  const caida = { desde: -100, x: 0, y: 0 };
+  const sitio = { conejos: [], pajaros: [], ardilla: null }; // dónde está cada uno ahora
 
   /* ── Geometría que depende del tamaño ── */
   function medir() {
@@ -662,7 +734,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     const origenY = H * 0.07;
     const enRama = ([x, y]) => [x * s, origenY + y * s];
     const ySuelo = H * 0.835;
-    P = { W, H, s, chico, ySuelo, enRama };
+    P = { W, H, s, chico, ySuelo, enRama, zonas: { rama: [], roble: [], cerezos: [] } };
     comunes.uTam.value.set(W, H);
     uBase.value = ySuelo;
 
@@ -724,7 +796,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   }
 
   /* Dos cerezos japoneses en los bordes, en el plano medio. */
-  function medirCerezos({ W, H, chico, ySuelo }) {
+  function medirCerezos({ W, H, chico, ySuelo, zonas }) {
     const azar = azarCon(43);
     const tiras = [];
     const copas = [];
@@ -734,6 +806,10 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
       const alto = pie - cima;
       const g = chico * (W < 700 ? 0.8 : 1);
       const en = (dx, u) => [x + dx * l * g, pie - alto * u];
+      const [copaX, copaY] = en(20, 0.93);
+      const [troncoX, troncoY] = en(4, 0.4);
+      zonas.cerezos.push({ tipo: 'cerezo', x: copaX, y: copaY, rx: 122 * g, ry: alto * 0.25, radio: 170 * g },
+        { tipo: 'cerezo', x: troncoX, y: troncoY, rx: 36 * g, ry: alto * 0.42, radio: 170 * g, mueve: [copaX, copaY] });
       tiras.push(tronco(cubica([en(0, 0), en(-18, 0.36), en(34, 0.56), en(18, 0.92)], 26), 36 * g, 9 * g, k * 3, 1));
       tiras.push(tronco(cubica([en(8, 0.4), en(34, 0.6), en(70, 0.62), en(120, 0.78)], 16), 15 * g, 3, k * 3 + 1, 1));
       tiras.push(tronco(cubica([en(14, 0.62), en(-6, 0.78), en(-22, 0.84), en(-58, 0.94)], 16), 13 * g, 3, k * 3 + 2, 1));
@@ -763,6 +839,9 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     p.tronco = cubica(centro, 40);
     p.grosor = (u) => (86 + (44 - 86) * u + 30 * Math.max(0, 1 - u * 5)) * g;
     const y = (u) => pie - (pie - inicio[1]) * u;
+    /* Se toca el tronco, caen hojas de la copa que no se ve y tiembla el arranque de la rama. */
+    p.zonas.roble.push({ tipo: 'roble', x: pieX + 4 * g, y: (pie + inicio[1]) / 2, rx: 58 * g, ry: (pie - inicio[1]) / 2 + 24,
+      radio: 190 * g, mueve: enRama([80, 60]) });
     const tiras = [
       { puntos: p.tronco, ancho: (u) => p.grosor(u) * (1 + Math.sin(u * 23) * 0.09 + Math.sin(u * 57) * 0.05), dato: [1, 0] },
       tronco(cubica([inicio, [inicio[0] - 4, H * 0.02], [pieX + 30 * g, -10], [pieX + 74 * g, -40]], 14), 40 * g, 16 * g, 2, 0),
@@ -779,7 +858,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
 
   /* La rama en diagonal con sus macizos de flor y el cordel que cae de ella. */
   function medirRama(p) {
-    const { H, s, enRama } = p;
+    const { H, s, enRama, zonas } = p;
     const grueso = Math.max(0.85, s) / s; // en pantallas estrechas la rama no se vuelve un hilo
     p.ramas = RAMAS.map(([puntos]) => cubica(puntos.map(enRama), 30));
     cambiarGeometria(rama, cintas(RAMAS.map(([, a, b], k) => tronco(p.ramas[k], a * s * grueso, b * s * grueso, k + 8, 0, 0.09))));
@@ -788,6 +867,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     const lista = [];
     MACIZOS.forEach(([x, y, r], i) => {
       const [cx, cy] = enRama([x, y]);
+      zonas.rama.push({ tipo: 'cerezo', x: cx, y: cy, rx: Math.max(22, r * s * 1.15), ry: Math.max(22, r * s * 1.15), radio: 130 });
       for (let j = 0; j < 3; j += 1) {
         const lado = r * s * azar.entre(2.1, 2.7) * (j ? 0.78 : 1.05);
         lista.push({ x: cx + (j ? azar.entre(-r, r) * s : 0), y: cy + (j ? azar.entre(-r, r) * 0.5 * s : 0),
@@ -902,10 +982,12 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
       espejo = -1;
       angulo += Math.PI;
     }
-    const salto = enMarcha ? Math.abs(Math.sin(parte * 16)) * 4 : 0;
-    const x = x0 + (x1 - x0) * u + nx * (medio + salto);
-    const y = y0 + (y1 - y0) * u + ny * (medio + salto);
+    const susto = segundos - caida.desde;
+    const brinco = (enMarcha ? Math.abs(Math.sin(parte * 16)) * 4 : 0) + (susto >= 0 && susto < 0.35 ? Math.sin((Math.PI * susto) / 0.35) * 9 : 0);
+    const x = x0 + (x1 - x0) * u + nx * (medio + brinco);
+    const y = y0 + (y1 - y0) * u + ny * (medio + brinco);
     const lado = 66 * P.chico;
+    sitio.ardilla = { x, y: y - lado * 0.35, radio: Math.max(28, lado * 0.6) };
     cuerpoArdilla.poner({ x, y, w: lado, h: lado, giro: angulo, espejo, apoyoX: 0.52, apoyoY: 0.82, celda: 0 });
     const cola = Math.sin(segundos * (enMarcha ? 14 : 2.3)) * (enMarcha ? 0.16 : 0.09);
     const atrasX = -0.2 * lado * espejo;
@@ -922,14 +1004,23 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     conejos.forEach((conejo, i) => {
       /* Asoma, mira un rato, se esconde. Cada uno a su ritmo. */
       const t = (segundos + i * 6.4 + 3) % (11 + i * 2);
-      const fuera = suave(0.4, 1.3, t) * (1 - suave(6.6, 7.3, t));
+      let fuera = suave(0.4, 1.3, t) * (1 - suave(6.6, 7.3, t));
+      /* Tocado: da un salto, se mete tras la hierba y tarda un rato en volver a asomar. */
+      const e = segundos - salto[i];
+      let brinca = 0;
+      if (e >= 0 && e < ESCONDIDO) {
+        brinca = Math.sin(Math.PI * acotar(e / 0.55));
+        fuera = e < 0.55 ? 1 : (1 - suave(0.55, 0.85, e)) + suave(ESCONDIDO - 0.7, ESCONDIDO, e) * fuera;
+      }
       const [x, hondo] = P.conejos[i];
       const pie = ySuelo + H * hondo;
       const alto = 92 * chico;
       const brinco = fuera > 0.98 ? Math.max(0, Math.sin(segundos * 2.6 + i)) ** 8 * 3 : 0;
+      const y = pie + (1 - fuera) * alto * 0.8 - brinco - brinca * alto * 0.5;
+      sitio.conejos[i] = { x, y: pie, ancho: alto * (160 / 232), alto, fuera };
       conejo.poner({
-        x, y: pie + (1 - fuera) * alto * 0.8 - brinco, w: alto * (160 / 232), h: alto,
-        giro: Math.sin(segundos * 0.9 + i * 2) * 0.05, apoyoY: 0.9, corte: pie,
+        x, y, w: alto * (160 / 232) * (1 - brinca * 0.08), h: alto * (1 + brinca * 0.1),
+        giro: Math.sin(segundos * 0.9 + i * 2) * 0.05 + brinca * (i ? -0.14 : 0.14), apoyoY: 0.9, corte: pie,
       });
     });
     /* Los pajaritos, posados en la rama: un saltito y media vuelta de vez en cuando. */
@@ -940,12 +1031,70 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
       const vuelto = Math.floor((t + 2) / 7) % 2 ? -1 : 1;
       const lado = 34 * chico;
       const grosor = i === 0 ? 14 * Math.max(0.85, P.s) : 4;
+      const posado = y - grosor * 0.6;
+      /* Tocado: canta, da una vuelta por el aire batiendo las alas y vuelve a su rama. */
+      const e = segundos - vuelo[i];
+      const u = acotar((e - 0.25) / (DURA_VUELO - 0.25));
+      if (e >= 0 && u > 0 && u < 1) {
+        const lejos = Math.sin(Math.PI * u);
+        const haciaDentro = x < P.W / 2 ? 1 : -1;
+        const dx = haciaDentro * lejos * Math.min(150 * chico, P.W * 0.34);
+        const dy = -(lejos ** 0.7) * 120 * chico + Math.sin(u * 17) * 6 * chico;
+        sitio.pajaros[i] = null;
+        pajaros[i].poner({
+          x: x + dx, y: posado + dy, w: lado, h: lado, giro: Math.sin(u * 9) * 0.14,
+          espejo: u < 0.5 ? haciaDentro : -haciaDentro, apoyoX: 0.54, apoyoY: 0.82,
+          celda: i + (Math.floor(e * 11) % 2 ? 2 : 0),
+        });
+        return;
+      }
+      sitio.pajaros[i] = { x, y: posado - lado * 0.35, radio: Math.max(24, lado * 0.8) };
       pajaros[i].poner({
-        x, y: y - grosor * 0.6 - salto, w: lado, h: lado, giro: Math.sin(t * 2.1) * 0.04,
+        x, y: posado - salto, w: lado, h: lado, giro: Math.sin(t * 2.1) * 0.04,
         espejo: mira * vuelto, apoyoX: 0.54, apoyoY: 0.82, celda: i,
       });
     });
+    ponerNotas(segundos);
     ponerArdilla(segundos);
+    ponerBellota(segundos);
+  }
+
+  /* Las notas del canto suben desde la rama, también con la música apagada: el canto se ve. */
+  function ponerNotas(segundos) {
+    const i = vuelo[0] > vuelo[1] ? 0 : 1;
+    const [camino, k] = i === 0 ? [P.ramas[0], 17] : [P.ramas[3], 20];
+    notas.forEach((nota, n) => {
+      const u = (segundos - vuelo[i] - n * 0.18) / 1.1;
+      const visible = u > 0 && u < 1;
+      nota.objeto.visible = visible;
+      if (!visible) return;
+      const lado = (17 - n * 2) * P.chico;
+      nota.poner({
+        x: camino[k][0] + (n - 1) * 16 * P.chico + Math.sin(u * 5 + n) * 6, y: camino[k][1] - (22 + u * 62) * P.chico,
+        w: lado, h: lado, giro: Math.sin(u * 4 + n * 2) * 0.25, alfa: Math.min(1, (1 - u) * 2.5),
+      });
+    });
+  }
+
+  function ponerBellota(segundos) {
+    const e = segundos - caida.desde;
+    const visible = e >= 0 && e < 3;
+    bellota.objeto.visible = visible;
+    if (!visible) return;
+    const lado = 20 * P.chico;
+    const suelo = P.ySuelo + P.H * 0.045;
+    const G = 900; // píxeles por segundo al cuadrado
+    const llega = Math.sqrt((2 * Math.max(1, suelo - caida.y)) / G);
+    /* Cae, da dos botes cada vez más bajos y se queda un momento en la hierba. */
+    let y = caida.y + 0.5 * G * e * e;
+    if (e > llega) {
+      const bote = e - llega;
+      y = suelo - (bote < 0.3 ? Math.sin((Math.PI * bote) / 0.3) * 16 : (bote < 0.48 ? Math.sin((Math.PI * (bote - 0.3)) / 0.18) * 6 : 0));
+    }
+    bellota.poner({
+      x: caida.x + Math.min(e, llega + 0.48) * 14, y, w: lado, h: lado * (56 / 48),
+      giro: Math.min(e, llega + 0.48) * 5, alfa: Math.min(1, (3 - e) * 2),
+    });
   }
 
   function ajustarCuantos() {
@@ -964,9 +1113,29 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   }
 
   /* ── Toques ── */
+  /* Conejos, pajaritos y ardilla. Las coordenadas son del lienzo. */
+  function despertar(x, y) {
+    if (!P || sinMovimiento()) return false;
+    const cerca = (s) => s && Math.hypot(x - s.x, y - s.y) < s.radio;
+    const conejo = sitio.conejos.findIndex((c) => c && c.fuera > 0.6 &&
+      Math.abs(x - c.x) < c.ancho / 2 + 10 && y > c.y - c.alto - 6 && y < c.y + 10);
+    const pajaro = sitio.pajaros.findIndex(cerca);
+    /* Un animalito ocupado también se queda el toque: nunca sacude el árbol de detrás. */
+    if (conejo >= 0) {
+      if (reloj - salto[conejo] >= ESCONDIDO) salto[conejo] = reloj;
+    } else if (pajaro >= 0) {
+      vuelo[pajaro] = reloj;
+      trinar(); // solo suena con la música encendida
+    } else if (cerca(sitio.ardilla)) {
+      if (reloj - caida.desde >= 3) Object.assign(caida, { desde: reloj, x: sitio.ardilla.x, y: sitio.ardilla.y + 6 });
+    } else return false;
+    return true;
+  }
+
   function encender(evento) {
+    if (evento.target.closest('button, a, iframe')) return;
     const tocado = evento.target.closest('.farol, .puesto, .capullos svg');
-    if (!tocado || !seccion.contains(tocado) || evento.target.closest('button, a')) return;
+    if (!tocado || !seccion.contains(tocado)) return;
     if (!tocado.classList.contains('puesto')) {
       tocado.classList.add('farol--encendido');
       encendidos.add(tocado);
@@ -979,6 +1148,10 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     toques += 1;
   }
   seccion.addEventListener('click', encender);
+  const dejarDeOir = escucharToques(seccion, ancla, {
+    toque: (x, y) => { if (!despertar(x, y)) arboles.tocar(x, y); },
+    pasar: (x, y) => ancla.contains(seccion.querySelector('.lienzo3d')) && arboles.pasar(x, y),
+  });
 
   return {
     medir,
@@ -990,10 +1163,14 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     /* Instante fijo: conejos asomados, ardilla sentada en el roble y ningún pétalo suelto en vuelo. */
     quieto(t) {
       reloj = 3;
+      salto.fill(-100);
+      vuelo.fill(-100);
+      caida.desde = -100;
       comunes.uTiempo.value = 4;
       comunes.uViento.value = 0.5;
       comunes.uDeriva.value = 2;
       sueltos.borrar();
+      arboles.borrar();
       animar(t, 3);
     },
     /* Los farolitos los toca el visitante en el contenido, que está por delante del lienzo. */
@@ -1004,9 +1181,18 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
       rojos.calidad(nivel);
       ajustarCuantos();
     },
-    info: () => ({ clima: 'cerezos', petalos: petalos.objeto.geometry.instanceCount, toques, rojos: rojos.cuantos() }),
+    info: () => ({
+      clima: 'cerezos', petalos: petalos.objeto.geometry.instanceCount, toques, rojos: rojos.cuantos(),
+      /* Para las pruebas: qué hace cada animalito y dónde se le puede tocar. */
+      conejos: sitio.conejos.map((c) => ({ x: c.x, y: c.y - c.alto * 0.5, fuera: Number(c.fuera.toFixed(2)) })),
+      pajaros: sitio.pajaros.map((p, i) => ({ sitio: p && { x: p.x, y: p.y }, volando: !p && reloj - vuelo[i] < DURA_VUELO })),
+      ardilla: sitio.ardilla && { x: sitio.ardilla.x, y: sitio.ardilla.y },
+      bellota: bellota.objeto.visible,
+      ...arboles.info(),
+    }),
     destruir() {
       seccion.removeEventListener('click', encender);
+      dejarDeOir();
       encendidos.forEach((nodo) => nodo.classList.remove('farol--encendido'));
       encendidos.clear();
       base.destruir();

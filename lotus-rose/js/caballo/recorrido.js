@@ -8,6 +8,7 @@ import { POSES, CICLOS, mezclar, cicloEn, conCabeza } from './poses.js';
 import { posar } from './silueta.js';
 import { el } from '../dom.js';
 import { quieto, alCambiarMovimiento } from '../estado.js';
+import { animar, detener } from '../bucle.js';
 
 export const VENTANA = 400; // ms: la velocidad es la media de este tramo, para que no tiemble con el dedo
 /* En pantallas por segundo. Sube con un valor y baja con otro menor, para que no parpadee. */
@@ -82,7 +83,6 @@ export function iniciarRecorrido(caballos) {
   let sentido = 1;
   let ultimoY = window.pageYOffset;
   let antes = 0;
-  let pedido = 0;
 
   const pintar = (caballo, pose, mira, aire) => {
     const { hueco, dibujo } = caballo;
@@ -152,8 +152,8 @@ export function iniciarRecorrido(caballos) {
     return cruce < TUMBARSE || marchaNoche.cambiando;
   }
 
+  /* Devuelve true mientras quede algo que mover: parado, no se vuelve a pedir ni a dibujar. */
   function cuadro(ahora) {
-    pedido = 0;
     const dt = antes ? Math.min(0.1, Math.max(0, (ahora - antes) / 1000)) : 1 / 60;
     antes = ahora;
 
@@ -189,17 +189,18 @@ export function iniciarRecorrido(caballos) {
     const cruzando = cruzar(dt);
     lista.forEach((caballo) => {
       if (caballo === noche) return;
-      /* Los que no se ven no se redibujan, pero al parar todos vuelven al reposo. */
-      if (caballo.aLaVista || asentado) pintar(caballo, caballo === lago ? gesto : pose, marcha.mira, aire);
-      else caballo.hueco.setAttribute('data-aire', aire);
+      /* Fuera de pantalla (u oculto) no se recalcula ni un trazo; al volver a verse se pone al día. */
+      if (caballo.aLaVista) pintar(caballo, caballo === lago ? gesto : pose, marcha.mira, aire);
+      else if (caballo.hueco.getAttribute('data-aire') !== aire) caballo.hueco.setAttribute('data-aire', aire);
     });
 
-    if (muestras.length || !asentado || toque !== null || cruzando) pedir();
-    else antes = 0;
+    const sigue = muestras.length > 0 || !asentado || toque !== null || cruzando;
+    if (!sigue) antes = 0;
+    return sigue;
   }
 
   function pedir() {
-    if (!pedido && !quieto()) pedido = window.requestAnimationFrame(cuadro);
+    if (!quieto()) animar(cuadro);
   }
 
   /*
@@ -219,8 +220,7 @@ export function iniciarRecorrido(caballos) {
 
   /* Sin movimiento: todos en reposo, sin estela, y el de la noche ya descansando bajo el árbol. */
   function aquietar() {
-    window.cancelAnimationFrame(pedido);
-    pedido = 0;
+    detener(cuadro);
     antes = 0;
     muestras = [];
     toque = null;
@@ -249,12 +249,13 @@ export function iniciarRecorrido(caballos) {
     pedir();
   }
 
+  /* Se vigila cada hueco, no su sección: uno escondido (C en el celular) tampoco cuenta. */
   if (window.IntersectionObserver) {
     const vigia = new window.IntersectionObserver((entradas) => {
-      entradas.forEach((e) => lista.filter((c) => c.seccion === e.target).forEach((c) => { c.aLaVista = e.isIntersecting; }));
+      entradas.forEach((e) => { lista.find((c) => c.hueco === e.target).aLaVista = e.isIntersecting; });
       pedir();
     });
-    lista.forEach((c) => vigia.observe(c.seccion));
+    lista.forEach((c) => vigia.observe(c.hueco));
   } else lista.forEach((c) => { c.aLaVista = true; });
 
   window.addEventListener('scroll', pedir, { passive: true });

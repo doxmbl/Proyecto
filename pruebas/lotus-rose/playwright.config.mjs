@@ -31,7 +31,7 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    tamano('360', 360, 740, /(tamanos|funciones|caballo|recorrido|tresd|tresd-funciones|clima-b-c|clima-d-e)\.spec\.mjs/),
+    tamano('360', 360, 740, /(tamanos|funciones|caballo|recorrido|tresd|tresd-funciones|clima-b-c|clima-d-e|extras|arboles)\.spec\.mjs/),
     tamano('768', 768, 1024, /(tamanos|caballo|recorrido|tresd)\.spec\.mjs/),
     tamano('1440', 1440, 900, /(tamanos|caballo|recorrido|tresd)\.spec\.mjs/),
   ],

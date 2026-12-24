@@ -61,6 +61,77 @@
   100% { transform: translate(-120px, 90px) rotate(260deg); opacity: 0; }
 }
 
+/* Efecto de habilidad: luz, un aro y cinco pétalos que salen en círculo y se apagan (0,7 s). */
+.habilidad { position: fixed; z-index: 25; width: 0; height: 0; pointer-events: none; }
+.habilidad > * { position: absolute; display: block; }
+.habilidad__luz {
+  left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 241, 201, 0.95), rgba(232, 199, 126, 0.75) 42%, rgba(244, 166, 192, 0.6) 68%, rgba(244, 166, 192, 0));
+  animation: destello 0.6s ease-out both;
+}
+.habilidad__aro {
+  left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%;
+  border: 3px solid #D9A840; box-shadow: 0 0 0 2px var(--perla), 0 0 14px 2px rgba(232, 199, 126, 0.9);
+  animation: aro 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.habilidad i {
+  left: -11px; top: -11px; width: 22px; height: 22px; background: var(--rosa); border: 1.5px solid var(--vino);
+  border-radius: 100% 0 100% 0; animation: abrirse 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.habilidad i:nth-of-type(1) { --giro: 0deg; }
+.habilidad i:nth-of-type(2) { --giro: 72deg; }
+.habilidad i:nth-of-type(3) { --giro: 144deg; }
+.habilidad i:nth-of-type(4) { --giro: 216deg; }
+.habilidad i:nth-of-type(5) { --giro: 288deg; }
+@keyframes destello { 0% { transform: scale(0.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes aro { 0% { transform: scale(0.35); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes abrirse {
+  0% { transform: rotate(var(--giro)) translateY(-14px) rotate(-45deg) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotate(var(--giro)) translateY(-58px) rotate(-10deg) scale(0.9); opacity: 0; }
+}
+.brillo { filter: brightness(1.18) saturate(1.3); }
+
+/* Mariposas que siguen al visitante: capa fija que no recoge toques ni mueve la página. */
+.mariposas {
+  position: fixed; z-index: 15; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
+  pointer-events: none; transition: opacity 0.8s ease;
+}
+.mariposas--fuera { opacity: 0; }
+.mariposa { position: absolute; left: -19px; top: -15px; width: 38px; height: 31px; }
+.mariposa:nth-child(n + 3) { left: -15px; top: -12px; width: 30px; height: 24px; }
+.mariposa svg { width: 100%; height: 100%; max-width: none; animation: aleteo 0.26s ease-in-out infinite alternate; }
+.mariposa:nth-child(2n) svg { animation-duration: 0.31s; }
+@keyframes aleteo { from { transform: scaleX(1); } to { transform: scaleX(0.48); } }
+
+/* Árboles sin 3D: hojas que caen desde donde se toca. Capa fija que no recoge toques. */
+.hojas-base { position: fixed; z-index: 14; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+.hojita {
+  position: absolute; width: 13px; height: 13px; border-radius: 100% 0 100% 0;
+  animation: hojaCae 2.6s cubic-bezier(0.35, 0.1, 0.7, 1) both;
+}
+.hojita--sauce { width: 17px; height: 9px; background: #86BC8C; }
+.hojita--cerezo { background: #D4487F; }
+.hojita--roble { background: #4F7044; }
+.hojita--glicina { background: #7657BC; }
+.hojita--jacaranda { background: #9A7FD0; }
+.hojita--flamboyan { background: var(--flamboyan); }
+.hojita--luz { background: #FFE9B0; box-shadow: 0 0 9px 3px rgba(255, 206, 120, 0.8); }
+@keyframes hojaCae {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--deriva), 220px) rotate(var(--vuelta)); opacity: 0; }
+}
+.sacudida .lago__sauce { animation: sacudida 0.9s ease-out; transform-origin: 20% 100%; }
+@keyframes sacudida {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(1.3deg); }
+  45% { transform: rotate(-0.9deg); }
+  70% { transform: rotate(0.4deg); }
+}
+
 /* Con la escena 3D, las piezas de la base que no se ven dejan de animarse. */
 .con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .nombre__luz, .con-clima .hebra--a path { animation: none; }
 

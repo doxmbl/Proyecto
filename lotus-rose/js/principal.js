@@ -3,7 +3,10 @@ import { normalizar } from './datos.js';
 import { el } from './dom.js';
 import { colorEn, puntosDe, tEn, CAPAS, INSTANTES } from './dia.js';
 import { iniciarEstado, quieto, alCambiarMovimiento, ponerHora } from './estado.js';
-import { iniciarMenu } from './menu.js';
+import { iniciarMenu, iniciarMusica } from './menu.js';
+import { iniciarHabilidad } from './habilidad.js';
+import { iniciarArboles } from './arboles.js';
+import { iniciarMariposas } from './mariposas.js';
 import { pintarLago } from './secciones/lago.js';
 import { pintarDonadores } from './secciones/donadores.js';
 import { pintarVideos } from './secciones/videos.js';
@@ -96,12 +99,16 @@ function intentar(paso) {
 const datos = normalizar(window.CONTENIDO);
 iniciarEstado();
 intentar(iniciarMenu);
+intentar(() => iniciarMusica(datos.musica));
+intentar(iniciarHabilidad);
 [pintarLago, pintarDonadores, pintarVideos, pintarDirecto, pintarRedes].forEach((pintar) => intentar(() => pintar(datos)));
 const caballos = intentar(montarCaballos);
 const anotar = intentar(() => revisar(datos.avisos)) || (() => {});
 intentar(iniciarCielo);
 /* Después del cielo: necesita la página ya medida. */
 intentar(() => iniciarRecorrido(caballos));
+intentar(iniciarMariposas);
+intentar(iniciarArboles);
 /* Lo último: la escena 3D llega cuando la base ya se ve. */
 intentar(iniciarTresD);
 intentar(() => iniciarCaballo3D(datos.caballo3D, anotar));

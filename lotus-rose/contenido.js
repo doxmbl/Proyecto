@@ -110,6 +110,8 @@ window.CONTENIDO = {
 
   /* ---------- RANGOS DE DONADOR ----------
      desde: el monto mínimo para tener ese rango. Van de menor a mayor.
+     Cada rango tiene su insignia de flor. Se reconoce por el nombre (Brote, Capullo, Flor,
+     Loto Dorado, Loto Eterno); si cambias un nombre, se elige por su lugar en la lista.
      Los montos de abajo son de EJEMPLO: pon los tuyos.
      Ejemplo para copiar:
        { nombre: "Brote", desde: 1 },
@@ -152,13 +154,14 @@ window.CONTENIDO = {
   ],
 
   /* ---------- MÚSICA Y CABALLO 3D ----------
-     musica: todavía no hace nada. Déjalo en false.
+     musica: true pone en el menú un botón de flor para escuchar música suave. La música
+       nunca suena sola: empieza apagada y cada visitante decide. Con false no hay botón.
      caballo3D: déjalo en false. Pon true solo después de guardar tu modelo como
        modelos/caballo.glb (menos de 1 MB y con permiso de uso comercial).
        Si no se puede usar, se sigue viendo el caballo dibujado; el motivo
        aparece al abrir la página con ?revisar=1
   */
-  musica: false,
+  musica: true,
   caballo3D: false,
 
 };

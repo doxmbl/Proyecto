@@ -6,6 +6,8 @@ const oyentes = [];
 let pausado = leerPausa();
 let hora = 0;
 let enRafaga = false;
+let sinExtras = false;
+const oyentesExtras = [];
 
 function leerPausa() {
   try {
@@ -50,6 +52,20 @@ export function ponerPausa(valor) {
     /* sin almacenamiento, la pausa dura lo que dure la visita */
   }
   aplicar();
+}
+
+/*
+  Con los fotogramas bajos, los adornos que siguen al visitante (mariposas, abejas, polen) son lo
+  primero que se quita. No vuelven en esa visita.
+*/
+export const hayExtras = () => !sinExtras;
+export function quitarExtras() {
+  if (sinExtras) return;
+  sinExtras = true;
+  oyentesExtras.splice(0).forEach((oyente) => oyente());
+}
+export function alQuitarExtras(oyente) {
+  oyentesExtras.push(oyente);
 }
 
 /* Una ráfaga suave cada 8 a 12 s; el CSS decide quién se mueve más. */

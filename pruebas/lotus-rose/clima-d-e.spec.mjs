@@ -17,12 +17,13 @@ const CLIMAS = {
 
 pruebasDeClima(CLIMAS);
 
-/* Toca con clics de verdad en una rejilla por la parte baja de la escena hasta dar con un cervatillo. */
+/* Toca en una rejilla por la media altura y la parte baja de la escena hasta dar con un cervatillo:
+   en vertical están en la cresta, sobre el reproductor. */
 const buscarCervatillo = (page, selector = '#directo') => page.evaluate((sel) => {
   const destino = document.querySelector(sel);
   const r = document.querySelector('#directo .escena').getBoundingClientRect();
   const antes = window.__clima.datos().toques;
-  for (let fy = 0.7; fy <= 0.92; fy += 0.02) {
+  for (let fy = 0.45; fy <= 0.92; fy += 0.02) {
     for (let fx = 0.03; fx < 1; fx += 0.04) {
       const punto = { clientX: r.left + r.width * fx, clientY: r.top + r.height * fy };
       destino.dispatchEvent(new MouseEvent('click', { bubbles: true, ...punto }));

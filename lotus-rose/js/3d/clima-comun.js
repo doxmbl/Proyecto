@@ -14,6 +14,30 @@ import {
 
 export const acotar = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
+/*
+  Sacudida de un árbol tocado: lo que está cerca del punto oscila y se calma en un segundo y medio.
+  uSacude: x, y, radio, instante. uSacudeMas: fuerza, destello (solo el árbol de la noche).
+*/
+export const uniformesSacudida = () => ({
+  uSacude: { value: new THREE.Vector4(0, 0, 1, -100) },
+  uSacudeMas: { value: new THREE.Vector2() },
+});
+export const GLSL_SACUDIDA = /* glsl */`
+uniform vec4 uSacude;
+uniform vec2 uSacudeMas;
+float cercaSacudida(vec2 q) { return 1.0 - smoothstep(0.55, 1.0, distance(q, uSacude.xy) / max(uSacude.z, 1.0)); }
+float sacudida(vec2 q, float t) {
+  float e = t - uSacude.w;
+  if (e < 0.0 || e > 1.6) return 0.0;
+  return sin(e * 17.0) * exp(-e * 3.0) * uSacudeMas.x * cercaSacudida(q);
+}
+float destello(vec2 q, float t) {
+  float e = t - uSacude.w;
+  if (e < 0.0 || e > 1.6) return 0.0;
+  return smoothstep(0.0, 0.1, e) * exp(-e * 3.0) * uSacudeMas.y * cercaSacudida(q);
+}
+`;
+
 /* Todo lo que se crea pasa por aquí y destruir() no deja nada en la tarjeta gráfica. */
 export function crearBase(escena) {
   const grupo = new THREE.Group();
@@ -31,6 +55,7 @@ export function crearBase(escena) {
     uRuido: { value: ruido },
     uTinte: vector(),
     uNiebla: vector(),
+    ...uniformesSacudida(),
   };
   let ultimoT = -1;
 
@@ -93,6 +118,8 @@ uniform float uTiempo, uViento;
 uniform vec2 uCeldas;
 varying vec2 vUv;
 varying vec2 vAire;
+varying float vDestello;
+${GLSL_SACUDIDA}
 #ifdef REFLEJO
 ${GLSL_REFLEJO}
 #endif
@@ -102,7 +129,11 @@ void main() {
   p.x += (sin(uTiempo * 1.3 + aExtra.z + position.y * 1.7) * 0.7 + sin(uTiempo * 0.53 + aExtra.z * 2.1) * 0.3)
          * aExtra.w * lejos * lejos * (0.35 + uViento);
   float giro = aExtra.x + sin(uTiempo * 0.9 + aExtra.z * 3.0) * 0.035 * (0.3 + uViento) * step(0.001, aExtra.w);
+  float tiembla = sacudida(aSitio.xy, uTiempo);
+  giro += tiembla * 0.1;
   p = mat2(cos(giro), sin(giro), -sin(giro), cos(giro)) * p;
+  p.x += tiembla * 7.0;
+  vDestello = destello(aSitio.xy, uTiempo);
   float col = mod(aExtra.y, uCeldas.x);
   float fila = floor(aExtra.y / uCeldas.x);
   vUv = vec2((col + position.x + 0.5) / uCeldas.x, 1.0 - (fila + position.y) / uCeldas.y);
@@ -119,11 +150,13 @@ uniform sampler2D uMapa;
 uniform vec3 uTinte, uNiebla;
 varying vec2 vUv;
 varying vec2 vAire;
+varying float vDestello;
 void main() {
   vec4 c = texture(uMapa, vUv);
   if (c.a < 0.012) discard;
   c.rgb *= uTinte * vAire.x;
   c.rgb = mix(c.rgb, uNiebla * c.a, vAire.y);
+  c.rgb += vec3(1.0, 0.82, 0.55) * vDestello * 0.7 * c.a;
 #ifdef REFLEJO
   c *= 0.46;
 #endif
@@ -173,6 +206,7 @@ export function crearLaminas(base, textura, celdas, orden, linea) {
     uniforms: Object.assign({
       uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte,
       uNiebla: comunes.uNiebla, uMapa: { value: textura }, uCeldas: { value: new THREE.Vector2(...celdas) },
+      uSacude: comunes.uSacude, uSacudeMas: comunes.uSacudeMas,
     }, linea ? { uLinea: linea } : {}),
   }, orden);
 }
@@ -322,6 +356,179 @@ export function crearPetalos(base, { colores, muesca }, orden) {
     }, rango),
   }, orden);
   return { objeto, desde: rango.uDesde, rango: rango.uRango };
+}
+
+/* ───── Árboles que responden: se sacuden y sueltan sus hojas o flores desde donde se tocan ───── */
+export const HOJAS = {
+  sauce: { a: '#86BC8C', b: '#EAF7CE', muesca: 0, ancho: 0.45 },
+  cerezo: { a: '#D4487F', b: '#FFD6E4', muesca: 0.6, ancho: 1 },
+  roble: { a: '#4F7044', b: '#BCCB7A', muesca: 0, ancho: 0.78 },
+  glicina: { a: '#7657BC', b: '#DCC9F4', muesca: 0.15, ancho: 0.95 },
+  jacaranda: { a: '#7E62BC', b: '#E2D2F6', muesca: 0.1, ancho: 0.9 },
+  flamboyan: { a: '#B3202C', b: '#FF8A52', muesca: 0.35, ancho: 0.8 },
+  luz: { a: '#FFCE78', b: '#FFF8E6', muesca: 0.4, ancho: 0.85, luz: 1 },
+};
+const VIDA_HOJA = 3.4; // s
+export const MAX_HOJAS = { escritorio: 72, movil: 24 };
+
+/* Todo el vuelo se calcula en la tarjeta: desde JavaScript solo se apunta dónde y cuándo nacen. */
+const VERTICE_CAIDA = /* glsl */`
+${GLSL_PANTALLA}
+attribute vec2 aEsquina;
+attribute vec4 aNace;   // x, y, instante, tamaño
+attribute vec4 aSale;   // velocidad x, velocidad y, fase, giro
+attribute vec4 aColorA; // color, muesca
+attribute vec4 aColorB; // color, ancho
+attribute float aLuz;
+uniform float uTiempo, uViento;
+varying vec2 vUv;
+varying vec4 vColorA, vColorB;
+varying float vAlfa, vLuz;
+void main() {
+  float e = uTiempo - aNace.z;
+  float viva = step(0.0, e) * step(e, ${VIDA_HOJA.toFixed(1)});
+  e = max(e, 0.0);
+  float freno = (1.0 - exp(-e * 3.0)) / 3.0;
+  vec2 p = aNace.xy + aSale.xy * freno;
+  p.x += (14.0 + 52.0 * uViento) * e * e * 0.32 + sin(e * 3.1 + aSale.z) * 12.0 * min(e, 1.0);
+  p.y += (92.0 + 34.0 * sin(aSale.z * 3.0)) * (e - (1.0 - exp(-e * 2.0)) / 2.0);
+  float g = aSale.z + e * aSale.w;
+  float halo = 1.0 + aLuz * 1.1;
+  vec2 l = aEsquina * aNace.w * halo * viva;
+  l.y *= mix(0.35 + 0.65 * abs(cos(e * 4.2 + aSale.z)), 1.0, aLuz * 0.6);
+  p += mat2(cos(g), sin(g), -sin(g), cos(g)) * l;
+  vUv = aEsquina * halo;
+  vColorA = aColorA;
+  vColorB = aColorB;
+  vLuz = aLuz;
+  vAlfa = viva * smoothstep(0.0, 0.07, e) * (1.0 - smoothstep(${(VIDA_HOJA - 1).toFixed(1)}, ${VIDA_HOJA.toFixed(1)}, e));
+  gl_Position = aPantalla(p);
+}
+`;
+const FRAGMENTO_CAIDA = /* glsl */`
+uniform vec3 uTinte;
+varying vec2 vUv;
+varying vec4 vColorA, vColorB;
+varying float vAlfa, vLuz;
+${GLSL_PETALO}
+void main() {
+  float forma = petalo(vec2(vUv.x, vUv.y / vColorB.a), vColorA.a);
+  float a = max(forma, exp(-dot(vUv, vUv) * 1.5) * 0.7 * vLuz) * vAlfa;
+  if (a < 0.02) discard;
+  vec3 c = mix(vColorA.rgb, vColorB.rgb, smoothstep(-0.9, 0.8, vUv.x));
+  c *= 1.0 - 0.14 * smoothstep(0.0, 0.4, vUv.y);
+  gl_FragColor = vec4(c * mix(uTinte, vec3(1.0), vLuz), a);
+}
+`;
+
+/* Un grupo fijo de `max` hojas que se reutiliza en círculo: tocar mucho no crea nada nuevo. */
+function crearCaida(base, orden, max) {
+  const { comunes } = base;
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
+  g.setAttribute('aEsquina', new THREE.Float32BufferAttribute([-1, -1, 1, -1, -1, 1, 1, 1], 2));
+  g.setIndex([0, 1, 2, 1, 3, 2]);
+  const atributos = { aNace: 4, aSale: 4, aColorA: 4, aColorB: 4, aLuz: 1 };
+  Object.entries(atributos).forEach(([nombre, tam]) => {
+    atributos[nombre] = new THREE.InstancedBufferAttribute(new Float32Array(max * tam), tam);
+    g.setAttribute(nombre, atributos[nombre]);
+  });
+  const { aNace, aSale, aColorA, aColorB, aLuz } = atributos;
+  const colores = new Map(Object.values(HOJAS).map((h) => [h, [aColor(h.a), aColor(h.b)]]));
+  g.instanceCount = max;
+  const objeto = base.poner(g, {
+    vertexShader: VERTICE_CAIDA,
+    fragmentShader: FRAGMENTO_CAIDA,
+    uniforms: { uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte },
+  }, orden);
+  let siguiente = 0;
+  const borrar = () => {
+    for (let i = 0; i < max; i += 1) aNace.setXYZW(i, 0, 0, -100, 0);
+    aNace.needsUpdate = true;
+    objeto.visible = false;
+  };
+  borrar();
+  return {
+    borrar,
+    soltar(x, y, cuantas, hoja, escala) {
+      const [a, b] = colores.get(hoja);
+      for (let i = 0; i < cuantas; i += 1) {
+        const rumbo = (i / cuantas) * Math.PI * 2 + Math.random();
+        const fuerza = 40 + Math.random() * 90;
+        aNace.setXYZW(siguiente, x + Math.cos(rumbo) * 9, y + Math.sin(rumbo) * 9, comunes.uTiempo.value + Math.random() * 0.12 - 0.04,
+          (8.5 + Math.random() * 4) * escala);
+        aSale.setXYZW(siguiente, Math.cos(rumbo) * fuerza, Math.sin(rumbo) * fuerza * 0.7 - 35, Math.random() * 6.28, (Math.random() - 0.5) * 6);
+        aColorA.setXYZW(siguiente, a.x, a.y, a.z, hoja.muesca);
+        aColorB.setXYZW(siguiente, b.x, b.y, b.z, hoja.ancho);
+        aLuz.setX(siguiente, hoja.luz || 0);
+        siguiente = (siguiente + 1) % max;
+      }
+      Object.values(atributos).forEach((atributo) => { atributo.needsUpdate = true; });
+      objeto.visible = true;
+    },
+    vivas() {
+      let n = 0;
+      for (let i = 0; i < max; i += 1) {
+        const edad = comunes.uTiempo.value - aNace.getZ(i);
+        if (edad > -0.1 && edad < VIDA_HOJA) n += 1;
+      }
+      return n;
+    },
+  };
+}
+
+/*
+  `buscar(x, y)` dice qué árbol hay en ese punto: { tipo, clave, radio, mueve } o null. `mueve`
+  cambia de sitio la sacudida (el roble: se toca el tronco y tiembla la rama).
+*/
+export function crearArboles(base, { movil, orden, buscar }) {
+  const { comunes } = base;
+  const max = movil ? MAX_HOJAS.movil : MAX_HOJAS.escritorio;
+  const caida = crearCaida(base, orden, max);
+  const escala = movil ? 0.9 : 1;
+  let sacudidas = 0;
+  let encima = null;
+  let pasada = -100;
+
+  function sacudir(x, y, arbol, fuerza, cuantas) {
+    const [sx, sy] = arbol.mueve || [x, y];
+    comunes.uSacude.value.set(sx, sy, arbol.radio, comunes.uTiempo.value);
+    comunes.uSacudeMas.value.set(fuerza, arbol.tipo === 'luz' ? fuerza : 0);
+    caida.soltar(x, y, cuantas, HOJAS[arbol.tipo], escala);
+  }
+
+  return {
+    tocar(x, y) {
+      const arbol = buscar(x, y);
+      if (!arbol) return false;
+      sacudir(x, y, arbol, 1, movil ? 6 : 12);
+      sacudidas += 1;
+      return true;
+    },
+    /* El cursor por la copa: un temblor leve y una o dos hojas, sin repetir a cada píxel. */
+    pasar(x, y) {
+      const arbol = buscar(x, y);
+      const desde = comunes.uTiempo.value - pasada;
+      if (arbol && desde > (arbol.clave === encima ? 2.6 : 0.9)) {
+        sacudir(x, y, arbol, 0.45, Math.random() < 0.5 ? 1 : 2);
+        pasada = comunes.uTiempo.value;
+      }
+      encima = arbol && arbol.clave;
+      return Boolean(arbol);
+    },
+    borrar() {
+      caida.borrar();
+      comunes.uSacude.value.w = -100;
+      pasada = -100;
+    },
+    info: () => ({ hojas: caida.vivas(), sacudidas }),
+  };
+}
+
+/* El primer óvalo { x, y, rx, ry } que contiene el punto, con su número como clave. */
+export function enOvalos(lista, x, y) {
+  const i = lista.findIndex((o) => ((x - o.x) / o.rx) ** 2 + ((y - o.y) / o.ry) ** 2 <= 1);
+  return i < 0 ? null : Object.assign({ clave: i }, lista[i]);
 }
 
 /* ───── Trazos de lienzo que usan varios dibujos ───── */

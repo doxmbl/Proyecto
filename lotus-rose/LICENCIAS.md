@@ -14,8 +14,10 @@ equipo puede mostrar el 3D.
 
 Las dos fuentes se sirven desde `fuentes/`: la página no pide nada a otros dominios al cargar.
 
-El dibujo (paisajes, caballo, iconos, favicon e imagen para compartir) se hizo para este proyecto.
-No usa ilustraciones, fotos, sonidos ni marcas de terceros. Los iconos de redes son dibujos
+El dibujo (paisajes, caballo, animales, mariposas, insignias de rango, iconos, favicon e imagen para
+compartir) se hizo para este proyecto. La música ambiental y el canto de los pajaritos se generan en
+el navegador con Web Audio: no hay grabaciones ni melodías de otros. La página no usa ilustraciones,
+fotos, sonidos ni marcas de terceros. Los iconos de redes son dibujos
 propios de línea; los nombres de las redes pertenecen a sus dueños.
 
 Los reproductores de TikTok, Kick, Twitch, YouTube y Facebook son de cada plataforma y solo se
