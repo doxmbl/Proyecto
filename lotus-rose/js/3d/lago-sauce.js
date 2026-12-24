@@ -1,6 +1,6 @@
 /*
   El sauce llorón: tronco y ramas como cintas curvas con corteza sombreada, y cortinas de hojas
-  que el viento mece. Sigue las mismas curvas que arte/a/sauce.svg (lienzo de 420 x 720), para
+  que el viento mece. Sigue las mismas curvas que arte/a/sauce.webp (caja de 420 x 720), para
   que al aparecer el 3D el árbol no cambie de sitio.
 */
 import { THREE, GLSL_PANTALLA, material, malla, cintas, cubica, cambiarGeometria, azarCon } from './comun.js';

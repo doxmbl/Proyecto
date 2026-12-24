@@ -12,6 +12,12 @@
   mask-image: linear-gradient(transparent, #000 14%, #000 90%, transparent);
 }
 .escena img { position: absolute; max-width: none; }
+/* Las pinturas de la base son la escena 3D horneada a pantalla completa, por planos. */
+.bosque__fondo, .bosque__suelo, .bosque__rama, .tunel__arcos, .tunel__sendero, .colinas__perfil,
+.noche__orilla, .noche__reflejo, .noche__arbol {
+  left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom;
+}
+.bosque__rama { object-position: left bottom; }
 
 /* ───── Vados: cielo libre, la hebra sigue y los pétalos cambian de especie ───── */
 .vado { position: relative; height: 48vh; height: 48svh; pointer-events: none; overflow: hidden; }
@@ -41,16 +47,27 @@
 .lago img { position: absolute; max-width: none; }
 .lago__montes { left: 0; width: 100%; top: 0; height: 17vh; height: 17svh; object-fit: cover; object-position: center bottom; }
 .lago__agua { left: 0; width: 100%; top: calc(17vh - 2px); top: calc(17svh - 2px); height: calc(100% - 17vh + 2px); height: calc(100% - 17svh + 2px); object-fit: cover; object-position: center top; }
-.lago__sauce { left: 0; top: 0; width: 52%; width: min(52%, 420px); height: auto; }
+.lago__sauce { left: 0; top: 0; width: 52%; width: min(52%, 420px); height: auto; z-index: 1; }
+/* El tronco y el reflejo se deshacen en el agua: ninguna pintura termina en un corte. */
+.lago__sauce, .lago__loto, .portada__loto {
+  -webkit-mask-image: linear-gradient(#000 80%, transparent 99%); mask-image: linear-gradient(#000 80%, transparent 99%);
+}
+/* Sol naciente y neblina dorada sobre la línea del agua, entre los montes y el sauce. */
+.lago::after {
+  content: ''; position: absolute; left: 0; right: 0; top: calc(17vh - 152px); top: calc(17svh - 152px); height: 330px;
+  background: url('../arte/a/luz.webp') right center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent);
+}
 
 /* ───── Lienzo 3D: entra con un fundido y retira las piezas de la base que sustituye ───── */
 .lienzo3d, .foto3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .lienzo3d { opacity: 0; }
 .foto3d--entra { animation: aparecer 0.4s ease both; }
-.lienzo3d, .lago__agua, .lago__sauce, .lago__loto, .lago__capullos, .lago__orilla,
+.lienzo3d, .lago::after, .lago__agua, .lago__sauce, .lago__loto, .lago__capullos, .lago__orilla,
 .nombre::before, .nombre__luz, .nombre__reflejo, .hebra--a { transition: opacity 0.4s ease; }
 .con-clima .lienzo3d { opacity: 1; }
-.con-clima .lago__agua, .con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .lago__capullos, .con-clima .lago__orilla,
+.con-clima .lago::after, .con-clima .lago__agua, .con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .lago__capullos, .con-clima .lago__orilla,
 .con-clima .nombre::before, .con-clima .nombre__luz, .con-clima .nombre__reflejo, .con-clima .hebra--a { opacity: 0; }
 
 .lugar--a .lugar__cuerpo {
@@ -61,7 +78,7 @@
 /* Sombra fija del sauce: el nombre se lee aunque el agua o el cielo se aclaren. */
 .nombre::before {
   content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -36px; bottom: -44px;
-  background: radial-gradient(closest-side, #4A3566 72%, rgba(74, 53, 102, 0));
+  background: radial-gradient(66% 50% at 50% 50%, #4A3566 76%, rgba(74, 53, 102, 0));
 }
 .nombre h1, .nombre__luz, .nombre__reflejo {
   display: block; font-family: var(--titulo); font-size: 3.5rem; font-size: clamp(3rem, 17vw, 8rem); line-height: 1.05;
@@ -86,6 +103,9 @@
   height: 250px; height: clamp(230px, 34svh, 380px);
 }
 .escenario-a img { position: absolute; max-width: none; height: auto; }
+/* Lo pintado sobresale de la caja que mide el 3D: hojas, reflejo y punta de los pétalos. */
+.lago__loto { scale: 1.26; }
+.lago__capullos { scale: 1.2; }
 .lago__loto { left: 1%; bottom: 30px; width: 47%; max-width: 310px; z-index: 1; }
 .lago__capullos { left: 6%; top: 2%; width: 30%; max-width: 190px; opacity: 0.95; }
 .lago__orilla { right: 0; bottom: 0; width: 76%; max-width: 520px; }
@@ -153,14 +173,25 @@
 
 /* En pantallas anchas y bajas la portada entera cabe sin desplazar. */
 @media (min-width: 900px) {
-  .lago__montes { height: 13vh; height: 13svh; }
-  .lago__agua { top: calc(13vh - 2px); top: calc(13svh - 2px); height: calc(100% - 13vh + 2px); height: calc(100% - 13svh + 2px); }
-  .lugar--a .lugar__cuerpo { padding-top: 13vh; padding-top: 13svh; }
+  .lago__montes { height: 16vh; height: 16svh; }
+  .lago__agua { top: calc(16vh - 2px); top: calc(16svh - 2px); height: calc(100% - 16vh + 2px); height: calc(100% - 16svh + 2px); }
+  .lago::after { top: calc(16vh - 152px); top: calc(16svh - 152px); }
+  .lugar--a .lugar__cuerpo { padding-top: 17vh; padding-top: 17svh; }
   .lugar--a .nombre h1, .lugar--a .nombre__luz, .lugar--a .nombre__reflejo { font-size: 7rem; }
+  /* En ancho la sombra se ciñe al nombre: el amanecer se ve a los dos lados. */
+  .lugar--a .nombre::before {
+    left: max(0px, calc(50% - 500px)); right: max(0px, calc(50% - 500px));
+    background: radial-gradient(closest-side, rgba(74, 53, 102, 0.94) 42%, rgba(74, 53, 102, 0.8) 66%, rgba(74, 53, 102, 0.36) 84%, rgba(74, 53, 102, 0));
+  }
   .lugar--a .escenario-a { height: 270px; height: clamp(230px, 30svh, 380px); }
   .escenario-a .caballo-caja { height: 222px; height: clamp(220px, 29svh, 340px); }
   /* Fuera de detrás del loto central: se leen los tres estados de la flor. */
   .lago__capullos { left: -9%; top: -3%; }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .lugar--a .nombre h1, .lugar--a .nombre__luz, .lugar--a .nombre__reflejo { font-size: 6.25rem; }
+  .velo--a { padding-top: 10px; }
 }
 
 /*
@@ -173,15 +204,13 @@
 /* C: al fondo del túnel, a contraluz. */
 .escena .caballo-caja--c { left: 50%; bottom: 13%; width: 17.7vh; width: 17.7svh; height: 16vh; height: 16svh; transform: translateX(-50%); }
 /* D: en la cresta de la primera colina. */
-.escena .caballo-caja--d { left: 6%; bottom: 36%; width: 17.7vh; width: 17.7svh; height: 16vh; height: 16svh; }
+.escena .caballo-caja--d { left: 6%; bottom: 34.5%; width: 17.7vh; width: 17.7svh; height: 16vh; height: 16svh; }
 /* E: descansa junto a las raíces. */
 .escena .caballo-caja--e { right: 4%; right: max(4%, calc(50% - 360px)); bottom: 3%; width: 26.5vh; width: 26.5svh; height: 24vh; height: 24svh; }
 @media (max-width: 599px) {
   .escena .caballo-caja--b { right: -5%; }
   /* El carrusel tapa el fondo del túnel: sin hueco, el caballo sale de cuadro. */
   .escena .caballo-caja--c { display: none; }
-  /* Más abajo, para que no asomen las orejas por encima del reproductor. */
-  .escena .caballo-caja--d { bottom: 30%; }
 }
 /* Con sitio de sobra bajo el texto, sube de la orilla del agua al pie del árbol. */
 @media (min-width: 1000px) and (min-height: 760px) {
@@ -191,9 +220,6 @@
 /* ═════ B · Bosque de cerezos ═════ */
 .lugar--b { min-height: 150vh; min-height: 150svh; }
 .lugar--b .lugar__cuerpo { padding-top: 34vh; padding-top: 34svh; padding-bottom: 80px; }
-.bosque__fondo { left: 0; bottom: 4%; width: 100%; height: 68%; object-fit: cover; object-position: center bottom; }
-.bosque__rama { left: 0; top: 7%; width: min(100%, 640px); height: auto; }
-.bosque__suelo { left: 0; bottom: 0; width: 100%; height: 19%; object-fit: cover; object-position: center top; }
 
 .podio { display: flex; flex-direction: column; gap: 22px; max-width: 760px; margin: 56px auto 0; padding: 0 var(--margen); }
 .puesto { --aro: #C9A24A; width: 86%; min-width: 0; text-align: center; align-self: center; }
@@ -214,8 +240,8 @@
 .puesto__nombre { font-weight: 700; font-size: 1.125rem; line-height: 1.3; }
 .puesto__monto, .farol__monto { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--vino); }
 .puesto__rango, .farol__rango { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--ciruela-media); }
-.puesto__tocon { width: 170px; height: auto; margin: -8px auto 0; }
-.puesto--1 .puesto__tocon { width: 210px; }
+.puesto__tocon { width: 250px; max-width: 100%; height: auto; margin: -14px auto -26px; }
+.puesto--1 .puesto__tocon { width: 290px; }
 
 .mensaje { margin-top: 6px; font-size: 0.9375rem; line-height: 1.4; white-space: pre-line; }
 .mensaje--corto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
@@ -253,8 +279,6 @@
 /* ═════ C · Túnel de glicinas ═════ */
 .lugar--c { min-height: 140vh; min-height: 140svh; }
 .lugar--c .lugar__cuerpo { padding-top: 26vh; padding-top: 26svh; padding-bottom: 90px; }
-.tunel__arcos { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-.tunel__sendero { left: 0; bottom: 0; width: 100%; height: 17%; object-fit: cover; object-position: center top; }
 
 .carrusel { margin-top: 56px; }
 .carrusel__pista {
@@ -270,7 +294,7 @@
 .marco__hueco {
   position: relative; padding-top: 177.78%; overflow: hidden;
   border: 3px solid #6E4C6E; border-radius: 120px 120px 18px 18px;
-  background: linear-gradient(170deg, #EDE4F4, #D6C3EE 55%, #F9C6D6);
+  background: radial-gradient(90% 46% at 50% 30%, #FFF6DC, rgba(255, 246, 220, 0)), linear-gradient(175deg, #E6DAF3, #C9B3E6 52%, #F4BFD2);
 }
 .marco__hueco iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
 .marco--puesto .marco__hueco { border-radius: 18px; background: var(--noche); }
@@ -279,7 +303,7 @@
   position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px;
 }
-.portada__loto { width: 96px; height: 72px; }
+.portada__loto { width: 74%; max-width: 190px; height: auto; }
 .pie-marco {
   margin-top: 10px; padding: 8px 12px; text-align: center;
   background: #FDF6F4; border: 1.5px solid var(--ciruela-media); border-radius: var(--petalo);
@@ -303,12 +327,16 @@
 /* ═════ D · Colinas de jacarandá ═════ */
 .lugar--d { min-height: 140vh; min-height: 140svh; }
 .lugar--d .lugar__cuerpo { padding-top: 24vh; padding-top: 24svh; padding-bottom: 90px; }
+/* Las colinas son oscuras: se deshacen en la bruma más despacio que los otros lugares. */
+.lugar--d .escena {
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 74%, rgba(0, 0, 0, 0.86) 84%, rgba(0, 0, 0, 0.5) 93%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 74%, rgba(0, 0, 0, 0.86) 84%, rgba(0, 0, 0, 0.5) 93%, transparent);
+}
 .colinas__sol {
-  position: absolute; left: 50%; top: 40%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%;
+  position: absolute; left: 77.5%; top: calc(48.5% - 60px); width: 120px; height: 120px; margin-left: -60px; border-radius: 50%;
   background: radial-gradient(circle, #FFF1C9 0 45%, #FFD59A 60%, rgba(255, 185, 138, 0) 72%);
 }
-.en-directo .colinas__sol { top: 54%; width: 190px; height: 190px; margin-left: -95px; }
-.colinas__perfil { left: 0; bottom: 0; width: 100%; height: 62%; object-fit: cover; object-position: 56% bottom; }
+.en-directo .colinas__sol { top: calc(51% - 95px); width: 190px; height: 190px; margin-left: -95px; }
 
 .estado-directo { margin-top: 8px; font-weight: 600; }
 .pantalla { max-width: 760px; margin: 48px auto 0; padding: 0 var(--margen); }
@@ -341,38 +369,41 @@
 .flamboyan-petalos i:nth-child(4) { left: 71%; top: 74%; transform: rotate(-40deg); }
 .flamboyan-petalos i:nth-child(5) { left: 33%; top: 61%; transform: rotate(20deg); }
 
+/*
+  D en vertical: el reproductor ocupa todo el ancho. Se deja un claro entre el título y él para el
+  sol, los árboles y el caballo, que anda por la cresta (la misma que calcula js/3d/clima-d.js).
+*/
+@media (max-aspect-ratio: 9/10) {
+  .lugar--d .lugar__cuerpo { padding-top: 13vh; padding-top: 13svh; }
+  .colinas__sol { left: 60%; top: calc(41% - 80px); }
+  .en-directo .colinas__sol { top: calc(41% - 115px); }
+  .lugar--d .pantalla { margin-top: 19vh; margin-top: 19svh; }
+  .escena .caballo-caja--d { left: 14%; bottom: calc(68vh - 154px); bottom: calc(68svh - 154px); }
+}
+
 /* ═════ E · Árbol de la noche ═════ */
 .lugar--e { min-height: 170vh; min-height: 170svh; color: var(--perla); }
 .lugar--e a { color: var(--perla); }
 .lugar--e .escena {
-  -webkit-mask-image: linear-gradient(transparent, #000 14%);
-  mask-image: linear-gradient(transparent, #000 14%);
+  -webkit-mask-image: linear-gradient(transparent, #000 7%);
+  mask-image: linear-gradient(transparent, #000 7%);
 }
 .lugar--e .lugar__cuerpo { padding-top: 66vh; padding-top: 66svh; }
 .noche__estrellas { left: 0; top: 0; width: 100%; height: 70%; object-fit: cover; object-position: center top; }
 .aurora {
   position: absolute; top: 4%; width: 7%; height: 50%; border-radius: 50%;
-  background: linear-gradient(180deg, rgba(244, 166, 192, 0), rgba(244, 166, 192, 0.36) 55%, rgba(244, 166, 192, 0));
+  background: linear-gradient(180deg, rgba(244, 166, 192, 0), rgba(244, 166, 192, 0.2) 55%, rgba(244, 166, 192, 0));
   transform: skewX(-12deg); filter: blur(10px);
 }
 .aurora--1 { left: 8%; }
 .aurora--2 { left: 74%; top: 10%; transform: skewX(10deg); }
 .aurora--3 { left: 62%; width: 4%; height: 34%; }
-.noche__orilla { left: 0; bottom: 0; width: 100%; height: 34%; object-fit: cover; object-position: center top; }
-.noche__arbol {
-  left: 50%; bottom: 29%; width: 108%; height: 60%; max-width: 900px; object-fit: contain; object-position: center bottom;
-  transform: translateX(-50%); filter: drop-shadow(0 0 18px rgba(244, 166, 192, 0.45));
-}
-.noche__reflejo {
-  left: 50%; top: 71%; width: 108%; height: 36%; max-width: 900px; object-fit: contain; object-position: center bottom;
-  opacity: 0.22; transform: translateX(-50%) scaleY(-1);
-}
 
 .velo--e { padding-top: 34px; }
 .velo--e .nota { color: var(--lila-claro); }
-.luciernagas {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; margin: 22px auto 0;
-}
+/* En filas centradas: con tres redes o con cinco, ninguna queda descolgada a un lado. */
+.luciernagas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 520px; margin: 22px auto 0; }
+.luciernagas li { flex: 0 1 calc(50% - 6px); min-width: 0; }
 .luciernaga {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
   min-height: 112px; min-width: 56px; padding: 10px 6px; height: 100%;
@@ -392,5 +423,6 @@ a:focus.luciernaga { box-shadow: 0 0 0 2px var(--perla), 0 0 0 5px var(--rosa); 
 .pie a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 
 @media (min-width: 760px) {
-  .luciernagas { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; }
+  .luciernagas { max-width: 640px; }
+  .luciernagas li { flex-basis: calc(25% - 9px); }
 }

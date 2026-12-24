@@ -15,7 +15,7 @@ import {
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  perfilPor, geometriaLoma, crearLoma, crearTroncos, crearPasto, cuadroInstanciado, GLSL_PETALO, degradado, radial, ovalo,
+  perfilPor, geometriaLoma, crearLoma, crearTroncos, crearPasto, crearRojos, degradado, radial, ovalo,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -87,11 +87,11 @@ function llama(g, x, y, r, giro, color, claro) {
   Macizo de flores de contorno irregular. La luz llega de arriba a la derecha: el tono de cada
   flor sale de su sitio dentro del macizo, y se pintan de la sombra a la luz.
 */
-function macizo(g, cx, cy, rx, ry, semilla, { frondas, tonoFronda, cuantas, pintar }) {
+function macizo(g, cx, cy, rx, ry, semilla, { frondas, tonoFronda, cuantas, pintar, asoma = 0.8 }) {
   const azar = azarCon(semilla);
   for (let i = 0; i < frondas; i += 1) {
     const a = azar() * Math.PI * 2;
-    const d = azar.entre(0.45, 0.8);
+    const d = azar.entre(0.35, asoma);
     fronda(g, cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, a + azar.entre(-0.4, 0.4), azar.entre(rx * 0.3, rx * 0.5), tonoFronda);
   }
   const nudos = Array.from({ length: 9 }, (_, i) => (i === 0 ? [0, 0, 0.66] : [
@@ -126,9 +126,10 @@ function pintarJacaranda(g, cx, cy, rx, ry, semilla, cuantas = 300, tam = [6.5, 
 const ROJOS = [['#6E1220', '#8E1B26'], ['#93182A', '#B3202C'], ['#B3202C', '#D2424A'], ['#D2424A', '#F58A68']];
 function pintarFlamboyan(g, cx, cy, rx, ry, semilla) {
   macizo(g, cx, cy, rx, ry, semilla, {
-    frondas: 24,
-    tonoFronda: '#4E3A3E',
-    cuantas: 250,
+    frondas: 9,
+    tonoFronda: '#6E6A4E', // verde apagado por el atardecer: hojas, no espinas
+    cuantas: 290,
+    asoma: 0.62,
     pintar: (c, f, azar) => {
       const [color, claro] = ROJOS[Math.min(3, Math.floor(f.luz * 4))];
       llama(c, f.x, f.y, azar.entre(7, 11.5), azar.entre(0, 6.28), color, claro);
@@ -445,48 +446,18 @@ void main() {
 }
 `;
 
-/* Pétalos rojos: nacen en la copa del flamboyán y el viento se los lleva. */
-const VERTICE_ROJOS = /* glsl */`
-${GLSL_PANTALLA}
-attribute vec2 aEsquina;
-attribute vec4 aNace; // x, y, desfase, tamaño
-attribute vec4 aSale; // velocidad x, velocidad y, fase, giro
-uniform float uTiempo, uViento;
-varying vec2 vUv;
-varying float vAlfa;
-void main() {
-  float edad = mod(uTiempo + aNace.z, 11.0);
-  vec2 p = aNace.xy + aSale.xy * edad
-         + vec2(-20.0 * uViento * edad + sin(edad * 1.7 + aSale.z) * 14.0, sin(edad * 1.1 + aSale.z * 2.0) * 9.0);
-  float g = aSale.z + edad * aSale.w;
-  vec2 l = aEsquina * aNace.w;
-  l.y *= 0.35 + 0.65 * abs(cos(edad * 2.4 + aSale.z));
-  p += mat2(cos(g), sin(g), -sin(g), cos(g)) * l;
-  vUv = aEsquina;
-  vAlfa = smoothstep(0.0, 0.5, edad) * (1.0 - smoothstep(9.0, 11.0, edad));
-  gl_Position = aPantalla(p);
-}
-`;
-const FRAGMENTO_ROJOS = /* glsl */`
-uniform vec3 uTinte;
-varying vec2 vUv;
-varying float vAlfa;
-${GLSL_PETALO}
-void main() {
-  float a = petalo(vUv, 0.3) * vAlfa;
-  if (a < 0.02) discard;
-  vec3 c = mix(vec3(0.70, 0.125, 0.17), vec3(0.90, 0.36, 0.32), smoothstep(-0.6, 0.9, vUv.x));
-  gl_FragColor = vec4(c * uTinte, a);
-}
-`;
-
 /* ═════ Composición ═════ */
 
-/* Las cuatro lomas, de la lejana a la cercana. `pie`: altura de la tercera bajo el caballo. */
-const perfiles = (W, H, pie) => [
-  [[0, 0.575], [0.17, 0.548], [0.34, 0.577], [0.52, 0.562], [0.7, 0.548], [0.86, 0.57], [1, 0.545]],
-  [[0, 0.628], [0.17, 0.652], [0.36, 0.612], [0.55, 0.645], [0.78, 0.602], [1, 0.622]],
-  [[0, pie + 0.012], [0.16, pie], [0.34, pie + 0.008], [0.5, 0.722], [0.68, 0.692], [0.84, 0.672], [1, 0.705]],
+/*
+  Las cuatro lomas, de la lejana a la cercana. `pie`: altura de la tercera bajo el caballo. `sube`:
+  cuánto se alzan las tres primeras en vertical, para que asomen por encima del reproductor.
+*/
+const perfiles = (W, H, pie, sube) => [
+  [[0, 0.575], [0.17, 0.548], [0.34, 0.577], [0.52, 0.562], [0.7, 0.548], [0.86, 0.57], [1, 0.545]].map(([x, y]) => [x, y - sube]),
+  sube ? [[0, pie - 0.022], [0.17, pie - 0.01], [0.36, pie - 0.03], [0.55, pie - 0.012], [0.78, pie - 0.034], [1, pie - 0.02]]
+    : [[0, 0.628], [0.17, 0.652], [0.36, 0.612], [0.55, 0.645], [0.78, 0.602], [1, 0.622]],
+  sube ? [[0, pie + 0.004], [0.2, pie], [0.4, pie + 0.014], [0.6, pie + 0.012], [0.8, pie], [1, pie + 0.006]]
+    : [[0, pie + 0.012], [0.16, pie], [0.34, pie + 0.008], [0.5, 0.722], [0.68, 0.692], [0.84, 0.672], [1, 0.705]],
   [[0, 0.828], [0.2, 0.805], [0.42, 0.852], [0.6, 0.872], [0.8, 0.828], [1, 0.808]],
 ].map((puntos) => perfilPor(puntos, W, H));
 
@@ -533,29 +504,33 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
   }));
   const pasto = crearPasto(base, { raiz: '#3B2145', punta: '#6B3D6E', encendida: '#F59E85' }, 20);
   const petalos = crearPetalos(base, { colores: ['#8E73C4', '#C3AEE6', '#F1E2F8'], muesca: 0.15 }, 21);
-  const rojos = base.poner(new THREE.BufferGeometry(), {
-    vertexShader: VERTICE_ROJOS,
-    fragmentShader: FRAGMENTO_ROJOS,
-    uniforms: { uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte },
-  }, 22);
+  const rojos = crearRojos({ comunes, poner: base.poner, movil }, 22);
 
   let P = null;
   let reloj = 0;
   let toques = 0;
   let nivelParticulas = 1;
-  const cuantos = { petalos: 0, alfombra: 0, rojos: 0 };
+  const cuantos = { petalos: 0, alfombra: 0 };
   const enDirecto = () => document.documentElement.classList.contains('en-directo');
+
+  /* En vertical el reproductor ocupa todo el ancho: el horizonte se pone justo por encima de él. */
+  function alturaDelReproductor(H) {
+    const hueco = seccion.querySelector('.pantalla__hueco');
+    if (!hueco) return 0.53;
+    return acotar((hueco.getBoundingClientRect().top - seccion.getBoundingClientRect().top) / H, 0.42, 0.6);
+  }
 
   /* ── Geometría que depende del tamaño ── */
   function medir() {
     const W = ancla.clientWidth;
     const H = ancla.clientHeight;
     const chico = Math.max(0.74, Math.min(1.3, Math.min(W, H) / 560));
-    const estrecho = W < 600;
     /* El caballo de la página va en la tercera loma: su cresta pasa por debajo de sus cascos. */
-    const [lejos, medio, cerca3, cerca] = perfiles(W, H, estrecho ? 0.695 : 0.645);
-    const solX = W * (estrecho ? 0.72 : 0.775);
-    P = { W, H, chico, estrecho, solX, lejos, medio, loma: cerca3, cerca };
+    const vertical = W < H * 0.9;
+    const pie = vertical ? alturaDelReproductor(H) - 0.012 : 0.645;
+    const [lejos, medio, cerca3, cerca] = perfiles(W, H, pie, vertical ? 0.612 - pie : 0);
+    const solX = W * (vertical ? 0.6 : 0.775);
+    P = { W, H, chico, estrecho: vertical, solX, lejos, medio, loma: cerca3, cerca };
     comunes.uTam.value.set(W, H);
 
     const todo = cuadros([{ x: 0, y: 0, w: W, h: H * 0.82 }]);
@@ -608,8 +583,8 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     const rama = (puntos, grueso, fino, k) => tiras.push({
       puntos, ancho: (u) => (grueso + (fino - grueso) * u) * (1 + Math.sin(u * 19 + k) * 0.08), dato: [k, 0],
     });
-    const jacarandas = estrecho ? [[-0.03, 0.2, 1], [0.49, 0.125, -1], [1.04, 0.17, -1]]
-      : [[0.015, 0.23, 1], [0.215, 0.14, -1], [0.95, 0.21, -1]];
+    const jacarandas = estrecho ? [[-0.04, 0.19, 1], [0.4, 0.1, -1], [1.05, 0.13, -1]]
+      : [[0.015, 0.23, 1], [0.215, 0.14, -1], [1.01, 0.2, -1]];
     jacarandas.forEach(([u, talla, l], k) => {
       const x = W * u;
       const pie = suelo(x) + 12;
@@ -630,10 +605,10 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     });
 
     /* El flamboyán: copa ancha y plana, como una sombrilla, con ramas que se abren desde abajo. */
-    const fx = W * (estrecho ? 0.8 : 0.83);
+    const fx = W * (estrecho ? 0.8 : 0.868);
     const pie = suelo(fx) + 14;
-    const alto = H * 0.2;
-    const ancho = Math.min(W * 0.52, H * 0.4);
+    const alto = H * (estrecho ? 0.15 : 0.2);
+    const ancho = Math.min(W * 0.54, H * (estrecho ? 0.3 : 0.4));
     const cima = pie - alto;
     const cruz = [fx - ancho * 0.02, pie - alto * 0.3];
     rama(cubica([[fx + ancho * 0.03, pie], [fx + ancho * 0.07, pie - alto * 0.12], [fx - ancho * 0.06, pie - alto * 0.2], cruz], 14), alto * 0.14, alto * 0.09, 40);
@@ -680,7 +655,7 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     for (let x = 0; x < W; x += azar.entre(16, 38)) mata(x, cerca(x) + azar.entre(14, H - cerca(x)), 6, azar.entre(18, 40) * chico, 12);
 
     /* A lo estrecho caben dos; si la ventana se estrechó con tres, el tercero queda sin talla. */
-    const sitios = estrecho ? [[0.17, 1, 1], [0.79, -1, 0.9], [0, 1, 0]] : [[0.11, 1, 1], [0.8, -1, 0.94], [0.91, -1, 0.72]];
+    const sitios = estrecho ? [[0.17, 1, 1], [0.79, -1, 0.9], [0, 1, 0]] : [[0.11, 1, 1], [0.835, -1, 0.94], [0.945, -1, 0.72]];
     cervatillos.forEach((c, i) => {
       const [u, mira, talla] = sitios[i];
       const x = W * u;
@@ -710,14 +685,7 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
       x: azar.entre(0, W), y: azar.entre(0, H), vel: azar.entre(14, 32), tam: azar.entre(3.4, 6.6) * chico,
       fase: azar.entre(0, 6.28), giro: azar.entre(-1.4, 1.4), ritmo: azar.entre(0.6, 2), tono: azar(),
     }))));
-    cuantos.rojos = Math.round(84 / (movil ? 3 : 1));
-    const nace = [];
-    const sale = [];
-    for (let i = 0; i < cuantos.rojos; i += 1) {
-      nace.push(f.x + azar.entre(-0.45, 0.45) * f.ancho, f.y + azar.entre(-0.14, 0.2) * f.alto, azar.entre(0, 11), azar.entre(4, 7.5) * chico);
-      sale.push(azar.entre(-0.075, -0.018) * W, azar.entre(-0.024, 0.012) * H, azar.entre(0, 6.28), azar.entre(-2.4, 2.4));
-    }
-    cambiarGeometria(rojos, cuadroInstanciado({ aNace: { datos: nace, tam: 4 }, aSale: { datos: sale, tam: 4 } }, cuantos.rojos));
+    rojos.medir({ W, H, chico }, f);
     ajustarCuantos();
   }
 
@@ -742,13 +710,12 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
   function ajustarCuantos() {
     petalos.objeto.geometry.instanceCount = Math.ceil(cuantos.petalos * nivelParticulas);
     alfombra.objeto.geometry.instanceCount = Math.ceil(cuantos.alfombra * nivelParticulas);
-    rojos.geometry.instanceCount = Math.ceil(cuantos.rojos * nivelParticulas);
   }
 
   function animar(t, segundos, dt) {
     base.hora(t);
     ponerSol();
-    rojos.visible = uVivo.value > 0;
+    rojos.mirar();
     ponerCervatillos(segundos, dt);
   }
 
@@ -795,11 +762,12 @@ export function crearColinas({ escena, seccion, ancla, movil }) {
     calidad(nivel) {
       nivelParticulas = nivel.particulas;
       nubes.visible = nivel.reflejo;
+      rojos.calidad(nivel);
       ajustarCuantos();
     },
     info: () => ({
       clima: 'colinas', petalos: petalos.objeto.geometry.instanceCount, toques,
-      vivo: uVivo.value, rojos: rojos.visible ? rojos.geometry.instanceCount : 0,
+      vivo: uVivo.value, rojos: rojos.cuantos(),
       alza: Number(Math.max(...cervatillos.map((c) => c.alza)).toFixed(2)),
     }),
     destruir() {

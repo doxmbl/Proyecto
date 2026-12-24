@@ -1,7 +1,8 @@
 /* Animaciones (solo transform y opacity) y sus versiones quietas. */
 .lago__sauce { transform-origin: 10% 0; animation: mecer 9s ease-in-out infinite alternate; }
 .rafaga .lago__sauce { animation-duration: 3s; }
-.bosque__rama { transform-origin: 0 0; animation: mecer 11s ease-in-out infinite alternate; }
+/* El roble entero, con el pie clavado en la hierba: apenas cede. */
+.bosque__rama { transform-origin: 6% 96%; animation: ceder 11s ease-in-out infinite alternate; }
 .farol__dibujo { animation: pendulo 4.6s ease-in-out infinite alternate; }
 .farol:nth-child(2n) .farol__dibujo { animation-delay: -1.7s; }
 .farol:nth-child(3n) .farol__dibujo { animation-delay: -3.1s; }
@@ -36,6 +37,7 @@
   100% { transform: translate(150%, 120%) rotate(200deg); opacity: 0; }
 }
 @keyframes mecer { from { transform: rotate(-0.8deg); } to { transform: rotate(1.4deg); } }
+@keyframes ceder { from { transform: rotate(-0.2deg); } to { transform: rotate(0.35deg); } }
 @keyframes pendulo { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes respirar { from { transform: scale(0.985); } to { transform: scale(1.015); } }
 @keyframes aliento { from { transform: translateY(0); } to { transform: translateY(-2px); } }
@@ -61,6 +63,10 @@
 
 /* Con la escena 3D, las piezas de la base que no se ven dejan de animarse. */
 .con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .nombre__luz, .con-clima .hebra--a path { animation: none; }
+
+/* Los pétalos rojos solo existen en movimiento. */
+html.quieto.en-directo .flamboyan-petalos { display: none; }
+@media (prefers-reduced-motion: reduce) { .en-directo .flamboyan-petalos { display: none; } }
 
 /* Movimiento reducido o "Pausar movimiento": paisaje quieto, con todo en su sitio. */
 html.quieto *, html.quieto *::before, html.quieto *::after { animation: none !important; transition: none !important; }

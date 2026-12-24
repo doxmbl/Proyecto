@@ -1,7 +1,7 @@
 /*
   Clima B, el bosque de cerezos en una mañana de primavera: lomas y cerezos lejanos, un suelo con
   manchas de sol donde se quedan los pétalos, un roble milenario del que sale la rama en diagonal
-  (las mismas curvas que arte/b/rama.svg), conejos que asoman, dos pajaritos y una ardilla. Al
+  (de aquí salen las pinturas de arte/b/), conejos que asoman, dos pajaritos y una ardilla. Al
   tocar un farolito, el papel se aclara y suelta pétalos.
 
   Contrato de un clima: medir(), actualizar(t, dt, viento), calidad(nivel), tocar(x, y),
@@ -13,7 +13,7 @@ import {
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  GLSL_PETALO, degradado, radial, hoja, ovalo,
+  crearRojos, GLSL_PETALO, degradado, radial, hoja, ovalo,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -452,7 +452,7 @@ void main() {
   c *= 0.74 + 0.52 * smoothstep(0.30, 0.66, surco);
   if (clase < 0.5) {
     float musgo = smoothstep(0.50, 0.80, texture(uRuido, vPx / 170.0 + 0.4).r) * smoothstep(-0.1, 0.8, -l + (surco - 0.5));
-    c = mix(c, vec3(0.50, 0.62, 0.47), musgo * 0.55 * smoothstep(uTam.y * 0.42, uTam.y * 0.8, vPx.y));
+    c = mix(c, vec3(0.47, 0.55, 0.45), musgo * 0.4 * smoothstep(uTam.y * 0.42, uTam.y * 0.8, vPx.y));
   } else {
     /* Las rayas horizontales de la corteza del cerezo. */
     float raya = smoothstep(0.62, 0.72, texture(uRuido, vec2(vPx.x / 90.0, vPx.y / 9.0 + vCinta.z * 0.3)).g);
@@ -460,7 +460,9 @@ void main() {
   }
   c = mix(c, vec3(1.0, 0.88, 0.80), smoothstep(0.66, 1.0, l) * 0.35);
   if (clase > 1.5) c = mix(c, uNiebla, 0.52);
-  gl_FragColor = vec4(c * uTinte, 1.0 - smoothstep(0.86, 1.0, abs(l)));
+  /* Borde limpio también en lo grueso: el suavizado mide píxeles, no una parte del ancho. */
+  float borde = clamp(fwidth(l) * 2.0, 0.02, 0.5);
+  gl_FragColor = vec4(c * uTinte, 1.0 - smoothstep(1.0 - borde, 1.0, abs(l)));
 }
 `;
 
@@ -567,7 +569,7 @@ function crearSueltos(base, orden) {
 
 /* ═════ Composición ═════ */
 
-/* Curvas de arte/b/rama.svg (lienzo de 600 x 320), con el grosor inicial y final. */
+/* Curvas en un lienzo de 600 x 320, con el grosor inicial y final. */
 const RAMAS = [
   [[[-20, 30], [130, 40], [220, 130], [430, 138]], 44, 9],
   [[[96, 56], [150, 30], [220, 40], [300, 16]], 18, 3],
@@ -641,6 +643,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   const cuerpoArdilla = crearFigura(base, mapaArdilla, 16, [2, 1]);
   const sueltos = crearSueltos(base, 17);
   const petalos = crearPetalos(base, { colores: ['#E57FA6', '#FBD0DE', '#FFF4F6'], muesca: 0.6 }, 18);
+  const rojos = crearRojos({ comunes, poner: base.poner, movil }, 19);
 
   let P = null; // medidas
   let reloj = 0;
@@ -654,7 +657,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   function medir() {
     const W = ancla.clientWidth;
     const H = ancla.clientHeight;
-    const s = Math.min(W, 640) / 600; // la misma escala que rama.svg
+    const s = Math.min(W, 640) / 600; // la misma escala que sus curvas
     const chico = Math.max(0.72, Math.min(1.25, Math.min(W, H) / 560));
     const origenY = H * 0.07;
     const enRama = ([x, y]) => [x * s, origenY + y * s];
@@ -679,6 +682,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     medirRama(P);
     medirSuelo(P);
     medirPetalos(P);
+    rojos.medir(P);
     medirArdilla(P);
   }
 
@@ -954,6 +958,7 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
   function animar(t, segundos) {
     progreso = suave(0.2, 0.36, t);
     base.hora(t);
+    rojos.mirar();
     ajustarCuantos();
     ponerBichos(segundos);
   }
@@ -996,9 +1001,10 @@ export function crearCerezos({ escena, seccion, ancla, movil }) {
     calidad(nivel) {
       nivelParticulas = nivel.particulas;
       luz.visible = nivel.reflejo;
+      rojos.calidad(nivel);
       ajustarCuantos();
     },
-    info: () => ({ clima: 'cerezos', petalos: petalos.objeto.geometry.instanceCount, toques }),
+    info: () => ({ clima: 'cerezos', petalos: petalos.objeto.geometry.instanceCount, toques, rojos: rojos.cuantos() }),
     destruir() {
       seccion.removeEventListener('click', encender);
       encendidos.forEach((nodo) => nodo.classList.remove('farol--encendido'));

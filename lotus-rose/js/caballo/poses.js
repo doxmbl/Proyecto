@@ -1,10 +1,10 @@
 /*
-  Paso, galope y tumbado, derivados del reposo: mismos trazos y mismo número de puntos, para poder pasar
-  de una pose a otra punto a punto. Solo se escriben las patas; cuello, crin y cola se deducen
-  (tumbado escribe además la línea de la grupa y la cola, que descansan en el suelo).
+  Paso, contrapaso, galope, recogido y tumbado, derivados del reposo: mismos trazos y mismo número de
+  puntos, para poder pasar de una pose a otra punto a punto. Solo se escriben las patas; cuello, crin y
+  cola se deducen (tumbado escribe además la línea de la grupa y la cola, que descansan en el suelo).
   Así, si se redibuja el reposo, las otras poses lo heredan.
 
-  Son dibujos quietos, aprobados en la puerta visual; el recorrido los interpola con mezclar().
+  Son dibujos quietos, aprobados en la puerta visual; el recorrido los encadena con cicloEn().
 */
 import { REPOSO } from './trazos.js';
 
@@ -108,6 +108,100 @@ export const GALOPE = derivar({
   giro: { angulo: 4, dy: -18, dx: -56, escala: 0.95 },
 });
 
+/*
+  Una pata por los ángulos de sus cinco huesos, desde la vertical y hacia delante en positivo: así
+  conserva los largos del reposo y no se estira por mucho que se doble.
+*/
+function pata(clave, angulos) {
+  const { puntos } = REPOSO.patas[clave];
+  const salida = [puntos[0]];
+  angulos.forEach((grados, i) => {
+    const [dx, dy] = restar(puntos[i + 1], puntos[i]);
+    const largo = Math.hypot(dx, dy);
+    const a = (grados * Math.PI) / 180;
+    salida.push(sumar(salida[i], [-Math.sin(a) * largo, Math.cos(a) * largo]));
+  });
+  return salida;
+}
+const patasDe = (angulos) => {
+  const patas = {};
+  Object.keys(angulos).forEach((clave) => { patas[clave] = pata(clave, angulos[clave]); });
+  return patas;
+};
+
+/* Contrapaso: la otra mano levantada, y la pata de atrás cercana entrando bajo el cuerpo. */
+export const CONTRAPASO = derivar({
+  patas: patasDe({
+    delanteCerca: [-16, -4, -14, -10, 6],
+    delanteLejos: [18, 44, -18, -38, -14],
+    traseraCerca: [22, -16, 24, 30, 34],
+    traseraLejos: [4, -36, -6, 4, 12],
+  }),
+  cuello: -2,
+  crin: -10,
+  flequillo: 3,
+  cola: -10,
+  giro: { angulo: 0, dy: -1, dx: -18 },
+});
+
+/* Recogido: el otro cuadro en el aire del galope, con las cuatro patas dobladas bajo el cuerpo. */
+export const RECOGIDO = derivar({
+  patas: patasDe({
+    delanteCerca: [40, 48, -56, -60, -44],
+    delanteLejos: [16, 40, -48, -52, -34],
+    traseraCerca: [22, -34, 34, 48, 54],
+    traseraLejos: [36, -26, 40, 54, 60],
+  }),
+  cuello: -5,
+  crin: -14,
+  flequillo: 6,
+  cola: -30,
+  giro: { angulo: -2, dy: -20, dx: -56, escala: 0.95 },
+});
+
+/* Los apoyos que unen los cuadros de cada ciclo: por ellos la pata que vuelve va por el aire y la otra pisa. */
+const PASO_MEDIO = derivar({
+  patas: patasDe({
+    delanteCerca: [-3, 9, 0, 12, 24],
+    delanteLejos: [6, 34, -54, -52, -30],
+    traseraCerca: [22, -40, 18, 40, 50],
+    traseraLejos: [20, -28, 8, 18, 26],
+  }),
+  cuello: -3, crin: -9, flequillo: 3, cola: -12,
+  giro: { angulo: 0, dy: 0, dx: -18 },
+});
+const CONTRAPASO_MEDIO = derivar({
+  patas: patasDe({
+    delanteCerca: [6, 36, -54, -50, -28],
+    delanteLejos: [-2, 8, -10, -14, 8],
+    traseraCerca: [11, -30, 8, 20, 32],
+    traseraLejos: [30, -36, 22, 40, 48],
+  }),
+  cuello: -3, crin: -9, flequillo: 3, cola: -12,
+  giro: { angulo: 0, dy: 0, dx: -18 },
+});
+/* Del extendido al recogido pisan las manos; del recogido al extendido, empujan las patas de atrás. */
+const APOYO_DE_MANOS = derivar({
+  patas: patasDe({
+    delanteCerca: [0, 12, 0, 12, 24],
+    delanteLejos: [-26, -6, -26, -26, -10],
+    traseraCerca: [-6, -66, 6, 0, -8],
+    traseraLejos: [8, -58, 16, 14, 8],
+  }),
+  cuello: 1, crin: -17, flequillo: 6, cola: -42,
+  giro: { angulo: -4, dy: -3, dx: -56, escala: 0.95 },
+});
+const EMPUJE = derivar({
+  patas: patasDe({
+    delanteCerca: [46, 66, -30, -46, -34],
+    delanteLejos: [40, 60, -58, -62, -44],
+    traseraCerca: [4, -36, -4, 4, 12],
+    traseraLejos: [18, -32, 4, 14, 20],
+  }),
+  cuello: -12, crin: -16, flequillo: 9, cola: -36,
+  giro: { angulo: 6, dy: -4, dx: -56, escala: 0.95 },
+});
+
 /* Tumbado, para el descanso bajo el árbol: patas recogidas, una mano estirada y la cola en el suelo. */
 export const TUMBADO = derivar({
   patas: {
@@ -126,7 +220,15 @@ export const TUMBADO = derivar({
   giro: { angulo: 0, dy: 94 },
 });
 
-export const POSES = { reposo: REPOSO, paso: PASO, galope: GALOPE, tumbado: TUMBADO };
+export const POSES = {
+  reposo: REPOSO, paso: PASO, contrapaso: CONTRAPASO, galope: GALOPE, recogido: RECOGIDO, tumbado: TUMBADO,
+};
+
+/* Los cuadros de cada aire, en orden. El primero es con el que arranca al dejar el reposo. */
+export const CICLOS = {
+  paso: [PASO, PASO_MEDIO, CONTRAPASO, CONTRAPASO_MEDIO],
+  galope: [EMPUJE, GALOPE, APOYO_DE_MANOS, RECOGIDO],
+};
 
 const entre = (a, b, u) => a + (b - a) * u;
 const puntosEntre = (a, b, u) => a.map((p, i) => [entre(p[0], b[i][0], u), entre(p[1], b[i][1], u)]);
@@ -163,6 +265,14 @@ export function mezclar(a, b, u) {
     flor: campos(a.flor, b.flor),
     giro: campos(giroA, giroB),
   };
+}
+
+/* Un ciclo en la fase dada (cada vuelta suma 1), sin esquinas: frena un poco al llegar a cada cuadro. */
+export function cicloEn(cuadros, fase) {
+  const p = (fase - Math.floor(fase)) * cuadros.length;
+  const i = Math.floor(p) % cuadros.length;
+  const u = p - Math.floor(p);
+  return mezclar(cuadros[i], cuadros[(i + 1) % cuadros.length], u + (u * u * (3 - 2 * u) - u) * 0.4);
 }
 
 /* Cabeza, cuello y crin camino de `gesto`; patas, cola y apoyo se quedan como en `base`. */

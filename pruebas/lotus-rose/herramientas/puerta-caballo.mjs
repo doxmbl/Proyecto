@@ -19,7 +19,7 @@ const navegador = await chromium.launch({ executablePath: '/opt/pw-browsers/chro
 try {
   const page = await navegador.newPage({ viewport: { width: 1560, height: 600 } });
   await page.goto(`http://127.0.0.1:${PUERTO}/?calidad=base`);
-  for (const pose of ['reposo', 'paso', 'galope', 'tumbado']) {
+  for (const pose of ['reposo', 'paso', 'contrapaso', 'galope', 'recogido', 'tumbado']) {
     await page.evaluate(async (nombre) => {
       const { crearSilueta } = await import('/js/caballo/silueta.js');
       const { POSES } = await import('/js/caballo/poses.js');

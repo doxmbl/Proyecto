@@ -7,8 +7,9 @@
   sacan un halo oscuro al reducirse.
 */
 import { colorEn } from '../dia.js';
+import { quieto } from '../estado.js';
 import {
-  THREE, GLSL_PANTALLA, aColor, material, malla, texturaRuido, lienzo,
+  THREE, GLSL_PANTALLA, aColor, material, malla, texturaRuido, lienzo, azarCon, cambiarGeometria,
 } from './comun.js';
 
 export const acotar = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -78,7 +79,7 @@ export function crearBase(escena) {
 export const GLSL_REFLEJO = /* glsl */`
 uniform float uLinea;
 vec2 reflejar(vec2 q, float t) {
-  return vec2(q.x + sin(q.y * 0.23 + t * 1.3) * 2.4, uLinea + (uLinea - q.y) * 0.4);
+  return vec2(q.x + sin(q.y * 0.23 + t * 1.3) * 2.4, uLinea + (uLinea - q.y) * 0.32);
 }
 `;
 
@@ -124,7 +125,7 @@ void main() {
   c.rgb *= uTinte * vAire.x;
   c.rgb = mix(c.rgb, uNiebla * c.a, vAire.y);
 #ifdef REFLEJO
-  c *= 0.26;
+  c *= 0.46;
 #endif
   gl_FragColor = c;
 }
@@ -546,4 +547,82 @@ export function crearPasto(base, { raiz, punta, encendida }, orden) {
       uRaiz: rgb(raiz), uPunta: rgb(punta), uEncendida: rgb(encendida),
     },
   }, orden);
+}
+
+/*
+  ───── Pétalos rojos del directo: nacen en el flamboyán de D y el viento los lleva a todos los climas ─────
+  Solo se ven con el directo encendido y nunca con el movimiento parado.
+*/
+const VERTICE_ROJOS = /* glsl */`
+${GLSL_PANTALLA}
+attribute vec2 aEsquina;
+attribute vec4 aNace; // x, y, desfase, tamaño
+attribute vec4 aSale; // velocidad x, velocidad y, fase, giro
+uniform float uTiempo, uViento;
+varying vec2 vUv;
+varying float vAlfa;
+void main() {
+  float edad = mod(uTiempo + aNace.z, 11.0);
+  vec2 p = aNace.xy + aSale.xy * edad
+         + vec2(-20.0 * uViento * edad + sin(edad * 1.7 + aSale.z) * 14.0, sin(edad * 1.1 + aSale.z * 2.0) * 9.0);
+  float g = aSale.z + edad * aSale.w;
+  vec2 l = aEsquina * aNace.w;
+  l.y *= 0.35 + 0.65 * abs(cos(edad * 2.4 + aSale.z));
+  p += mat2(cos(g), sin(g), -sin(g), cos(g)) * l;
+  vUv = aEsquina;
+  vAlfa = smoothstep(0.0, 0.5, edad) * (1.0 - smoothstep(9.0, 11.0, edad));
+  gl_Position = aPantalla(p);
+}
+`;
+const FRAGMENTO_ROJOS = /* glsl */`
+uniform vec3 uTinte;
+varying vec2 vUv;
+varying float vAlfa;
+${GLSL_PETALO}
+void main() {
+  float a = petalo(vUv, 0.3) * vAlfa;
+  if (a < 0.02) discard;
+  vec3 c = mix(vec3(0.70, 0.125, 0.17), vec3(0.90, 0.36, 0.32), smoothstep(-0.6, 0.9, vUv.x));
+  gl_FragColor = vec4(c * uTinte, a);
+}
+`;
+
+/*
+  `poner` añade la malla a la escena y la libera al desmontar. Fuera de D llegan de lejos: pocos,
+  más pequeños y repartidos por todo el ancho, para acompañar sin competir con el clima.
+*/
+export function crearRojos({ comunes, poner, movil }, orden) {
+  const objeto = poner(new THREE.BufferGeometry(), {
+    vertexShader: VERTICE_ROJOS,
+    fragmentShader: FRAGMENTO_ROJOS,
+    uniforms: { uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte },
+  }, orden);
+  objeto.visible = false;
+  let cuantos = 0;
+  let particulas = 1;
+  const ajustar = () => { objeto.geometry.instanceCount = Math.ceil(cuantos * particulas); };
+  return {
+    /* `copa`: de dónde salen en D ({ x, y, ancho, alto }). Sin ella, llegan con el viento. */
+    medir({ W, H, chico }, copa) {
+      const azar = azarCon(79);
+      cuantos = Math.round((copa ? 84 : 30) / (movil ? 3 : 1));
+      const nace = [];
+      const sale = [];
+      for (let i = 0; i < cuantos; i += 1) {
+        if (copa) nace.push(copa.x + azar.entre(-0.45, 0.45) * copa.ancho, copa.y + azar.entre(-0.14, 0.2) * copa.alto);
+        else nace.push(azar.entre(0.16, 1.12) * W, azar.entre(-0.04, 0.62) * H);
+        nace.push(azar.entre(0, 11), copa ? azar.entre(4, 7.5) * chico : azar.entre(3.4, 6) * chico);
+        sale.push(azar.entre(-0.075, -0.018) * W, (copa ? azar.entre(-0.024, 0.012) : azar.entre(0.008, 0.034)) * H,
+          azar.entre(0, 6.28), azar.entre(-2.4, 2.4));
+      }
+      cambiarGeometria(objeto, cuadroInstanciado({ aNace: { datos: nace, tam: 4 }, aSale: { datos: sale, tam: 4 } }, cuantos));
+      ajustar();
+    },
+    mirar() { objeto.visible = document.documentElement.classList.contains('en-directo') && !quieto(); },
+    calidad(nivel) {
+      particulas = nivel.particulas;
+      ajustar();
+    },
+    cuantos: () => (objeto.visible ? objeto.geometry.instanceCount : 0),
+  };
 }

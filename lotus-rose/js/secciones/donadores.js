@@ -58,7 +58,7 @@ function puesto(donador, indice, datos) {
   ]);
   mensaje(donador.mensaje, item).forEach((nodo) => cartel.appendChild(nodo));
   item.appendChild(cartel);
-  item.appendChild(el('img', { clase: 'puesto__tocon', src: 'arte/b/tocon.svg', width: '220', height: '90', alt: '', loading: 'lazy' }));
+  item.appendChild(el('img', { clase: 'puesto__tocon', src: 'arte/b/tocon.webp', width: '600', height: '320', alt: '', loading: 'lazy' }));
   return item;
 }
 

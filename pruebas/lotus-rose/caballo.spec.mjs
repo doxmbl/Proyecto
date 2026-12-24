@@ -224,7 +224,7 @@ test.describe('modelo 3D opcional', () => {
   });
 });
 
-test('las cuatro poses usan los mismos trazos con el mismo número de puntos', async ({ page }) => {
+test('las seis poses usan los mismos trazos con el mismo número de puntos', async ({ page }) => {
   solo360();
   await abrir(page);
   const formas = await page.evaluate(async () => {
@@ -237,9 +237,7 @@ test('las cuatro poses usan los mismos trazos con el mismo número de puntos', a
       numeros: [p.cuerpo, p.orejaLejos, p.orejaDentro, p.nariz, ...p.trazos.map((t) => t.puntos)].flat(2).every(Number.isFinite),
     }));
   });
-  expect(formas).toHaveLength(4);
+  expect(formas).toHaveLength(6);
   expect(formas[0].trazos).toHaveLength(19);
-  expect(formas[1]).toEqual(formas[0]);
-  expect(formas[2]).toEqual(formas[0]);
-  expect(formas[3]).toEqual(formas[0]);
+  formas.slice(1).forEach((forma) => expect(forma).toEqual(formas[0]));
 });

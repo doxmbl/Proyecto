@@ -93,6 +93,13 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible), [tabindex]:focus:
 .velo--d { --arriba: url('../arte/d/velo-arriba.svg'); --abajo: url('../arte/d/velo-abajo.svg'); }
 .velo--e { --velo: var(--velo-noche); --arriba: url('../arte/e/velo-arriba.svg'); --abajo: url('../arte/e/velo-abajo.svg'); }
 
+/* En ancho, el banco de niebla se deshace también por los lados: bajo las letras no cambia nada. */
+@media (min-width: 1100px) {
+  .velo--b::before, .velo--c::before, .velo--d::before, .velo--e::before {
+    background: linear-gradient(90deg, transparent, var(--velo) calc(50% - 400px), var(--velo) calc(50% + 400px), transparent);
+  }
+}
+
 .nota { font-size: 0.9375rem; color: var(--ciruela-media); }
 
 /* Marca de dato de ejemplo. */

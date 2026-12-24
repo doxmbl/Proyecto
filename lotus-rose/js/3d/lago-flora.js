@@ -390,7 +390,7 @@ export function crearFlora(ctx) {
       cambiarGeometria(orilla, cuadros([{ x: P.orilla.x, y: P.orilla.y, w: P.orilla.w, h: P.orilla.h }]));
       cambiarGeometria(pasto, briznas(P));
 
-      /* Mismas posiciones que arte/a/loto.svg y capullos.svg. */
+      /* Mismas posiciones que arte/a/loto.webp y capullos.webp. */
       const s = P.loto.w / 260;
       const c = P.capullos.w / 260;
       const lista = [];

@@ -115,3 +115,42 @@ test('colinas: estrechar la ventana con tres cervatillos montados no rompe la es
   await cuadrosPasados(page, 3);
   expect(problemas).toEqual([]);
 });
+
+/* En directo caen pétalos rojos en todos los lugares: pocos, un tercio en móvil y ninguno en pausa. */
+const TODOS = {
+  a: { seccion: '#inicio', modulo: '/js/3d/lago.js', fabrica: 'crearLago' },
+  b: { seccion: '#donadores', modulo: '/js/3d/clima-b.js', fabrica: 'crearCerezos' },
+  c: { seccion: '#videos', modulo: '/js/3d/clima-c.js', fabrica: 'crearGlicinas' },
+  ...CLIMAS,
+};
+for (const [letra, clima] of Object.entries(TODOS)) {
+  test(`pétalos rojos en el clima ${letra.toUpperCase()}`, async ({ page }) => {
+    const problemas = vigilar(page);
+    await page.setViewportSize(TAMANOS[1]);
+    await preparar(page, clima);
+    const rojos = async (movil) => {
+      await montar(page, clima, { movil });
+      await cuadrosPasados(page, 2);
+      const d = await datos(page);
+      expect(d.llamadas).toBeLessThanOrEqual(60);
+      await destruir(page);
+      return d.rojos;
+    };
+    expect(await rojos(false)).toBe(0);
+    await usar(page, (d) => { d.directo.enVivo = true; return d; });
+    await page.reload({ waitUntil: 'load' });
+    await irA(page, clima, 0.15);
+    const escritorio = await rojos(false);
+    expect(escritorio).toBeGreaterThan(0);
+    const movil = await rojos(true);
+    expect(movil).toBeGreaterThan(0);
+    expect(movil).toBeLessThanOrEqual(Math.ceil(escritorio / 3));
+    /* Con movimiento reducido, ni en el 3D ni en la base. */
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await montar(page, clima, { movil: false });
+    expect((await datos(page)).rojos).toBe(0);
+    await destruir(page);
+    await expect(page.locator('.flamboyan-petalos')).toBeHidden();
+    expect(problemas).toEqual([]);
+  });
+}

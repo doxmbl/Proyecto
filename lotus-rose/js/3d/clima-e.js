@@ -2,7 +2,7 @@
   Clima E, el árbol de la noche: cielo con estrellas, aurora rosada en cortinas y alguna estrella
   fugaz; lomas lejanas en bruma; un baniano gigante de tronco trenzado, raíces que brillan, raíces
   aéreas y copa de siete lóbulos (el loto del amanecer, invertido), sobre una isla que se refleja en
-  el agua. La luz sube de las raíces al tronco y a la copa. Comparte encuadre con arte/e/arbol.svg:
+  el agua. La luz sube de las raíces al tronco y a la copa. Comparte encuadre con las pinturas de arte/e/ (se hornean de aquí):
   el árbol se describe en las mismas coordenadas de 800 x 700.
 
   Las redes son las luciérnagas que ya están en el HTML; aquí solo suben chispas.
@@ -15,7 +15,7 @@ import {
 } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, perfilPor, geometriaLoma, crearLoma, crearPasto,
-  cuadroInstanciado, GLSL_REFLEJO, radial, hoja, ovalo,
+  crearRojos, cuadroInstanciado, GLSL_REFLEJO, radial, hoja, ovalo,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -27,7 +27,7 @@ const FOLLAJES = [
   ['#3F2466', '#5A347C', '#7A4A94', '#9C62AA'],
   ['#74397F', '#A45494', '#CC76AA', '#EC9CC0'],
   ['#B75E98', '#E184B0', '#F4A6C0', '#FBD3E2'],
-  ['#EE9DBE', '#F9CBDA', '#FFF1F4', '#FFE9B8'],
+  ['#EE9DBE', '#F9CBDA', '#FFEFF2', '#FFE6D2'],
 ];
 
 /* Macizo de hojas y flores que dan luz: las de arriba más claras, borde desflecado. */
@@ -187,7 +187,7 @@ void main() {
 `;
 const FRAGMENTO_HEBRA = /* glsl */`
 uniform vec3 uOscuro, uMedio, uFilo, uLuzViva;
-uniform float uTiempo, uBrillo, uAlfa, uPulso;
+uniform float uTiempo, uBrillo, uAlfa, uPulso, uAlPie;
 uniform sampler2D uRuido;
 varying vec4 vCinta;
 void main() {
@@ -197,12 +197,14 @@ void main() {
   float redondo = sqrt(max(0.0, 1.0 - l * l));
   vec3 c = mix(uOscuro, uMedio, smoothstep(0.1, 1.0, redondo * (0.55 + 0.9 * veta)));
   /* La luz de la copa perfila un solo borde: da volumen. */
-  c = mix(c, uFilo, smoothstep(0.45, 0.92, l) * 0.75);
+  c = mix(c, uFilo, smoothstep(0.45, 0.92, l) * 0.62);
+  /* La luz nace del suelo: el pie del tronco se enciende y hacia arriba queda en sombra. */
+  c = mix(c, vec3(0.98, 0.66, 0.60), exp(-pow((camino - 0.29) / 0.09, 2.0)) * uAlPie * (0.25 + 0.75 * redondo));
   float pulso = exp(-pow((fract(camino * 1.45 - uTiempo * 0.17) - 0.5) * 7.0, 2.0));
   c = mix(c, uLuzViva, clamp(uBrillo + pulso * uPulso, 0.0, 1.0) * redondo);
   float a = (1.0 - smoothstep(0.82, 1.0, abs(l))) * uAlfa;
 #ifdef REFLEJO
-  a *= 0.3;
+  a *= 0.5;
 #endif
   gl_FragColor = vec4(c, a);
 }
@@ -225,7 +227,7 @@ void main() {
   c += vec3(0.16, 0.10, 0.08) * pulso;
   float a = 0.56 * (1.0 - smoothstep(0.35, 1.0, l + (veta - 0.5) * 0.35));
 #ifdef REFLEJO
-  a *= 0.28;
+  a *= 0.42;
 #endif
   gl_FragColor = vec4(c, a);
 }
@@ -319,7 +321,7 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     uniforms: Object.assign({ uTam: comunes.uTam, uTiempo: comunes.uTiempo, uRuido: comunes.uRuido }, extra),
   }, orden);
   const color = (hex) => ({ value: aColor(hex) });
-  const hebras = ({ oscuro, medio, filo, viva = '#FFE9B8', brillo = 0, pulso = 0.75, alfa = 1 }, orden, reflejo) => base.poner(new THREE.BufferGeometry(), {
+  const hebras = ({ oscuro, medio, filo, viva = '#FFE9B8', brillo = 0, pulso = 0.75, alfa = 1, alPie = 0 }, orden, reflejo) => base.poner(new THREE.BufferGeometry(), {
     vertexShader: VERTICE_HEBRA,
     fragmentShader: FRAGMENTO_HEBRA,
     defines: reflejo ? { REFLEJO: 1 } : {},
@@ -327,6 +329,7 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
       uTam: comunes.uTam, uTiempo: comunes.uTiempo, uRuido: comunes.uRuido, uLinea,
       uOscuro: color(oscuro), uMedio: color(medio), uFilo: color(filo), uLuzViva: color(viva),
       uBrillo: { value: brillo }, uPulso: { value: pulso }, uAlfa: { value: alfa },
+      uAlPie: { value: alPie },
     },
   }, orden);
   const lobulosDe = (orden, reflejo) => base.poner(new THREE.BufferGeometry(), {
@@ -355,13 +358,13 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
   const reflejos = {
     lobulos: lobulosDe(8, true),
     copa: crearLaminas(base, follaje, [2, 2], 9, uLinea),
-    tronco: hebras({ oscuro: '#241544', medio: '#6A4282', filo: '#D98AB8', pulso: 0.4 }, 10, true),
+    tronco: hebras({ oscuro: '#241544', medio: '#6A4282', filo: '#D98AB8', pulso: 0.4, alPie: 0.6 }, 10, true),
     raices: hebras({ oscuro: '#5A3A6E', medio: '#C08AA0', filo: '#F4A6C0', brillo: 0.35 }, 11, true),
   };
 
   const aereasAtras = hebras({ oscuro: '#4A2F6C', medio: '#8A5C92', filo: '#C88AB8', brillo: 0.06, alfa: 0.85 }, 12);
   const lobulos = lobulosDe(13);
-  const tronco = hebras({ oscuro: '#1F1140', medio: '#6A4282', filo: '#EBA0C4', pulso: 0.42 }, 14);
+  const tronco = hebras({ oscuro: '#170B33', medio: '#5E3672', filo: '#EBA0C4', pulso: 0.36, alPie: 0.6 }, 14);
   const venas = hebras({ oscuro: '#7A5070', medio: '#E8C77E', filo: '#F4A6C0', brillo: 0.25 }, 15);
   const raices = hebras({ oscuro: '#4C2F60', medio: '#9A6A9C', filo: '#F4A6C0', brillo: 0.12 }, 16);
   const hilos = hebras({ oscuro: '#B8845E', medio: '#F2D08C', filo: '#FBD3E2', brillo: 0.45 }, 17);
@@ -373,6 +376,7 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
   }, 20);
   const orilla = crearLoma(base, { arriba: '#2A1D55', abajo: '#100C28', bruma: '#100C28', filo: '#9C62A6', fuerza: 0.8, sol: uSol }, 21);
   const juncos = crearPasto(base, { raiz: '#130F2E', punta: '#4A3274', encendida: '#E29ABE' }, 22);
+  const rojos = crearRojos({ comunes, poner: base.poner, movil }, 23);
 
   let nivelParticulas = 1;
   const cuantos = { estrellas: 0, chispas: 0 };
@@ -420,6 +424,7 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     medirCopa(P);
     medirCielo(P);
     medirOrilla(P);
+    rojos.medir(P);
     ajustarCuantos();
   }
 
@@ -462,9 +467,10 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     });
     /* Hilos de oro enredados en el tronco. */
     [346, 378, 404, 428, 456].forEach((x, i) => {
-      const fin = 400 + (x - 400) * 2.3;
-      tira('hilos', cubica([[x + (x - 400) * 0.5, 614], [400 - (x - 400) * 0.8, 500], [400 + (x - 400) * 1.6, 372], [fin, 190 + i * 12]], 30).map(en),
-        3.6, 1, 0.3, 0.45);
+      /* Ceñidos al tronco: se cruzan en la cintura y se abren al llegar a la copa. */
+      const fin = 400 + (x - 400) * 1.25;
+      tira('hilos', cubica([[x + (x - 400) * 0.5, 614], [400 + (x - 400) * 0.12, 510], [400 + (x - 400) * 0.9, 380], [fin, 236 + i * 8]], 30)
+        .map(([u, v], k) => en([u + Math.sin(k * 0.42 + i * 1.9) * 7, v])), 3.8, 1, 0.3, 0.45);
     });
 
     /* Raíces que salen del pie y se reparten por la isla; la luz va de la punta al tronco. */
@@ -599,20 +605,23 @@ export function crearArbol({ escena, seccion, ancla, movil }) {
     medir,
     actualizar(t, dt, viento) {
       base.avanzar(dt, viento);
+      rojos.mirar();
     },
     /* Instante fijo: la luz a media raíz y ninguna estrella fugaz cruzando. */
     quieto() {
       comunes.uTiempo.value = 4;
       comunes.uViento.value = 0.5;
       comunes.uDeriva.value = 2;
+      rojos.mirar();
     },
     tocar: () => false,
     calidad(nivel) {
       nivelParticulas = nivel.particulas;
       Object.values(reflejos).forEach((r) => { r.visible = nivel.reflejo; });
+      rojos.calidad(nivel);
       ajustarCuantos();
     },
-    info: () => ({ clima: 'arbol', petalos: chispas.geometry.instanceCount, tiempo: Number(comunes.uTiempo.value.toFixed(2)) }),
+    info: () => ({ clima: 'arbol', petalos: chispas.geometry.instanceCount, rojos: rojos.cuantos(), tiempo: Number(comunes.uTiempo.value.toFixed(2)) }),
     destruir() {
       base.destruir();
     },

@@ -1,14 +1,10 @@
 /* C · Túnel de glicinas: carrusel de TikTok. El reproductor solo se carga al tocar, y uno a la vez. */
-import { el, svg, icono, enlace, vaciar } from '../dom.js';
+import { el, icono, enlace, vaciar } from '../dom.js';
 
 const ESPERA = 8000;
 
 function lotoPortada() {
-  const petalo = 'M0 0C-20 -10 -18 -40 0 -54C18 -40 20 -10 0 0Z';
-  return svg('svg', { clase: 'portada__loto', viewBox: '-48 -58 96 72', 'aria-hidden': 'true', focusable: 'false' }, [
-    ...[-72, 72, -38, 38, 0].map((giro) => svg('path', { d: petalo, fill: '#F4A6C0', stroke: '#9A2F5C', 'stroke-width': 1.2, transform: `rotate(${giro})` })),
-    svg('ellipse', { cx: 0, cy: 4, rx: 34, ry: 7, fill: '#8FAE93' }),
-  ]);
+  return el('img', { clase: 'portada__loto', src: 'arte/a/loto.webp', width: '260', height: '160', alt: '', loading: 'lazy' });
 }
 
 export function pintarVideos({ videos }) {
@@ -59,7 +55,7 @@ export function pintarVideos({ videos }) {
     }
     hueco.appendChild(portada);
 
-    marco.appendChild(el('img', { clase: 'marco__ramas', src: 'arte/c/marco.svg', width: '320', height: '90', alt: '', loading: 'lazy' }));
+    marco.appendChild(el('img', { clase: 'marco__ramas', src: 'arte/c/marco.webp', width: '640', height: '300', alt: '', loading: 'lazy' }));
     marco.appendChild(hueco);
     marco.appendChild(el('div', { clase: 'pie-marco' }, [
       el('p', { texto: video.titulo }),

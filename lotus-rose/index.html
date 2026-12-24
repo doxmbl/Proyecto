@@ -61,9 +61,15 @@
     <!-- A · Lago del loto · amanecer -->
     <section class="lugar lugar--a" id="inicio" aria-labelledby="t-inicio">
       <div class="lago" aria-hidden="true">
-        <img class="lago__agua" src="arte/a/agua.svg" width="1200" height="900" alt="">
-        <img class="lago__montes" src="arte/a/montes.svg" width="1200" height="220" alt="">
-        <img class="lago__sauce" src="arte/a/sauce.svg" width="420" height="720" alt="" fetchpriority="high">
+        <picture>
+          <source media="(max-aspect-ratio: 9/10)" srcset="arte/a/agua-movil.webp">
+          <img class="lago__agua" src="arte/a/agua-ancha.webp" width="1440" height="750" alt="">
+        </picture>
+        <picture>
+          <source media="(min-width: 900px)" srcset="arte/a/montes-ancho.svg">
+          <img class="lago__montes" src="arte/a/montes.svg" width="1200" height="220" alt="">
+        </picture>
+        <img class="lago__sauce" src="arte/a/sauce.webp" width="420" height="720" alt="" fetchpriority="high">
       </div>
       <div class="lugar__cuerpo">
         <div class="nombre">
@@ -75,10 +81,10 @@
           </svg>
         </div>
         <div class="escenario-a" aria-hidden="true">
-          <img class="lago__capullos" src="arte/a/capullos.svg" width="260" height="118" alt="">
-          <img class="lago__orilla" src="arte/a/orilla.svg" width="420" height="110" alt="">
+          <img class="lago__capullos" src="arte/a/capullos.webp" width="260" height="118" alt="">
+          <img class="lago__orilla" src="arte/a/orilla.webp" width="420" height="110" alt="">
           <div class="caballo-caja" data-caballo></div>
-          <img class="lago__loto" src="arte/a/loto.svg" width="260" height="160" alt="">
+          <img class="lago__loto" src="arte/a/loto.webp" width="260" height="160" alt="">
           <div class="pajas"><i></i><i></i><i></i></div>
         </div>
         <div class="velo velo--a">
@@ -99,10 +105,28 @@
     <section class="lugar lugar--b" id="donadores" aria-labelledby="t-donadores">
       <div class="escena-caja" aria-hidden="true">
         <div class="escena">
-          <img class="bosque__fondo" src="arte/b/bosque.svg" width="1200" height="700" alt="" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/fondo-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/fondo-tableta.avif">
+            <source type="image/avif" srcset="arte/b/fondo-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/fondo-movil.webp">
+            <img class="bosque__fondo" src="arte/b/fondo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
           <div class="caballo-caja caballo-caja--b" data-caballo></div>
-          <img class="bosque__suelo" src="arte/b/suelo.svg" width="1200" height="240" alt="" loading="lazy" decoding="async">
-          <img class="bosque__rama" src="arte/b/rama.svg" width="600" height="320" alt="" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/suelo-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/suelo-tableta.avif">
+            <source type="image/avif" srcset="arte/b/suelo-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/suelo-movil.webp">
+            <img class="bosque__suelo" src="arte/b/suelo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/rama-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/rama-tableta.avif">
+            <source type="image/avif" srcset="arte/b/rama-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/rama-movil.webp">
+            <img class="bosque__rama" src="arte/b/rama-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
         </div>
       </div>
       <div class="lugar__cuerpo">
@@ -123,8 +147,20 @@
     <section class="lugar lugar--c" id="videos" aria-labelledby="t-videos">
       <div class="escena-caja" aria-hidden="true">
         <div class="escena">
-          <img class="tunel__arcos" src="arte/c/arcos.svg" width="800" height="1100" alt="" loading="lazy" decoding="async">
-          <img class="tunel__sendero" src="arte/c/sendero.svg" width="800" height="220" alt="" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arcos-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/c/arcos-tableta.avif">
+            <source type="image/avif" srcset="arte/c/arcos-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arcos-movil.webp">
+            <img class="tunel__arcos" src="arte/c/arcos-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/sendero-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/c/sendero-tableta.avif">
+            <source type="image/avif" srcset="arte/c/sendero-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/c/sendero-movil.webp">
+            <img class="tunel__sendero" src="arte/c/sendero-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
           <div class="caballo-caja caballo-caja--c" data-caballo></div>
         </div>
       </div>
@@ -147,7 +183,13 @@
       <div class="escena-caja" aria-hidden="true">
         <div class="escena">
           <div class="colinas__sol"></div>
-          <img class="colinas__perfil" src="arte/d/colinas.svg" width="1200" height="620" alt="" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/colinas-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/d/colinas-tableta.avif">
+            <source type="image/avif" srcset="arte/d/colinas-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/d/colinas-movil.webp">
+            <img class="colinas__perfil" src="arte/d/colinas-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
           <div class="caballo-caja caballo-caja--d" data-caballo></div>
           <div class="flamboyan-petalos"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
@@ -176,9 +218,27 @@
         <div class="escena">
           <img class="noche__estrellas" src="arte/e/estrellas.svg" width="800" height="600" alt="" loading="lazy" decoding="async">
           <div class="aurora aurora--1"></div><div class="aurora aurora--2"></div><div class="aurora aurora--3"></div>
-          <img class="noche__orilla" src="arte/e/orilla.svg" width="1200" height="340" alt="" loading="lazy" decoding="async">
-          <img class="noche__reflejo" src="arte/e/arbol.svg" width="800" height="700" alt="" loading="lazy" decoding="async">
-          <img class="noche__arbol" src="arte/e/arbol.svg" width="800" height="700" alt="" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/orilla-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/orilla-tableta.avif">
+            <source type="image/avif" srcset="arte/e/orilla-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/orilla-movil.webp">
+            <img class="noche__orilla" src="arte/e/orilla-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/reflejo-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/reflejo-tableta.avif">
+            <source type="image/avif" srcset="arte/e/reflejo-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/reflejo-movil.webp">
+            <img class="noche__reflejo" src="arte/e/reflejo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
+          <picture>
+            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/arbol-movil.avif">
+            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/arbol-tableta.avif">
+            <source type="image/avif" srcset="arte/e/arbol-ancha.avif">
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/arbol-movil.webp">
+            <img class="noche__arbol" src="arte/e/arbol-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
+          </picture>
           <div class="caballo-caja caballo-caja--e" data-caballo></div>
         </div>
       </div>

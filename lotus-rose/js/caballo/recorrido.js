@@ -4,7 +4,7 @@
 
   Solo interpola las poses aprobadas (poses.js): aquí no se dibuja nada nuevo.
 */
-import { POSES, mezclar, conCabeza } from './poses.js';
+import { POSES, CICLOS, mezclar, cicloEn, conCabeza } from './poses.js';
 import { posar } from './silueta.js';
 import { el } from '../dom.js';
 import { quieto, alCambiarMovimiento } from '../estado.js';
@@ -38,16 +38,16 @@ function crearMarcha() {
     ['paso', 'galope', 'tumbado'].forEach((clave) => { m[clave] = acercar(m[clave], aire === clave ? 1 : 0, dt); });
     const giro = (2 / VUELTA) * dt;
     m.mira += Math.max(-giro, Math.min(giro, mira - m.mira));
-    m.fase = m.paso || m.galope ? m.fase + dt * (1.2 + m.galope * 1.1) : 0;
+    /* Vueltas por segundo: del paso tranquilo al galope de cuento, algo más lento que el de verdad. */
+    m.fase = m.paso || m.galope ? m.fase + dt * (0.95 + m.galope * 0.85) : 0;
     m.cambiando = m.mira !== mira || ['paso', 'galope', 'tumbado'].some((c) => m[c] !== (aire === c ? 1 : 0));
   };
   /* Quieto del todo devuelve la pose tal cual, sin restos de la interpolación. */
   m.pose = () => {
-    const u = 0.5 - 0.5 * Math.cos(2 * Math.PI * m.fase);
     let pose = POSES.reposo;
-    if (m.paso) pose = mezclar(pose, mezclar(POSES.reposo, POSES.paso, u), m.paso);
-    /* Galope: del recogido (cerca del paso) al extendido en el aire. */
-    if (m.galope) pose = mezclar(pose, mezclar(POSES.paso, POSES.galope, 0.35 + 0.65 * u), m.galope);
+    /* Paso: una mano, la otra. Galope: empuje, extendido en el aire, manos al suelo y recogido. */
+    if (m.paso) pose = mezclar(pose, cicloEn(CICLOS.paso, m.fase), m.paso);
+    if (m.galope) pose = mezclar(pose, cicloEn(CICLOS.galope, m.fase), m.galope);
     return mezclar(pose, POSES.tumbado, m.tumbado);
   };
   return m;
@@ -134,7 +134,7 @@ export function iniciarRecorrido(caballos) {
     const suelo = escena ? escena.clientHeight - hueco.offsetTop - hueco.offsetHeight : 0;
     const recorrido = Math.max(1, noche.seccion.offsetHeight - window.innerHeight);
     const bajado = acotar(-noche.seccion.getBoundingClientRect().top / recorrido);
-    const alzada = escena ? Math.max(0, escena.clientHeight * 0.38 - suelo) * (1 - suavizar(bajado)) : 0;
+    const alzada = escena ? Math.max(0, escena.clientHeight * 0.34 - suelo) * (1 - suavizar(bajado)) : 0;
     if (cruce === null) {
       mover(hueco, salida, -alzada);
       pintar(noche, POSES.reposo, -1, 'reposo');

@@ -13,7 +13,7 @@ import { quieto as sinMovimiento } from '../estado.js';
 import { THREE, GLSL_PANTALLA, cintas, cuadros, cambiarGeometria, azarCon } from './comun.js';
 import {
   acotar, crearBase, crearLaminas, geometriaLaminas, crearFigura, crearPetalos, geometriaPetalos,
-  tira, degradado, radial, hoja, ovalo,
+  crearRojos, tira, degradado, radial, hoja, ovalo,
 } from './clima-comun.js';
 
 /* Dónde monta el integrador este clima. */
@@ -520,6 +520,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
   const zorro = crearFigura(base, mapaZorro, 22);
   const oreja = crearFigura(base, mapaOreja, 23);
   const petalos = crearPetalos(base, { colores: ['#8E73C4', '#CBB6EC', '#F6E4F4'], muesca: 0.15 }, 24);
+  const rojos = crearRojos({ comunes, poner: base.poner, movil }, 25);
 
   let P = null;
   let reloj = 0;
@@ -551,6 +552,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
       { x: W * 0.72 - ancho / 2, y: -H * 0.02, w: ancho * 0.8, h: H * 0.82, dato: 1 },
     ]));
     medirArcos(P);
+    rojos.medir(P);
 
     cuantosPetalos = Math.round(66 / (movil ? 3 : 1));
     const azar = azarCon(87);
@@ -680,6 +682,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
 
   function animar(t, segundos) {
     base.hora(t);
+    rojos.mirar();
     uAvance.value = avance;
     /* Lo que ya quedó atrás no se pinta. */
     arcos.forEach((arco) => {
@@ -733,6 +736,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     calidad(nivel) {
       nivelParticulas = nivel.particulas;
       haces.visible = nivel.reflejo;
+      rojos.calidad(nivel);
       arcos.forEach((arco) => {
         /* En calidad baja se quitan los racimos enredados en los pies, que van al final de la lista. */
         arco.racimos.geometry.instanceCount = nivel.particulas < 0.4 ? Math.ceil(arco.cuantos * 0.86) : arco.cuantos;
@@ -741,6 +745,7 @@ export function crearGlicinas({ escena, seccion, ancla, movil }) {
     },
     info: () => ({
       clima: 'glicinas', avance: Number((avance || 0).toFixed(3)), petalos: petalos.objeto.geometry.instanceCount, toques,
+      rojos: rojos.cuantos(),
     }),
     destruir() {
       seccion.removeEventListener('click', alClic);

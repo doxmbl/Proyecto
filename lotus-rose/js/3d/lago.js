@@ -6,7 +6,8 @@
   quieto() y destruir().
 */
 import { colorEn } from '../dia.js';
-import { THREE, texturaRuido, aColor, suave } from './comun.js';
+import { THREE, texturaRuido, aColor, suave, material, malla } from './comun.js';
+import { crearRojos } from './clima-comun.js';
 import { crearAgua } from './lago-agua.js';
 import { crearFlora } from './lago-flora.js';
 import { crearSauce } from './lago-sauce.js';
@@ -90,6 +91,17 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
   const sauce = crearSauce(ctx);
   const luz = crearLuz(ctx);
   const partes = [agua, flora, sauce, luz];
+  /* En directo, los pétalos del flamboyán llegan hasta aquí. */
+  let petalosRojos = null;
+  const rojos = crearRojos({
+    comunes,
+    movil,
+    poner(geometria, opciones, orden) {
+      petalosRojos = malla(geometria, material(opciones), orden);
+      grupo.add(petalosRojos);
+      return petalosRojos;
+    },
+  }, 18);
 
   let reloj = 0; // segundos que se ha visto la escena: marca el momento de la portada
   let gota = 0;
@@ -116,7 +128,7 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
       sauce: de('.lago__sauce'),
       nombre: medirNombre(seccion.querySelector('h1'), origen),
     };
-    /* Base del loto central, en el mismo punto que en arte/a/loto.svg. */
+    /* Base del loto central, en el mismo punto que en arte/a/loto.webp. */
     base = { x: loto.x + (loto.w * 130) / 260, y: loto.y + (loto.h * 136) / 160 };
     P.base = base;
     P.f = Math.max(280, (base.y - P.hor) / ELEVACION);
@@ -139,6 +151,7 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
     sombra.value.set((P.nombre.x0 + P.nombre.x1) / 2, (P.nombre.y0 + P.nombre.y1) / 2,
       (P.nombre.x1 - P.nombre.x0) / 2 + 14, (P.nombre.y1 - P.nombre.y0) / 2 + 8);
     partes.forEach((p) => p.medir(P));
+    rojos.medir({ W: P.W, H: P.H, chico: Math.max(0.74, Math.min(1.3, Math.min(P.W, P.H) / 560)) });
   }
 
   function pintarHora(t) {
@@ -157,6 +170,7 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
   }
 
   function animar(t) {
+    rojos.mirar();
     const abre = 1 - (1 - Math.min(1, Math.max(0, (reloj - 0.15) / 2.6))) ** 3;
     const lento = Math.min(1, reloj / 24);
     flora.uAbre.value.set(
@@ -200,10 +214,13 @@ export function crearLago({ escena, camara, seccion, ancla, imagenes, movil }) {
     calidad(nivel, densidadReal) {
       densidad = densidadReal;
       partes.forEach((p) => p.calidad(nivel));
+      rojos.calidad(nivel);
     },
-    info: () => ({ momento: reloj > 6 ? 'fin' : 'escribiendo', ondas: agua.ondas() }),
+    info: () => ({ momento: reloj > 6 ? 'fin' : 'escribiendo', ondas: agua.ondas(), rojos: rojos.cuantos() }),
     destruir() {
       partes.forEach((p) => p.destruir());
+      petalosRojos.geometry.dispose();
+      petalosRojos.material.dispose();
       ruido.dispose();
       escena.remove(grupo);
     },

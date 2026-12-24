@@ -24,7 +24,12 @@ export async function montar({ modulo, fabrica, nivel = 'alta', movil }) {
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera();
   ancla.appendChild(lienzo);
-  const clima = mod[fabrica]({ escena, camara, seccion, ancla, imagenes: {}, movil: movil ?? window.innerWidth < 768 });
+  const imagenes = {};
+  for (const [nombre, selector] of Object.entries(MONTAJE.imagenes)) {
+    imagenes[nombre] = seccion.querySelector(selector);
+    await imagenes[nombre].decode();
+  }
+  const clima = mod[fabrica]({ escena, camara, seccion, ancla, imagenes, movil: movil ?? window.innerWidth < 768 });
   const limpiezas = [];
   let anterior = 0;
   let cuadros = 0;

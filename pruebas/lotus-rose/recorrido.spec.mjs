@@ -145,13 +145,17 @@ test('ni galopando, ni del revés, ni cruzando la noche se sale de la pantalla',
   expect(await anchoSobrante(page)).toBe(0);
 });
 
-test('las cuatro poses caben en su lienzo, mirando a un lado y al otro', async ({ page }) => {
+test('las poses y los ciclos enteros caben en su lienzo, mirando a un lado y al otro', async ({ page }) => {
   await abrir(page);
   const fuera = await page.evaluate(async () => {
     const { crearSilueta, posar } = await import('/js/caballo/silueta.js');
-    const { POSES } = await import('/js/caballo/poses.js');
+    const { POSES, CICLOS, cicloEn } = await import('/js/caballo/poses.js');
     const salida = [];
-    for (const [nombre, pose] of Object.entries(POSES)) {
+    const todas = Object.entries(POSES);
+    Object.keys(CICLOS).forEach((aire) => {
+      for (let i = 0; i < 16; i += 1) todas.push([`${aire}-${i}`, cicloEn(CICLOS[aire], i / 16)]);
+    });
+    for (const [nombre, pose] of todas) {
       for (const lado of [1, -1]) {
         const dibujo = crearSilueta(pose, `caja-${nombre}-${lado}`);
         posar(dibujo, pose, lado);
