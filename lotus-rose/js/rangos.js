@@ -42,7 +42,7 @@ const DIBUJOS = {
   ],
   /* Cerrado: una gota con sus sépalos. */
   capullo: () => [
-    trazo('M20 33V38', 'none', HOJA, 2.6),
+    trazo('M20 33V39', 'none', HOJA, 2.6),
     trazo('M20 3C29 12 33 19 31 25C29 31 25 33 20 33C15 33 11 31 9 25C7 19 11 12 20 3Z', '#F4A6C0'),
     trazo('M20 4C14 14 14 24 20 32C26 24 26 14 20 4Z', '#FBCBDA', VINO, 1),
     trazo('M8 24C10 32 15 36 20 36C25 36 30 32 32 24C28 29 24 30 20 30C16 30 12 29 8 24Z', '#BFDDBE', HOJA, 1.3),
@@ -54,8 +54,8 @@ const DIBUJOS = {
   ],
   /* Loto de perfil: siete pétalos con borde dorado. */
   'loto-dorado': () => [
-    ...corona([-78, 78, -52, 52, -26, 26, 0], 20, 31, (giro) => trazo('M20 31C13 25 13 14 20 7C27 14 27 25 20 31Z', '#FBCBDA', ORO, 1.8, giro)),
-    trazo('M7 34Q20 41 33 34Q20 31 7 34Z', '#E8C77E', ORO, 1.2),
+    ...corona([-74, 74, -50, 50, -25, 25, 0], 20, 31, (giro) => trazo('M20 31C13.5 26 13.5 17 20 11C26.5 17 26.5 26 20 31Z', '#FBCBDA', ORO, 1.5, giro)),
+    trazo('M7 34Q20 41 33 34Q20 31 7 34Z', '#E8C77E', ORO, 1.3),
   ],
   /* Siete pétalos dobles dentro de un aro. */
   'loto-eterno': () => [

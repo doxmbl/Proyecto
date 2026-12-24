@@ -57,7 +57,7 @@ test.describe('nivel de seguidores', () => {
   const casos = [
     [1000, 'Nivel 1', 'Faltan 1,000 para el nivel 2 (meta: 5,000)'],
     [2000, 'Nivel 2', 'Faltan 1,000 para el nivel 3 (meta: 5,000)'],
-    [4999, 'Nivel 4', 'Faltan 1 para el nivel 5 (meta: 5,000)'],
+    [4999, 'Nivel 4', 'Falta 1 para el nivel 5 (meta: 5,000)'],
     [5000, 'Nivel 5', '¡Meta de 5,000 cumplida!'],
   ];
   for (const [cifra, nivel, nota] of casos) {

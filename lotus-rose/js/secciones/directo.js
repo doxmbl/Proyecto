@@ -92,8 +92,8 @@ export function pintarDirecto({ directo, horario }) {
   document.querySelector('.en-vivo').hidden = !directo.enVivo;
 
   if (directo.enVivo) {
-    document.querySelector('[data-estado]').textContent = 'Está pasando ahora.';
-    document.querySelector('[data-al-directo]').textContent = 'Estoy en directo: entrar';
+    document.querySelector('[data-estado]').textContent = 'Estoy en vivo ahora mismo.';
+    document.querySelector('[data-al-directo]').textContent = '¡Estoy en directo! Entra';
   }
 
   vaciar(document.querySelector('[data-pantalla]'));

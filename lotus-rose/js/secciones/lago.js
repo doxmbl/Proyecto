@@ -60,7 +60,7 @@ export function pintarLago({ perfil, seguidores }) {
       caja.appendChild(el('p', {
         clase: 'nota',
         texto: nivel.siguiente
-          ? `Faltan ${numero(nivel.siguiente - seguidores.cifra)} para el nivel ${nivel.actual + 1} (meta: ${numero(seguidores.meta)})`
+          ? `${nivel.siguiente - seguidores.cifra === 1 ? 'Falta' : 'Faltan'} ${numero(nivel.siguiente - seguidores.cifra)} para el nivel ${nivel.actual + 1} (meta: ${numero(seguidores.meta)})`
           : `¡Meta de ${numero(seguidores.meta)} cumplida!`,
       }));
     }

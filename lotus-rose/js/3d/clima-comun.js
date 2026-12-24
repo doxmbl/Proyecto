@@ -33,8 +33,13 @@ float sacudida(vec2 q, float t) {
 }
 float destello(vec2 q, float t) {
   float e = t - uSacude.w;
-  if (e < 0.0 || e > 1.6) return 0.0;
-  return smoothstep(0.0, 0.1, e) * exp(-e * 3.0) * uSacudeMas.y * cercaSacudida(q);
+  if (e < 0.0 || e > 2.4) return 0.0;
+  /* La luz prende donde se toca y recorre la copa como una onda. */
+  float d = distance(q, uSacude.xy) / max(uSacude.z, 1.0);
+  float frente = (d - e * 1.15) * 2.8;
+  float onda = exp(-frente * frente) * (1.0 - smoothstep(1.2, 2.2, d)) * exp(-e * 0.7);
+  float foco = exp(-d * d * 5.0) * exp(-e * 1.9);
+  return smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(1.8, 2.4, e)) * (onda + foco * 0.8) * uSacudeMas.y;
 }
 `;
 
@@ -156,7 +161,7 @@ void main() {
   if (c.a < 0.012) discard;
   c.rgb *= uTinte * vAire.x;
   c.rgb = mix(c.rgb, uNiebla * c.a, vAire.y);
-  c.rgb += vec3(1.0, 0.82, 0.55) * vDestello * 0.7 * c.a;
+  c.rgb += vec3(1.0, 0.74, 0.36) * vDestello * 0.5 * c.a;
 #ifdef REFLEJO
   c *= 0.46;
 #endif
@@ -360,15 +365,15 @@ export function crearPetalos(base, { colores, muesca }, orden) {
 
 /* ───── Árboles que responden: se sacuden y sueltan sus hojas o flores desde donde se tocan ───── */
 export const HOJAS = {
-  sauce: { a: '#86BC8C', b: '#EAF7CE', muesca: 0, ancho: 0.45 },
+  sauce: { a: '#8CC790', b: '#F1FBD6', muesca: 0, ancho: 0.5, tam: 1.3 },
   cerezo: { a: '#D4487F', b: '#FFD6E4', muesca: 0.6, ancho: 1 },
   roble: { a: '#4F7044', b: '#BCCB7A', muesca: 0, ancho: 0.78 },
-  glicina: { a: '#7657BC', b: '#DCC9F4', muesca: 0.15, ancho: 0.95 },
+  glicina: { a: '#5A34A8', b: '#C9A6F2', muesca: 0.15, ancho: 0.95, tam: 1.2 },
   jacaranda: { a: '#7E62BC', b: '#E2D2F6', muesca: 0.1, ancho: 0.9 },
   flamboyan: { a: '#B3202C', b: '#FF8A52', muesca: 0.35, ancho: 0.8 },
-  luz: { a: '#FFCE78', b: '#FFF8E6', muesca: 0.4, ancho: 0.85, luz: 1 },
+  luz: { a: '#FFCE78', b: '#FFF8E6', muesca: 0.4, ancho: 0.85, luz: 1, tam: 1.15 },
 };
-const VIDA_HOJA = 3.4; // s
+const VIDA_HOJA = 4.2; // s
 export const MAX_HOJAS = { escritorio: 72, movil: 24 };
 
 /* Todo el vuelo se calcula en la tarjeta: desde JavaScript solo se apunta dónde y cuándo nacen. */
@@ -390,8 +395,8 @@ void main() {
   e = max(e, 0.0);
   float freno = (1.0 - exp(-e * 3.0)) / 3.0;
   vec2 p = aNace.xy + aSale.xy * freno;
-  p.x += (14.0 + 52.0 * uViento) * e * e * 0.32 + sin(e * 3.1 + aSale.z) * 12.0 * min(e, 1.0);
-  p.y += (92.0 + 34.0 * sin(aSale.z * 3.0)) * (e - (1.0 - exp(-e * 2.0)) / 2.0);
+  p.x += (14.0 + 52.0 * uViento) * e * e * 0.32 + sin(e * 2.5 + aSale.z) * 20.0 * min(e, 1.0);
+  p.y += (80.0 + 26.0 * sin(aSale.z * 3.0)) * (e - (1.0 - exp(-e * 2.0)) / 2.0);
   float g = aSale.z + e * aSale.w;
   float halo = 1.0 + aLuz * 1.1;
   vec2 l = aEsquina * aNace.w * halo * viva;
@@ -454,9 +459,9 @@ function crearCaida(base, orden, max) {
       const [a, b] = colores.get(hoja);
       for (let i = 0; i < cuantas; i += 1) {
         const rumbo = (i / cuantas) * Math.PI * 2 + Math.random();
-        const fuerza = 40 + Math.random() * 90;
-        aNace.setXYZW(siguiente, x + Math.cos(rumbo) * 9, y + Math.sin(rumbo) * 9, comunes.uTiempo.value + Math.random() * 0.12 - 0.04,
-          (8.5 + Math.random() * 4) * escala);
+        const fuerza = 30 + Math.random() * 70;
+        aNace.setXYZW(siguiente, x + Math.cos(rumbo) * 14, y + Math.sin(rumbo) * 12, comunes.uTiempo.value + (i / cuantas) * 0.45 - 0.04,
+          (8.5 + Math.random() * 4) * escala * (hoja.tam || 1));
         aSale.setXYZW(siguiente, Math.cos(rumbo) * fuerza, Math.sin(rumbo) * fuerza * 0.7 - 35, Math.random() * 6.28, (Math.random() - 0.5) * 6);
         aColorA.setXYZW(siguiente, a.x, a.y, a.z, hoja.muesca);
         aColorB.setXYZW(siguiente, b.x, b.y, b.z, hoja.ancho);
@@ -501,7 +506,7 @@ export function crearArboles(base, { movil, orden, buscar }) {
     tocar(x, y) {
       const arbol = buscar(x, y);
       if (!arbol) return false;
-      sacudir(x, y, arbol, 1, movil ? 6 : 12);
+      sacudir(x, y, arbol, 1, movil ? 8 : 16);
       sacudidas += 1;
       return true;
     },

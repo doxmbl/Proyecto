@@ -61,35 +61,37 @@
   100% { transform: translate(-120px, 90px) rotate(260deg); opacity: 0; }
 }
 
-/* Efecto de habilidad: luz, un aro y cinco pétalos que salen en círculo y se apagan (0,7 s). */
+/* Efecto de habilidad: el botón florece. Luz que se abre alrededor del texto (sin taparlo) y cinco pétalos (0,7 s). */
 .habilidad { position: fixed; z-index: 25; width: 0; height: 0; pointer-events: none; }
 .habilidad > * { position: absolute; display: block; }
 .habilidad__luz {
-  left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 241, 201, 0.95), rgba(232, 199, 126, 0.75) 42%, rgba(244, 166, 192, 0.6) 68%, rgba(244, 166, 192, 0));
+  left: -120px; top: -74px; width: 240px; height: 148px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 241, 201, 0.12) 30%, rgba(255, 228, 164, 0.85) 62%, rgba(244, 166, 192, 0.5) 80%, rgba(244, 166, 192, 0));
   animation: destello 0.6s ease-out both;
 }
+/* Segunda ola de luz, más ancha y sin borde: nada que parezca un contador. */
 .habilidad__aro {
-  left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%;
-  border: 3px solid #D9A840; box-shadow: 0 0 0 2px var(--perla), 0 0 14px 2px rgba(232, 199, 126, 0.9);
+  left: -120px; top: -74px; width: 240px; height: 148px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 241, 201, 0) 68%, rgba(255, 246, 220, 0.95) 84%, rgba(232, 199, 126, 0));
   animation: aro 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 .habilidad i {
-  left: -11px; top: -11px; width: 22px; height: 22px; background: var(--rosa); border: 1.5px solid var(--vino);
+  left: -14px; top: -14px; width: 28px; height: 28px; border: 1.5px solid var(--vino);
+  background: linear-gradient(135deg, #FFE3EC, var(--rosa) 70%);
   border-radius: 100% 0 100% 0; animation: abrirse 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
-.habilidad i:nth-of-type(1) { --giro: 0deg; }
-.habilidad i:nth-of-type(2) { --giro: 72deg; }
-.habilidad i:nth-of-type(3) { --giro: 144deg; }
-.habilidad i:nth-of-type(4) { --giro: 216deg; }
-.habilidad i:nth-of-type(5) { --giro: 288deg; }
-@keyframes destello { 0% { transform: scale(0.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
-@keyframes aro { 0% { transform: scale(0.35); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+.habilidad i:nth-of-type(1) { --x: 0px; --y: -58px; --giro: 0deg; }
+.habilidad i:nth-of-type(2) { --x: 92px; --y: -30px; --giro: 62deg; }
+.habilidad i:nth-of-type(3) { --x: 66px; --y: 46px; --giro: 128deg; }
+.habilidad i:nth-of-type(4) { --x: -66px; --y: 46px; --giro: 232deg; }
+.habilidad i:nth-of-type(5) { --x: -92px; --y: -30px; --giro: 298deg; }
+@keyframes destello { 0% { transform: scale(0.72); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes aro { 0% { transform: scale(0.78); opacity: 0.9; } 100% { transform: scale(1.25); opacity: 0; } }
 @keyframes abrirse {
-  0% { transform: rotate(var(--giro)) translateY(-14px) rotate(-45deg) scale(0.4); opacity: 0; }
+  0% { transform: translate(0, 0) rotate(var(--giro)) rotate(45deg) scale(0.3); opacity: 0; }
   20% { opacity: 1; }
-  70% { opacity: 1; }
-  100% { transform: rotate(var(--giro)) translateY(-58px) rotate(-10deg) scale(0.9); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) rotate(var(--giro)) rotate(75deg) scale(0.95); opacity: 0; }
 }
 .brillo { filter: brightness(1.18) saturate(1.3); }
 

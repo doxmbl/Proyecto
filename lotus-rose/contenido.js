@@ -48,9 +48,9 @@ window.CONTENIDO = {
   perfil: {
     nombre: "Lotus Rose",
     juegos: ["Mobile Legends", "Free Fire"],
-    frase: "EJEMPLO frase de bienvenida: pasa, quédate un ratito en mi valle.",
+    frase: "EJEMPLO: pasa, quédate un ratito en mi valle.",
     usuarioTikTok: "EJEMPLO @usuario",
-    gracias: "EJEMPLO gracias: gracias por caminar conmigo hasta la noche. Este valle existe por ustedes.",
+    gracias: "EJEMPLO: gracias por caminar conmigo hasta la noche. Este valle es de ustedes.",
   },
 
   /* ---------- SEGUIDORES ----------
@@ -154,7 +154,7 @@ window.CONTENIDO = {
   ],
 
   /* ---------- MÚSICA Y CABALLO 3D ----------
-     musica: true pone en el menú un botón de flor para escuchar música suave. La música
+     musica: true pone arriba, junto al menú, un botón de flor para escuchar música suave. La música
        nunca suena sola: empieza apagada y cada visitante decide. Con false no hay botón.
      caballo3D: déjalo en false. Pon true solo después de guardar tu modelo como
        modelos/caballo.glb (menos de 1 MB y con permiso de uso comercial).

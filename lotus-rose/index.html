@@ -40,6 +40,13 @@
   <header class="barra">
     <a class="marca" href="#inicio">Lotus Rose</a>
     <a class="en-vivo" href="#directo" hidden>EN VIVO</a>
+    <button class="musica" type="button" aria-pressed="false" title="Música" hidden>
+      <span class="musica__flor">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#flor"/></svg>
+        <svg class="icono musica__nota" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#nota"/></svg>
+      </span>
+      <span class="solo-lectores">Música <span class="musica__estado" aria-hidden="true">apagada</span></span>
+    </button>
     <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu" hidden>
       <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#menu"></use></svg>
       Menú
@@ -52,10 +59,6 @@
         <li><a href="#directo">Directo</a></li>
         <li><a href="#redes">Redes</a></li>
       </ul>
-      <button class="musica" type="button" aria-pressed="false" hidden>
-        <span class="musica__flor"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#flor"/></svg></span>
-        Música <span class="musica__estado" aria-hidden="true">apagada</span>
-      </button>
       <button class="pausa" type="button" aria-pressed="false">
         <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#pausa"></use></svg>
         Pausar movimiento
@@ -140,7 +143,7 @@
       <div class="lugar__cuerpo">
         <div class="velo velo--b">
           <h2 id="t-donadores">Donadores</h2>
-          <p>Cada farolito es alguien que apoya el directo.</p>
+          <p>Cada farolito es alguien que me apoya.</p>
         </div>
         <div data-donadores></div>
       </div>
@@ -205,7 +208,7 @@
       <div class="lugar__cuerpo">
         <div class="velo velo--d">
           <h2 id="t-directo">El directo</h2>
-          <p class="estado-directo" data-estado>Aquí se ve el directo y cuándo es el próximo.</p>
+          <p class="estado-directo" data-estado>Aquí nos vemos cuando empiece el directo.</p>
         </div>
         <div data-pantalla></div>
         <svg class="hebra--d" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -253,7 +256,7 @@
       <div class="lugar__cuerpo">
         <div class="velo velo--e">
           <h2 id="t-redes">Mis redes</h2>
-          <p data-redes-texto>Cada luciérnaga abre una de mis redes.</p>
+          <p data-redes-texto>Toca una luciérnaga y sígueme.</p>
           <ul class="luciernagas" data-redes></ul>
           <p class="gracias" data-gracias hidden></p>
           <footer class="pie">
