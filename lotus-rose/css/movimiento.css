@@ -29,6 +29,7 @@
 .flamboyan-petalos i { animation: llevar 7s linear infinite; }
 .flamboyan-petalos i:nth-child(2n) { animation-delay: -3s; }
 
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 @keyframes estela {
   0% { transform: translate(-80%, 0) rotate(0); opacity: 0; }
   25% { opacity: 1; }
@@ -59,7 +60,7 @@
 }
 
 /* Con la escena 3D, las piezas de la base que no se ven dejan de animarse. */
-.con-3d .lago__sauce, .con-3d .lago__loto, .con-3d .nombre__luz, .con-3d .hebra--a path { animation: none; }
+.con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .nombre__luz, .con-clima .hebra--a path { animation: none; }
 
 /* Movimiento reducido o "Pausar movimiento": paisaje quieto, con todo en su sitio. */
 html.quieto *, html.quieto *::before, html.quieto *::after { animation: none !important; transition: none !important; }

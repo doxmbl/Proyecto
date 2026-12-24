@@ -177,22 +177,34 @@ test('lo que se desmonta deja de escuchar los cambios de movimiento', async ({ p
   expect(avisos).toBe(1);
 });
 
-test('el bucle se detiene fuera de la sección y con la pestaña oculta; 10 vueltas sin fugas', async ({ page }) => {
+test('el bucle se detiene sin escenas a la vista y con la pestaña oculta; 10 vueltas sin fugas', async ({ page }) => {
   test.setTimeout(180000);
   await con3d(page);
   await expect(lienzo(page)).toHaveAttribute('data-momento', 'fin', { timeout: 60000 });
-  const antes = [await dato(page, 'geometrias'), await dato(page, 'texturas')];
-  const irA = (y) => page.evaluate((destino) => window.scrollTo(0, destino === 'fin' ? document.body.scrollHeight : destino), y);
-
-  for (let i = 0; i < 10; i += 1) {
-    await irA('fin');
+  const mapas = () => page.evaluate(() => Array.from(document.querySelectorAll('.con-clima'), (n) => n.id).join());
+  const recuento = async () => `${await dato(page, 'geometrias')}/${await dato(page, 'texturas')}`;
+  /* Entre el directo y las redes hay un vado sin ningún paisaje en pantalla. */
+  const alVado = () => page.evaluate(() => window.scrollTo(0, document.querySelector('#redes').offsetTop - window.innerHeight - 10));
+  const arriba = () => page.evaluate(() => window.scrollTo(0, 0));
+  const vuelta = async () => {
+    await alVado();
+    await expect.poll(mapas, { timeout: 30000 }).toBe('directo,redes');
     await expect(lienzo(page)).toHaveAttribute('data-bucle', 'no');
-    await irA(0);
+    await arriba();
+    await expect.poll(mapas, { timeout: 30000 }).toBe('inicio');
     await expect(lienzo(page)).toHaveAttribute('data-bucle', 'si');
-  }
-  const cuadros = await dato(page, 'cuadros');
-  await expect.poll(() => dato(page, 'cuadros'), { timeout: 30000 }).toBeGreaterThan(cuadros);
-  expect([await dato(page, 'geometrias'), await dato(page, 'texturas')]).toEqual(antes);
+    await expect(lienzo(page)).toHaveAttribute('data-clima', 'lago');
+    /* Los datos del lienzo se apuntan cada diez fotogramas. */
+    const cuadros = await dato(page, 'cuadros');
+    await expect.poll(() => dato(page, 'cuadros'), { timeout: 30000 }).toBeGreaterThan(cuadros + 10);
+  };
+
+  await vuelta();
+  const antes = await recuento();
+  for (let i = 1; i < 10; i += 1) await vuelta();
+  expect(await recuento()).toBe(antes);
+  await expect(page.locator('canvas.lienzo3d')).toHaveCount(1);
+  expect(await page.locator('canvas.foto3d').count()).toBeLessThanOrEqual(1);
 
   const ocultar = (si) => page.evaluate((valor) => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => valor });
@@ -413,4 +425,84 @@ test('con fotogramas lentos de verdad, baja en orden hasta quedarse en la base',
   await expect(lienzo(page)).toHaveCount(0, { timeout: 60000 });
   await soloBase(page);
   expect(await page.evaluate(() => window.__niveles)).toEqual(['alta', 'sin-densidad', 'media', 'baja']);
+});
+
+/* ── Los cinco climas con un solo lienzo ── */
+
+/* Baja y sube la página a pasos cortos; en cada uno, cada escena a la vista tiene algo que enseñar. */
+const huecos = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.lugar.con-clima'))
+  .filter((s) => {
+    const ancla = s.querySelector(s.id === 'inicio' ? '.lago' : '.escena');
+    const r = ancla.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && !ancla.querySelector('canvas.lienzo3d, canvas.foto3d');
+  }).map((s) => s.id));
+
+test('recorrer la página entera dos veces: un solo contexto, sin huecos y con 3D de principio a fin', async ({ page }) => {
+  test.setTimeout(400000);
+  await page.addInitScript(() => {
+    const contextos = new Set();
+    window.__contextos = () => contextos.size;
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) {
+      if (tipo === 'webgl2') contextos.add(this);
+      return original.call(this, tipo, ...resto);
+    };
+  });
+  const problemas = vigilar(page);
+  await con3d(page);
+  const paso = 370;
+  const fin = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  const vistos = new Set();
+  const recorrido = [];
+  for (let y = 0; y < fin; y += paso) recorrido.push(y);
+  recorrido.push(fin);
+
+  for (const y of [...recorrido, ...recorrido.slice().reverse(), ...recorrido]) {
+    await page.evaluate((destino) => new Promise((listo) => {
+      window.scrollTo(0, destino);
+      requestAnimationFrame(() => requestAnimationFrame(listo));
+    }), y);
+    await page.waitForTimeout(150);
+    expect(await huecos(page), `huecos en ${y}`).toEqual([]);
+    expect(await page.locator('canvas.lienzo3d').count()).toBeLessThanOrEqual(1);
+    const clima = await page.evaluate(() => document.querySelector('canvas.lienzo3d')?.dataset.clima);
+    if (clima) vistos.add(clima);
+  }
+  expect(Array.from(vistos).sort()).toEqual(['arbol', 'cerezos', 'colinas', 'glicinas', 'lago']);
+  /* El de la sonda de WebGL2 y el del lienzo: ninguno más por muchas vueltas que se den. */
+  expect(await page.evaluate(() => window.__contextos())).toBe(2);
+  expect(problemas).toEqual([]);
+});
+
+test('el clima que queda lejos se desmonta y enseña su base; el 3D sigue en el que se ve', async ({ page }) => {
+  await con3d(page);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(lienzo(page)).toHaveAttribute('data-clima', 'arbol', { timeout: 60000 });
+  await expect(page.locator('#redes')).toHaveClass(/con-clima/, { timeout: 30000 });
+  await expect(page.locator('#inicio')).not.toHaveClass(/con-clima/);
+  await expect(page.locator('html')).toHaveClass(/con-3d/);
+  await expect(page.locator('#inicio canvas')).toHaveCount(0);
+  for (const pieza of ['.lago__loto', '.lago__sauce', '.lago__orilla']) await expect(page.locator(pieza)).toHaveCSS('opacity', '1');
+
+  /* Con "movimiento reducido" a media página se desmonta todo. */
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.con-clima')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/con-3d/);
+  await expect(page.locator('.noche__arbol')).toHaveCSS('opacity', '1');
+});
+
+test('si el módulo de un clima no llega, ese enseña su base y los demás siguen', async ({ page }) => {
+  const errores = [];
+  page.on('pageerror', (e) => errores.push(String(e)));
+  await page.route('**/js/3d/clima-b.js', (r) => r.abort());
+  await con3d(page);
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#donadores').offsetTop));
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#donadores')).not.toHaveClass(/con-clima/);
+  await expect(page.locator('.bosque__fondo')).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#videos').offsetTop));
+  await expect(lienzo(page)).toHaveAttribute('data-clima', 'glicinas', { timeout: 60000 });
+  await expect(page.locator('#videos')).toHaveClass(/con-clima/, { timeout: 30000 });
+  expect(errores).toEqual([]);
 });

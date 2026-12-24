@@ -117,6 +117,32 @@ test.describe('movimiento reducido', () => {
     expect(dato).toEqual({ reposo: true, animaciones: 0, piezas: [1, 1, 1, 1, 1] });
     expect(pedidas).toEqual([]);
   });
+
+  test('el de la noche descansa junto al agradecimiento, a la vista y sin tapar texto', async ({ page }) => {
+    await abrir(page);
+    const caja = page.locator('#redes [data-caballo]');
+    await caja.evaluate((n) => n.scrollIntoView({ block: 'center', behavior: 'auto' }));
+    await expect(caja).toBeInViewport({ ratio: 1 });
+    await expect(caja).toHaveAttribute('data-aire', 'tumbado');
+    await expect(page.locator('#redes [data-gracias]')).toBeInViewport();
+    const dato = await caja.evaluate((n) => {
+      const c = n.getBoundingClientRect();
+      const gracias = document.querySelector('#redes [data-gracias]').getBoundingClientRect();
+      const cruces = Array.from(document.querySelectorAll('#redes h2, #redes p, #redes a'))
+        .filter((t) => Array.from(t.getClientRects()).some((r) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top));
+      /* Nada lo tapa: preguntando en su centro, contesta él. */
+      n.style.setProperty('pointer-events', 'auto');
+      const encima = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+      n.style.removeProperty('pointer-events');
+      return {
+        cruces: cruces.map((t) => t.textContent), delante: Boolean(encima && n.contains(encima)),
+        oculto: Boolean(n.closest('[aria-hidden="true"]')), separacion: c.top - gracias.bottom,
+      };
+    });
+    expect(dato).toMatchObject({ cruces: [], delante: true, oculto: true });
+    expect(dato.separacion).toBeGreaterThanOrEqual(0);
+    expect(dato.separacion).toBeLessThan(80);
+  });
 });
 
 test.describe('modelo 3D opcional', () => {

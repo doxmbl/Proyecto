@@ -4,6 +4,7 @@
 */
 import { calidadForzada } from './calidad.js';
 import { quieto, movimientoReducido, alCambiarMovimiento } from '../estado.js';
+import { TRAMOS } from '../dia.js';
 
 function hayWebGL2() {
   try {
@@ -52,39 +53,97 @@ export function iniciarCaballo3D(activo, anotar) {
   cuandoLibre(montar);
 }
 
+/* Los cinco climas, de arriba abajo. Cada módulo exporta su MONTAJE y su fábrica. */
+const CLIMAS = [
+  { clave: 'lago', seccion: '#inicio', fabrica: 'crearLago', cargar: () => import('./lago.js') },
+  { clave: 'cerezos', seccion: '#donadores', fabrica: 'crearCerezos', cargar: () => import('./clima-b.js') },
+  { clave: 'glicinas', seccion: '#videos', fabrica: 'crearGlicinas', cargar: () => import('./clima-c.js') },
+  { clave: 'colinas', seccion: '#directo', fabrica: 'crearColinas', cargar: () => import('./clima-d.js') },
+  { clave: 'arbol', seccion: '#redes', fabrica: 'crearArbol', cargar: () => import('./clima-e.js') },
+];
+/* En pantallas de distancia: cuándo se monta un clima y cuándo se suelta. */
+const CERCA = 0.4;
+const LEJOS = 1.4;
+
+function distancia(selector) {
+  const r = document.querySelector(selector).getBoundingClientRect();
+  return Math.max(0, r.top - window.innerHeight, -r.bottom) / window.innerHeight;
+}
+
 export function iniciarTresD() {
   const forzada = calidadForzada(window.location.search);
   if (forzada === 'base') return;
+  let pedidoDeMotor = null;
   let motor = null;
-  let ocupado = false;
+  let webgl = null; // se pregunta una sola vez: cada prueba gasta un contexto
+  let listo = false; // nada se pide antes de que la página haya cargado
+  let pedido = 0;
+  const pidiendo = new Set();
+  const fallidos = new Set(); // lo que falló se queda en la base: no se reintenta
+  const vistos = new Set();
 
-  const montar = () => {
-    if (motor || ocupado || quieto() || ahorroDeDatos()) return;
-    if (!hayWebGL2()) return;
-    ocupado = true; // si falla se queda así: no se reintenta
-    import('./motor.js')
-      .then(({ crearMotor }) => crearMotor({ forzada }))
-      .then((creado) => {
-        motor = creado;
-        ocupado = false;
+  function soltarMotor() {
+    if (motor) motor.destruir();
+    motor = null;
+    pedidoDeMotor = null;
+  }
+
+  function cargarMotor() {
+    pedidoDeMotor = pedidoDeMotor || import('./motor.js').then(({ crearMotor }) => {
+      motor = crearMotor({ forzada });
+      return motor;
+    });
+    return pedidoDeMotor;
+  }
+
+  function montar(clima, indice) {
+    const { clave, fabrica, cargar } = clima;
+    if (pidiendo.has(clave) || fallidos.has(clave) || (motor && motor.tiene(clave))) return;
+    pidiendo.add(clave);
+    Promise.all([cargarMotor(), cargar()])
+      .then(([creado, modulo]) => creado.montar(clave, modulo[fabrica], modulo.MONTAJE, TRAMOS[indice], vistos.has(clave)))
+      .then(() => {
+        pidiendo.delete(clave);
+        vistos.add(clave);
+        /* Pudo llegar cuando ya se estaba lejos: se revisa otra vez. */
+        pedirRevision();
         /* La preferencia cambió mientras cargaba: se desmonta y se podrá volver a montar. */
-        if (movimientoReducido()) {
-          motor.destruir();
-          motor = null;
-        }
+        if (movimientoReducido()) soltarMotor();
       })
       .catch((error) => {
+        pidiendo.delete(clave);
+        fallidos.add(clave);
         /* La base ya es la versión final: no es un error para quien visita. */
         console.info('Sin 3D:', error && error.message);
       });
+  }
+
+  /* Monta los climas que se acercan y suelta los que quedan lejos. En pausa no se toca nada. */
+  function revisar() {
+    pedido = 0;
+    if (!listo || quieto() || ahorroDeDatos() || (motor && motor.rendido())) return;
+    if (webgl === null) webgl = hayWebGL2();
+    if (!webgl) return;
+    CLIMAS.forEach((clima, indice) => {
+      const lejos = distancia(clima.seccion);
+      if (lejos < CERCA) montar(clima, indice);
+      else if (lejos > LEJOS && motor) motor.desmontar(clima.clave);
+    });
+  }
+  const pedirRevision = () => {
+    if (!pedido) pedido = window.requestAnimationFrame(revisar);
+  };
+  const empezar = () => {
+    listo = true;
+    revisar();
   };
 
+  window.addEventListener('scroll', pedirRevision, { passive: true });
+  window.addEventListener('resize', pedirRevision);
   alCambiarMovimiento((parado) => {
     /* Con "movimiento reducido" del sistema la base es la versión final. */
-    if (motor && movimientoReducido() && !motor.rendido()) {
-      motor.destruir();
-      motor = null;
-    } else if (!parado) cuandoLibre(montar);
+    if (motor && movimientoReducido() && !motor.rendido()) soltarMotor();
+    else if (!parado) cuandoLibre(empezar);
   });
-  cuandoLibre(montar);
+  cuandoLibre(empezar);
 }

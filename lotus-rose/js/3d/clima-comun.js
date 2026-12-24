@@ -1,7 +1,7 @@
 /*
-  Lo que comparten el bosque (B) y el túnel (C): registro de piezas para liberar la memoria, hora
-  del día, pintura en lienzos, láminas que se mecen y pétalos. Como en comun.js, todo se coloca en
-  píxeles CSS del lienzo, con el origen arriba a la izquierda.
+  Lo que comparten los climas B a E: registro de piezas para liberar la memoria, hora del día,
+  pintura en lienzos, láminas que se mecen, pétalos, lomas y cortezas. Como en comun.js, todo se
+  coloca en píxeles CSS del lienzo, con el origen arriba a la izquierda.
 
   Las texturas pintadas van con el alfa premultiplicado: así los bordes de pétalos y animales no
   sacan un halo oscuro al reducirse.
@@ -74,6 +74,14 @@ export function crearBase(escena) {
   };
 }
 
+/* Reflejo pintado en el agua (E): la misma geometría, volcada bajo `uLinea` y algo aplastada. */
+export const GLSL_REFLEJO = /* glsl */`
+uniform float uLinea;
+vec2 reflejar(vec2 q, float t) {
+  return vec2(q.x + sin(q.y * 0.23 + t * 1.3) * 2.4, uLinea + (uLinea - q.y) * 0.4);
+}
+`;
+
 /* ───── Láminas instanciadas: racimos de flores que cuelgan o se asientan y el viento mece ───── */
 const VERTICE_LAMINAS = /* glsl */`
 ${GLSL_PANTALLA}
@@ -84,6 +92,9 @@ uniform float uTiempo, uViento;
 uniform vec2 uCeldas;
 varying vec2 vUv;
 varying vec2 vAire;
+#ifdef REFLEJO
+${GLSL_REFLEJO}
+#endif
 void main() {
   float lejos = position.y - aAire.z;
   vec2 p = vec2(position.x * aSitio.z, lejos * aSitio.w);
@@ -95,7 +106,11 @@ void main() {
   float fila = floor(aExtra.y / uCeldas.x);
   vUv = vec2((col + position.x + 0.5) / uCeldas.x, 1.0 - (fila + position.y) / uCeldas.y);
   vAire = aAire.xy;
-  gl_Position = aPantalla(aSitio.xy + p);
+  vec2 q = aSitio.xy + p;
+#ifdef REFLEJO
+  q = reflejar(q, uTiempo);
+#endif
+  gl_Position = aPantalla(q);
 }
 `;
 const FRAGMENTO_LAMINAS = /* glsl */`
@@ -108,6 +123,9 @@ void main() {
   if (c.a < 0.012) discard;
   c.rgb *= uTinte * vAire.x;
   c.rgb = mix(c.rgb, uNiebla * c.a, vAire.y);
+#ifdef REFLEJO
+  c *= 0.26;
+#endif
   gl_FragColor = c;
 }
 `;
@@ -143,16 +161,18 @@ export function geometriaLaminas(lista, tramos = 4) {
   return g;
 }
 
-export function crearLaminas(base, textura, celdas, orden) {
+/* Con `linea` (uniform) la malla es el reflejo en el agua de unas láminas. */
+export function crearLaminas(base, textura, celdas, orden, linea) {
   const { comunes } = base;
   return base.poner(new THREE.BufferGeometry(), {
     vertexShader: VERTICE_LAMINAS,
     fragmentShader: FRAGMENTO_LAMINAS,
     premultipliedAlpha: true,
-    uniforms: {
+    defines: linea ? { REFLEJO: 1 } : {},
+    uniforms: Object.assign({
       uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte,
       uNiebla: comunes.uNiebla, uMapa: { value: textura }, uCeldas: { value: new THREE.Vector2(...celdas) },
-    },
+    }, linea ? { uLinea: linea } : {}),
   }, orden);
 }
 
@@ -342,4 +362,188 @@ export function ovalo(g, x, y, rx, ry, relleno, giro = 0) {
   g.beginPath();
   g.ellipse(x, y, rx, ry, giro, 0, Math.PI * 2);
   g.fill();
+}
+
+/* ───── Lomas (D y E): el perfil se calcula aquí para poder plantar cosas encima ───── */
+
+/* Curva suave por los puntos [x, y], dados en partes del ancho y del alto. */
+export function perfilPor(puntos, W, H) {
+  const p = puntos.map(([x, y]) => [x * W, y * H]);
+  const en = (i) => p[acotar(i, 0, p.length - 1)];
+  return (x) => {
+    let i = 0;
+    while (i < p.length - 2 && x > p[i + 1][0]) i += 1;
+    const u = acotar((x - p[i][0]) / (p[i + 1][0] - p[i][0]));
+    const [a, b, c, d] = [en(i - 1)[1], p[i][1], p[i + 1][1], en(i + 2)[1]];
+    return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+  };
+}
+
+/*
+  Malla de una loma desde su perfil hasta abajo. aHondo: píxeles bajo la cresta; aLuz: cuánto mira
+  la ladera hacia la luz que está en `solX`.
+*/
+export function geometriaLoma(perfil, W, H, solX) {
+  const pos = [];
+  const hondo = [];
+  const luz = [];
+  const indices = [];
+  const filas = [-1.5, 0, 5, 16, 46];
+  const columnas = Math.ceil((W + 24) / 9);
+  for (let c = 0; c <= columnas; c += 1) {
+    const x = -12 + ((W + 24) * c) / columnas;
+    const y = perfil(x);
+    const ladera = (perfil(x + 7) - perfil(x - 7)) / 14;
+    const mira = acotar(0.45 + ladera * Math.sign(solX - x) * 2.6);
+    filas.concat(Math.max(60, H + 4 - y)).forEach((f) => {
+      pos.push(x, y + f, 0);
+      hondo.push(f);
+      luz.push(mira);
+    });
+    if (c < columnas) {
+      const n = filas.length + 1;
+      for (let f = 0; f < n - 1; f += 1) {
+        const a = c * n + f;
+        indices.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aHondo', new THREE.Float32BufferAttribute(hondo, 1));
+  g.setAttribute('aLuz', new THREE.Float32BufferAttribute(luz, 1));
+  g.setIndex(indices);
+  return g;
+}
+
+const VERTICE_LOMA = /* glsl */`
+${GLSL_PANTALLA}
+attribute float aHondo, aLuz;
+varying float vHondo, vLuz;
+varying vec2 vPx;
+void main() { vHondo = aHondo; vLuz = aLuz; vPx = position.xy; gl_Position = aPantalla(position.xy); }
+`;
+const FRAGMENTO_LOMA = /* glsl */`
+uniform vec2 uTam, uSol;
+uniform vec3 uArriba, uAbajo, uBruma, uFilo, uTinte;
+uniform float uFondo, uCuanta, uFuerza;
+uniform sampler2D uRuido;
+varying float vHondo, vLuz;
+varying vec2 vPx;
+void main() {
+  float grano = texture(uRuido, vPx / vec2(150.0, 90.0)).r;
+  float hierba = texture(uRuido, vec2((vPx.x + vPx.y * 0.35) / 34.0, vPx.y / 70.0)).g;
+  vec3 c = mix(uArriba, uAbajo, smoothstep(0.0, uFondo, vHondo + (grano - 0.5) * 26.0));
+  c *= 0.93 + 0.10 * grano + 0.07 * hierba;
+  /* La luz entra por el lado del sol: baña la cresta cercana y perfila las laderas que la miran. */
+  float lado = exp(-pow((vPx.x - uSol.x) / (uTam.x * 0.46 + 140.0), 2.0));
+  c = mix(c, uFilo, lado * 0.26 * uFuerza * (1.0 - smoothstep(0.0, 70.0, vHondo)));
+  c = mix(c, uFilo, exp(-max(vHondo, 0.0) / 3.5) * vLuz * (0.35 + 0.6 * lado) * uFuerza);
+  /* La bruma del pie separa esta loma de la siguiente. */
+  c = mix(c, uBruma, uCuanta * smoothstep(uFondo * 0.25, uFondo * 1.1, vHondo + (grano - 0.5) * 34.0));
+  gl_FragColor = vec4(c * uTinte, smoothstep(-1.5, 0.6, vHondo));
+}
+`;
+
+/* `uSol` es compartido con el clima: la luz se mueve sin rehacer las lomas. */
+export function crearLoma(base, { arriba, abajo, bruma, filo, cuanta = 0, fuerza = 1, sol }, orden) {
+  const { comunes } = base;
+  const uFondo = { value: 100 };
+  const objeto = base.poner(new THREE.BufferGeometry(), {
+    vertexShader: VERTICE_LOMA,
+    fragmentShader: FRAGMENTO_LOMA,
+    uniforms: {
+      uTam: comunes.uTam, uTinte: comunes.uTinte, uRuido: comunes.uRuido, uSol: sol, uFondo,
+      uArriba: rgb(arriba), uAbajo: rgb(abajo), uBruma: rgb(bruma), uFilo: rgb(filo),
+      uCuanta: { value: cuanta }, uFuerza: { value: fuerza },
+    },
+  }, orden);
+  return { objeto, fondo: uFondo };
+}
+
+/* ───── Troncos y ramas (D y E): cintas con la luz por el lado que mire a ella ───── */
+const VERTICE_TRONCO = /* glsl */`
+${GLSL_PANTALLA}
+attribute vec4 aCinta; // lado, avance, rama, clase
+varying vec4 vCinta;
+varying vec2 vPx;
+void main() { vCinta = aCinta; vPx = position.xy; gl_Position = aPantalla(position.xy); }
+`;
+const FRAGMENTO_TRONCO = /* glsl */`
+uniform vec3 uOscuro, uMedio, uFilo, uTinte;
+uniform vec2 uLuz; // hacia la luz, en coordenadas de ventana (y hacia arriba)
+uniform sampler2D uRuido;
+varying vec4 vCinta;
+varying vec2 vPx;
+void main() {
+  float l = vCinta.x;
+  /* El lado crece a lo ancho de la cinta: su pendiente en pantalla dice hacia dónde mira cada borde. */
+  vec2 n = vec2(dFdx(l), dFdy(l));
+  float cara = l * dot(n / max(length(n), 1e-5), uLuz);
+  float veta = texture(uRuido, vec2(l * 0.55 + vCinta.z * 0.29, vCinta.y * 2.4 + vCinta.z * 0.13)).g;
+  vec3 c = mix(uOscuro, uMedio, smoothstep(-0.7, 0.3, cara + (veta - 0.5) * 0.9));
+  c *= 0.82 + 0.36 * smoothstep(0.3, 0.68, veta);
+  c = mix(c, uFilo, smoothstep(0.35, 0.95, cara) * 0.85);
+  gl_FragColor = vec4(c * uTinte, 1.0 - smoothstep(0.84, 1.0, abs(l)));
+}
+`;
+
+export function crearTroncos(base, { oscuro, medio, filo, luz }, orden) {
+  const { comunes } = base;
+  return base.poner(new THREE.BufferGeometry(), {
+    vertexShader: VERTICE_TRONCO,
+    fragmentShader: FRAGMENTO_TRONCO,
+    uniforms: {
+      uTam: comunes.uTam, uTinte: comunes.uTinte, uRuido: comunes.uRuido,
+      uOscuro: rgb(oscuro), uMedio: rgb(medio), uFilo: rgb(filo), uLuz: { value: new THREE.Vector2(...luz).normalize() },
+    },
+  }, orden);
+}
+
+/* Matas de hierba o pétalos en vuelo comparten la franja de cuatro vértices por pieza. */
+export function cuadroInstanciado(atributos, cuantos) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
+  g.setAttribute('aEsquina', new THREE.Float32BufferAttribute([-1, -1, 1, -1, -1, 1, 1, 1], 2));
+  g.setIndex([0, 1, 2, 1, 3, 2]);
+  Object.entries(atributos).forEach(([nombre, { datos, tam }]) => {
+    g.setAttribute(nombre, new THREE.InstancedBufferAttribute(new Float32Array(datos), tam));
+  });
+  g.instanceCount = cuantos;
+  return g;
+}
+
+/* ───── Hierba al viento (D y E): briznas en cintas; el dato a de cada una dice cuánta luz le da ───── */
+const VERTICE_PASTO = /* glsl */`
+${GLSL_PANTALLA}
+attribute vec4 aCinta;
+uniform float uTiempo, uViento;
+varying vec4 vCinta;
+void main() {
+  vCinta = aCinta;
+  vec2 p = position.xy;
+  p.x += (sin(uTiempo * 1.6 + aCinta.w + p.x * 0.025) - 0.5 * uViento) * aCinta.y * aCinta.y * (1.0 + 6.0 * uViento);
+  gl_Position = aPantalla(p);
+}
+`;
+const FRAGMENTO_PASTO = /* glsl */`
+uniform vec3 uTinte, uRaiz, uPunta, uEncendida;
+varying vec4 vCinta;
+void main() {
+  vec3 punta = mix(uPunta, uEncendida, vCinta.z);
+  vec3 c = mix(uRaiz, punta, smoothstep(0.1, 1.0, vCinta.y)) * (1.0 + 0.12 * vCinta.x);
+  gl_FragColor = vec4(c * uTinte, 1.0);
+}
+`;
+
+export function crearPasto(base, { raiz, punta, encendida }, orden) {
+  const { comunes } = base;
+  return base.poner(new THREE.BufferGeometry(), {
+    vertexShader: VERTICE_PASTO,
+    fragmentShader: FRAGMENTO_PASTO,
+    uniforms: {
+      uTam: comunes.uTam, uTiempo: comunes.uTiempo, uViento: comunes.uViento, uTinte: comunes.uTinte,
+      uRaiz: rgb(raiz), uPunta: rgb(punta), uEncendida: rgb(encendida),
+    },
+  }, orden);
 }

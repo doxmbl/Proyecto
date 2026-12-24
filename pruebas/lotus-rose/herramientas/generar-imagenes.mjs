@@ -19,6 +19,10 @@ await pagina.evaluate(async () => {
   poner('.escenario-a', { height: '340px' });
   poner('.caballo-caja', { height: '330px' });
   poner('.lago', { webkitMaskImage: 'none', maskImage: 'none' });
+  /* En una imagen fija, las franjas del reflejo y la hebra suelta parecen un fallo. */
+  const fundido = 'linear-gradient(transparent 10%, #000)'; // va volteado: opaco junto al nombre
+  poner('.nombre__reflejo', { webkitMaskImage: fundido, maskImage: fundido });
+  poner('.hebra--a', { display: 'none' });
 });
 await pagina.waitForTimeout(400);
 await pagina.screenshot({ path: `${destino}compartir.jpg`, type: 'jpeg', quality: 86 });

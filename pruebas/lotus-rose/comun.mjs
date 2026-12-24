@@ -70,12 +70,12 @@ export function contrasteCon(lienzo, imagen, color) {
   Se mide con el texto en tres alturas de la pantalla, es decir, en tres horas distintas del cielo.
   Vale el percentil 2 (los píxeles sueltos de un borde no cuentan).
 */
-export async function medirContraste(page, context, alturas = [0.3, 0.55, 0.8]) {
+export async function medirContraste(page, context, alturas = [0.3, 0.55, 0.8], raiz = 'body') {
   const lienzo = await context.newPage();
-  const total = await page.evaluate(() => {
+  const total = await page.evaluate((dentro) => {
     document.documentElement.classList.add('oculta'); // animaciones en pausa
     const lista = [];
-    document.querySelectorAll('body *').forEach((nodo) => {
+    document.querySelectorAll(`${dentro} *`).forEach((nodo) => {
       const propio = Array.from(nodo.childNodes).some((h) => h.nodeType === 3 && h.textContent.trim());
       if (!propio || nodo.closest('[aria-hidden="true"], script, noscript, .saltar, .barra, [hidden]')) return;
       if (getComputedStyle(nodo).visibility === 'hidden' || !nodo.getClientRects().length) return;
@@ -83,7 +83,7 @@ export async function medirContraste(page, context, alturas = [0.3, 0.55, 0.8]) 
     });
     window.__textos = lista;
     return lista.length;
-  });
+  }, raiz);
   const fallos = [];
   let minimo = 99;
   let medidos = 0;

@@ -12,6 +12,14 @@ import { crearFlora } from './lago-flora.js';
 import { crearSauce } from './lago-sauce.js';
 import { crearLuz } from './lago-luz.js';
 
+/* Dónde monta el motor este clima y qué espera antes de medir. */
+export const MONTAJE = {
+  seccion: '#inicio',
+  ancla: '.lago',
+  imagenes: { montes: '.lago__montes', sauce: '.lago__sauce', orilla: '.lago__orilla' },
+  fuente: '400 64px Italiana',
+};
+
 const ALTURA = 3; // de la cámara sobre el agua
 const ELEVACION = Math.tan((27 * Math.PI) / 180); // con la que se mira el loto central
 

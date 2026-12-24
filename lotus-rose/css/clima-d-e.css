@@ -1,0 +1,12 @@
+/*
+  Climas D y E en 3D. El motor pone .con-clima en la sección cuando su lienzo ya tiene un
+  fotograma bueno: entonces se retiran los dibujos de la base que el 3D sustituye.
+*/
+.colinas__sol, .colinas__perfil, .noche__estrellas, .noche__orilla, .noche__reflejo, .noche__arbol, .aurora { transition: opacity 0.4s ease; }
+.con-clima .colinas__sol, .con-clima .colinas__perfil, .con-clima .noche__estrellas, .con-clima .noche__orilla,
+.con-clima .noche__reflejo, .con-clima .noche__arbol, .con-clima .aurora { opacity: 0; }
+.con-clima .noche__estrellas, .con-clima .aurora { animation: none; }
+.en-directo .con-clima .flamboyan-petalos { display: none; }
+
+/* El caballo queda siempre por delante del lienzo. */
+.lugar--d .escena .caballo-caja, .lugar--e .escena .caballo-caja { z-index: 1; }

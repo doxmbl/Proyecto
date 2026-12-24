@@ -202,6 +202,21 @@ export function iniciarRecorrido(caballos) {
     if (!pedido && !quieto()) pedido = window.requestAnimationFrame(cuadro);
   }
 
+  /*
+    Sin movimiento no hay cruce que lo saque de detrás del texto: el de la noche pasa al velo, justo
+    después del agradecimiento, y se ve sin tapar nada. Al volver el movimiento, regresa a la escena.
+  */
+  const casaNoche = noche && noche.hueco.parentNode;
+  function junto() {
+    if (!noche) return;
+    const { hueco, seccion } = noche;
+    const velo = seccion.querySelector('.velo');
+    if (!velo || hueco.parentNode === velo) return;
+    const gracias = velo.querySelector('.gracias');
+    hueco.setAttribute('aria-hidden', 'true');
+    velo.insertBefore(hueco, gracias ? gracias.nextSibling : null);
+  }
+
   /* Sin movimiento: todos en reposo, sin estela, y el de la noche ya descansando bajo el árbol. */
   function aquietar() {
     window.cancelAnimationFrame(pedido);
@@ -218,9 +233,11 @@ export function iniciarRecorrido(caballos) {
       if (caballo === noche) pintar(caballo, POSES.tumbado, 1, 'tumbado');
       else pintar(caballo, POSES.reposo, 1, 'reposo');
     });
+    junto();
   }
 
   function reanudar() {
+    if (noche && noche.hueco.parentNode !== casaNoche) casaNoche.appendChild(noche.hueco);
     ultimoY = window.pageYOffset;
     /* Si ya se está mirando el árbol, sigue tumbado: no vuelve a salir corriendo. */
     if (noche && noche.seccion.getBoundingClientRect().top <= window.innerHeight * 0.1) {

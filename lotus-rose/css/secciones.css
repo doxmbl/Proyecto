@@ -44,12 +44,14 @@
 .lago__sauce { left: 0; top: 0; width: 52%; width: min(52%, 420px); height: auto; }
 
 /* ───── Lienzo 3D: entra con un fundido y retira las piezas de la base que sustituye ───── */
-.lienzo3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.lienzo3d, .foto3d { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.lienzo3d { opacity: 0; }
+.foto3d--entra { animation: aparecer 0.4s ease both; }
 .lienzo3d, .lago__agua, .lago__sauce, .lago__loto, .lago__capullos, .lago__orilla,
 .nombre::before, .nombre__luz, .nombre__reflejo, .hebra--a { transition: opacity 0.4s ease; }
-.con-3d .lienzo3d { opacity: 1; }
-.con-3d .lago__agua, .con-3d .lago__sauce, .con-3d .lago__loto, .con-3d .lago__capullos, .con-3d .lago__orilla,
-.con-3d .nombre::before, .con-3d .nombre__luz, .con-3d .nombre__reflejo, .con-3d .hebra--a { opacity: 0; }
+.con-clima .lienzo3d { opacity: 1; }
+.con-clima .lago__agua, .con-clima .lago__sauce, .con-clima .lago__loto, .con-clima .lago__capullos, .con-clima .lago__orilla,
+.con-clima .nombre::before, .con-clima .nombre__luz, .con-clima .nombre__reflejo, .con-clima .hebra--a { opacity: 0; }
 
 .lugar--a .lugar__cuerpo {
   display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh;
@@ -89,6 +91,8 @@
 .lago__orilla { right: 0; bottom: 0; width: 76%; max-width: 520px; }
 /* El caballo es adorno: nunca recoge un toque. */
 .caballo-caja { position: absolute; aspect-ratio: 420 / 380; pointer-events: none; }
+/* Sin movimiento, el de la noche va en el velo, junto al agradecimiento (ver recorrido.js). */
+.velo .caballo-caja--e { position: relative; width: 188px; height: 170px; margin: 0.5rem auto 0; }
 .escenario-a .caballo-caja {
   right: 0; bottom: 34px;
   height: 222px; height: clamp(190px, 30svh, 320px);

@@ -1,8 +1,7 @@
 /*
-  Climas B y C en 3D. El integrador pone .con-clima en la sección cuando su lienzo ya tiene un
+  Climas B y C en 3D. El motor pone .con-clima en la sección cuando su lienzo ya tiene un
   fotograma bueno: entonces se retiran los dibujos de la base que el 3D sustituye.
 */
-.con-clima .lienzo3d { opacity: 1; }
 .bosque__fondo, .bosque__suelo, .bosque__rama, .tunel__arcos, .tunel__sendero { transition: opacity 0.4s ease; }
 .con-clima .bosque__fondo, .con-clima .bosque__suelo, .con-clima .bosque__rama,
 .con-clima .tunel__arcos, .con-clima .tunel__sendero { opacity: 0; }
