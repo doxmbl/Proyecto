@@ -16,13 +16,13 @@ lotus-rose/
   LICENCIAS.md      de dónde sale cada cosa
   _headers          reglas de seguridad para Cloudflare (no lo toques)
   robots.txt        permiso para que los buscadores la lean
-  arte/             los dibujos de cada paisaje
+  arte/             los dibujos de cada paisaje, separados en piezas para que se muevan
   imagenes/         icono y la imagen que se ve al compartir el enlace
   fuentes/          las dos letras de la página
   css/              colores, tamaños y animaciones
-  js/               el funcionamiento (paisajes en 3D, música, mariposas, árboles...)
+  js/               el funcionamiento (el caballo, los árboles, el loto, la música...)
   modelos/          aquí va el caballo 3D si algún día lo añades
-  vendor/           la librería que dibuja el 3D (no la toques)
+  vendor/           la librería del caballo 3D opcional (no la toques)
 ```
 
 ## 2. Publicar gratis en Cloudflare Pages
@@ -73,7 +73,19 @@ Abre tu dirección con `?revisar=1` al final para ver qué datos no se entendier
 
 La página no detecta tu directo sola: se enciende y se apaga con esa palabra.
 
-## 5. El caballo 3D (opcional)
+## 5. Lo que hace tu página
+
+- **El caballo** acompaña a quien visita de arriba a abajo: camina, trota o galopa según lo rápido
+  que se baje, da la vuelta al subir y se tumba bajo el árbol de la noche. Si lo tocan, relincha; si
+  tocan el suelo, va hasta ahí.
+- **Los árboles** se mueven por partes al tocarlos: ramas, copa y racimos, y sueltan sus hojas.
+- **El loto** de la cabecera: cada lugar guarda un pétalo de luz en su árbol. Con los cinco, el loto
+  florece y el árbol de la noche muestra **tu mensaje**. Cámbialo en `contenido.js`, en
+  `loto: { mensaje: "..." }`. El avance se guarda solo en el teléfono de cada visitante.
+- **Si a alguien le sale todo quieto**, es que su teléfono tiene activado "reducir movimiento" o el
+  ahorro de batería. La página lo avisa y ofrece el botón "Despertarlo".
+
+## 6. El caballo 3D (opcional)
 
 La página ya trae un caballo dibujado. Si quieres un modelo en 3D, son tres pasos:
 
@@ -94,7 +106,8 @@ Lo que la página admite de verdad:
 - Las animaciones se reconocen por su nombre, en español o en inglés: `reposo` o `Idle`, `paso` o
   `Walk`, `galope` o `Gallop` (también `Run`), y `tumbado` o `Lying`. Tienen que ser "en el sitio":
   el caballo mueve las patas sin avanzar; de llevarlo por la pantalla se encarga la página.
-- Con ellas reposa, camina o galopa según lo rápido que se baje la página, igual que el dibujado.
+- Con ellas reposa, camina o galopa según lo rápido que se baje la página, como el dibujado (sin
+  trotar, saltar ni oler las flores: eso solo lo hace el dibujo).
   Si solo trae la de caminar o la de galopar, usa esa para las dos; si no trae ninguna, se queda en
   su sitio. Sin la de tumbarse, por la noche descansa de pie.
 
@@ -104,12 +117,13 @@ pongas el tuyo, míralo en la página antes de compartirla.
 Si no cumple algo, se sigue viendo el caballo dibujado. Abre la página con `?revisar=1` para
 ver el motivo.
 
-## 6. Datos de muestra que faltan por completar
+## 7. Datos de muestra que faltan por completar
 
 Todo lo que dice **EJEMPLO** es inventado. En `contenido.js`:
 
 - `directo`: plataforma, usuario y enlace.
 - `perfil`: frase, usuario de TikTok y mensaje de gracias.
+- `loto`: el mensaje para quien junta los cinco pétalos.
 - `seguidores`: cifra, meta, hitos, y al final `ejemplo: false`.
 - `horario`: tus días y horas, y `ejemplo: false`.
 - `videos`: el título y el enlace largo de cada video de TikTok.
@@ -119,13 +133,13 @@ Todo lo que dice **EJEMPLO** es inventado. En `contenido.js`:
 
 Lo que dejes en `""` o como lista vacía `[]` no se muestra.
 
-## 7. Donadores: con permiso y con alias
+## 8. Donadores: con permiso y con alias
 
 `contenido.js` es público. Antes de poner a alguien, **pídele permiso** y usa un **alias**.
 Nunca escribas nombres completos, teléfonos, correos ni datos de pago. Si alguien te pide que
 lo quites, bórralo y guarda.
 
-## 8. Después de publicar: la vista previa al compartir
+## 9. Después de publicar: la vista previa al compartir
 
 Cuando ya tengas tu dirección, abre `index.html` (como en el paso 3) y, cerca del principio:
 
@@ -136,7 +150,7 @@ Cuando ya tengas tu dirección, abre `index.html` (como en el paso 3) y, cerca d
 
 Sin esto, WhatsApp, TikTok o Discord pueden no mostrar la imagen al compartir.
 
-## 9. Recursos externos y licencias
+## 10. Recursos externos y licencias
 
 El detalle está en [LICENCIAS.md](LICENCIAS.md). En resumen: las letras (Italiana y Figtree) y la
 librería three.js se sirven desde tu propia página; los dibujos, las animaciones y la música se

@@ -4,13 +4,12 @@
 */
 import { defineConfig } from '/opt/node-tools/node_modules/playwright/test.mjs';
 
-const tamano = (name, width, height, testMatch) => ({ name, testMatch, use: { viewport: { width, height } } });
-
 export default defineConfig({
   testDir: '.',
   outputDir: './capturas/resultados',
-  timeout: 120000,
-  workers: 2,
+  timeout: 45000,
+  fullyParallel: true,
+  workers: 4,
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
@@ -31,8 +30,8 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    tamano('360', 360, 740, /(tamanos|funciones|caballo|recorrido|tresd|tresd-funciones|clima-b-c|clima-d-e|extras|arboles)\.spec\.mjs/),
-    tamano('768', 768, 1024, /(tamanos|caballo|recorrido|tresd)\.spec\.mjs/),
-    tamano('1440', 1440, 900, /(tamanos|caballo|recorrido|tresd)\.spec\.mjs/),
+    { name: 'esencial', testIgnore: /fluidez/, use: { viewport: { width: 390, height: 844 } } },
+    /* La fluidez se mide sola, al final, con la máquina libre. */
+    { name: 'fluidez', testMatch: /fluidez/, dependencies: ['esencial'], use: { viewport: { width: 390, height: 844 } } },
   ],
 });

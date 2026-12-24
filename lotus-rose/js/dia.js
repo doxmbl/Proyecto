@@ -1,6 +1,6 @@
 /*
   La hora del día. Tabla única de 13 paradas (dirección, sección 6), mezclada en OKLab.
-  La usan el cielo en CSS y, más adelante, la escena 3D. Funciones puras.
+  La usa el cielo (lugares.js). Funciones puras.
 */
 export const CAPAS = ['cenit', 'medio', 'horizonte', 'niebla', 'suelo'];
 

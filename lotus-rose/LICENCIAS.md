@@ -9,8 +9,8 @@
 | three.js 0.188.0, `vendor/three/0.188.0/examples/jsm/loaders/GLTFLoader.mjs` | three.js authors | MIT | https://esm.sh/three@0.188.0/es2022/examples/jsm/loaders/GLTFLoader.mjs | `3910147aa3d2f299267c124e67c5c803a525e49ce4d1171bdf07d152d1ff3949` |
 
 three.js se copió tal cual de esm.sh, sin editar. La licencia está en la misma carpeta (SHA-256
-`8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc`). Se descarga solo cuando el
-equipo puede mostrar el 3D.
+`8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc`). Solo se descarga si
+se activa el caballo en 3D (`caballo3D: true`); la página normal no lo pide.
 
 Las dos fuentes se sirven desde `fuentes/`: la página no pide nada a otros dominios al cargar.
 

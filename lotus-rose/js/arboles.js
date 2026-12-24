@@ -1,79 +1,130 @@
 /*
-  Árboles que responden, versión ligera para cuando se ve la base (sin 3D, o mientras carga): el
-  toque suelta unas hojas animadas con CSS. Con la escena 3D puesta no hace nada: responde ella.
-  Las zonas son partes de cada escena (x0, y0, x1, y1), aproximadas a sus dibujos.
+  Los árboles. Tocar uno lo sacude mata a mata, desde donde se tocó hacia fuera, suelta su lluvia y,
+  la primera vez en cada lugar, entrega un pétalo de luz (loto.js). Mientras no lo ha dado, se
+  delata: una luz suave en la copa y una hoja que cae de vez en cuando.
 */
-import { el } from './dom.js';
-import { alCambiarMovimiento } from './estado.js';
-import { escucharToques } from './toques.js';
+import { quieto } from './estado.js';
+import { enCadaPulso, pulso } from './bucle.js';
+import { lugares } from './lugares.js';
+import { lluvia, estallido, chispa, destello } from './aire.js';
 
-const ancha = [
-  ['#inicio', '.lago__sauce', [['sauce', 0, 0, 0.65, 0.65]]],
-  ['#donadores', '.escena', [['cerezo', 0.07, 0, 0.42, 0.3], ['roble', 0, 0, 0.09, 0.85], ['cerezo', 0.83, 0.34, 1, 0.82], ['cerezo', 0.07, 0.5, 0.18, 0.82]]],
-  ['#videos', '.escena', [['glicina', 0, 0, 1, 0.42], ['glicina', 0, 0.42, 0.15, 0.75], ['glicina', 0.85, 0.42, 1, 0.75]]],
-  ['#directo', '.escena', [['jacaranda', 0, 0.4, 0.22, 0.66], ['flamboyan', 0.73, 0.43, 1, 0.68]]],
-  ['#redes', '.escena', [['luz', 0.26, 0.1, 0.74, 0.62]]],
-];
-/* En vertical las colinas suben (el reproductor ocupa todo el ancho) y la copa llena el ancho. */
-const vertical = {
-  '#directo': [['jacaranda', 0, 0.3, 0.24, 0.5], ['flamboyan', 0.62, 0.33, 1, 0.5]],
-  '#redes': [['luz', 0.08, 0.14, 0.92, 0.62]],
-};
+const dentro = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+/* Cuánto gira cada clase de pieza al sacudirla, en grados. */
+const FUERZA = { mata: 15, racimo: 15, cortina: 15, grupo: 3.4 };
 
-export function iniciarArboles() {
-  const tope = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768 ? 10 : 30;
-  const capa = el('div', { clase: 'hojas-base', 'aria-hidden': 'true' });
-  document.body.appendChild(capa);
-  alCambiarMovimiento((parado) => { if (parado) capa.textContent = ''; });
-  let pasada = 0;
+export function iniciarArboles(entregar) {
+  const botones = Array.from(document.querySelectorAll('.arbol'));
+  const arboles = botones.map((boton) => {
+    const seccion = boton.closest('.lugar');
+    return {
+      boton,
+      lugar: lugares.find((l) => l.seccion === seccion),
+      tipo: boton.dataset.tipo,
+      petalo: Number(boton.dataset.petalo),
+      piezas: Array.from(seccion.querySelectorAll(`[data-de="${boton.dataset.arbol}"]`)),
+    };
+  });
 
-  function soltar(tipo, x, y, cuantas) {
-    for (let i = 0; i < cuantas; i += 1) {
-      const nodo = el('i', { clase: `hojita hojita--${tipo}` });
-      nodo.style.left = `${x + (Math.random() - 0.5) * 36}px`;
-      nodo.style.top = `${y + (Math.random() - 0.5) * 20}px`;
-      nodo.style.setProperty('--deriva', `${Math.round(Math.random() * 110 - 30)}px`);
-      nodo.style.setProperty('--vuelta', `${Math.round(Math.random() * 500 - 250)}deg`);
-      nodo.style.animationDelay = `${(Math.random() * 0.15).toFixed(2)}s`;
-      nodo.addEventListener('animationend', () => nodo.remove());
-      capa.appendChild(nodo);
-    }
-    while (capa.childNodes.length > tope) capa.firstChild.remove();
+  /* El más pequeño de los que caen bajo el dedo: el flamboyán asoma por delante de los jacarandás. */
+  function arbolEn(x, y) {
+    let mejor = null;
+    arboles.forEach((a) => {
+      if (!a.lugar.vivo) return;
+      const r = a.boton.getBoundingClientRect();
+      if (dentro(r, x, y) && (!mejor || r.width * r.height < mejor.r.width * mejor.r.height)) mejor = { a, r };
+    });
+    return mejor;
   }
 
-  ancha.forEach(([selector, caja, zonasAnchas]) => {
-    const seccion = document.querySelector(selector);
-    const ancla = seccion && seccion.querySelector(caja);
-    if (!ancla) return;
-    const arbolEn = (x, y) => {
-      if (seccion.classList.contains('con-clima')) return null;
-      const w = ancla.clientWidth || 1;
-      const h = ancla.clientHeight || 1;
-      const zonas = (window.innerWidth < window.innerHeight * 0.9 && vertical[selector]) || zonasAnchas;
-      return zonas.find(([, x0, y0, x1, y1]) => x >= x0 * w && x <= x1 * w && y >= y0 * h && y <= y1 * h) || null;
-    };
-    const tocar = (x, y, cuantas) => {
-      const arbol = arbolEn(x, y);
-      if (!arbol) return false;
-      if (!cuantas) return true;
-      const r = ancla.getBoundingClientRect();
-      soltar(arbol[0], r.left + x, r.top + y, cuantas);
-      if (arbol[0] === 'sauce') {
-        ancla.classList.remove('sacudida');
-        void ancla.offsetWidth; // reinicia la sacudida en toques seguidos
-        ancla.classList.add('sacudida');
-      }
-      return true;
-    };
-    ancla.addEventListener('animationend', (e) => { if (e.animationName === 'sacudida') ancla.classList.remove('sacudida'); });
-    escucharToques(seccion, ancla, {
-      toque: (x, y) => tocar(x, y, tope === 10 ? 4 : 8),
-      pasar: (x, y) => {
-        const toca = Date.now() - pasada > 2000;
-        const hay = tocar(x, y, toca ? 2 : 0);
-        if (hay && toca) pasada = Date.now();
-        return hay;
-      },
+  /* La luz corre por la copa de la noche: prende cada mata según lo lejos que está del toque. */
+  function recorrer(matas) {
+    matas.filter(({ nodo }) => nodo.classList.contains('mata')).forEach(({ cx, cy, ancho, lejos }) => {
+      const espera = lejos / 420;
+      chispa('oleada', cx, cy, { espera, tam: Math.min(190, ancho * 0.95) / 100 });
+      for (let i = 0; i < 2; i += 1) chispa('luz', cx + (Math.random() - 0.5) * ancho * 0.6, cy, { espera: espera + 0.1, vy: -40, tam: 1.1 });
     });
+  }
+
+  function sacudir(arbol, r, x, y) {
+    if (quieto()) {
+      destello(x, y);
+      entregar(arbol.petalo, x, y);
+      return;
+    }
+    const matas = arbol.piezas.map((nodo) => {
+      const c = nodo.getBoundingClientRect();
+      const [cx, cy] = [c.left + c.width / 2, c.top + c.height / 2];
+      return { nodo, cx, cy, ancho: c.width, lejos: Math.hypot(cx - x, cy - y), lado: cx < x ? -1 : 1 };
+    });
+    const movil = pulso.ancho < 768;
+    /* En pantallas pequeñas se sacuden las matas de alrededor del dedo; las de lejos ya se mecen solas. */
+    const cerca = matas.filter(({ nodo, ancho }) => !movil || ancho < pulso.ancho * 0.9 || nodo.classList.contains('grupo')).sort((a, b) => (a.nodo.classList.contains('grupo') ? -1 : a.lejos) - (b.nodo.classList.contains('grupo') ? -1 : b.lejos)).slice(0, movil ? 5 : 40);
+    cerca.forEach(({ nodo, lejos, lado }) => {
+      if (!nodo.animate) return;
+      const clase = Object.keys(FUERZA).find((k) => nodo.classList.contains(k)) || 'mata';
+      const f = FUERZA[clase] * lado * Math.max(0.35, 1 - lejos / (r.width * 1.1));
+      const golpe = clase === 'mata' ? 1.08 : 1;
+      const [cede, x0] = clase === 'mata' ? [10, lado * 9] : [0, 0]; // la mata baja con el tirón y vuelve
+      if (nodo.sacudida) nodo.sacudida.cancel();
+      nodo.sacudida = nodo.animate([
+        { transform: 'rotate(0deg) scale(1)' }, { transform: `translate(${x0}px, ${cede}px) rotate(${f}deg) scale(${golpe})`, offset: 0.14 },
+        { transform: `translate(${-x0 * 0.7}px, ${-cede * 0.6}px) rotate(${-f * 0.75}deg) scale(1)`, offset: 0.34 }, { transform: `translate(${x0 * 0.4}px, ${cede * 0.3}px) rotate(${f * 0.5}deg)`, offset: 0.55 },
+        { transform: `rotate(${-f * 0.25}deg)`, offset: 0.76 }, { transform: 'rotate(0deg) scale(1)' },
+      ], { duration: 1450, delay: Math.min(260, lejos * 0.6), easing: 'ease-out' });
+    });
+    const ancho = Math.min(r.width, movil ? 260 : 460);
+    const izquierda = Math.min(Math.max(x - ancho / 2, r.left), r.right - ancho);
+    lluvia(arbol.tipo, { x: izquierda, y: Math.max(0, y - 90), w: ancho, h: 130 }, movil ? 16 : 44);
+    estallido([arbol.tipo], x, y, 7, 0.8);
+    if (arbol.tipo === 'noche') recorrer(matas);
+    entregar(arbol.petalo, x, y);
+  }
+
+  /* Se delatan: una hoja se suelta de la luz del árbol que aún guarda su pétalo. */
+  let proxima = 1.4;
+  let oleada = 2.5;
+  const noche = arboles.find((a) => a.tipo === 'noche');
+  enCadaPulso(({ dt }) => {
+    /* Sin que nadie la toque, la copa de la noche también se enciende de lado a lado. */
+    if (noche.lugar.vivo) oleada -= dt;
+    if (oleada < 0) {
+      oleada = 6 + Math.random() * 3;
+      const cajas = noche.piezas.map((nodo) => ({ nodo, c: nodo.getBoundingClientRect() }));
+      const orilla = Math.min(...cajas.map(({ c }) => c.left));
+      recorrer(cajas.map(({ nodo, c }) => ({ nodo, cx: c.left + c.width / 2, cy: c.top + c.height / 2, ancho: c.width, lejos: (c.left - orilla) * 1.6 })));
+    }
+    proxima -= dt;
+    if (proxima > 0) return;
+    proxima = 1.8 + Math.random() * 1.6;
+    const a = arboles.find((b) => b.lugar.vivo && !b.boton.classList.contains('arbol--dado'));
+    if (!a) return;
+    const s = a.boton.querySelector('.senal').getBoundingClientRect();
+    if (s.top < 0 || s.top > pulso.alto) return;
+    chispa(a.tipo, s.left, s.top, { vx: (Math.random() - 0.5) * 30, vy: -26, tam: 1.15 });
+    chispa('luz', s.left, s.top, { vx: (Math.random() - 0.5) * 40, vy: -30, tam: 0.7 });
   });
+
+  return {
+    hay: (x, y) => Boolean(arbolEn(x, y)),
+    tocar(x, y) {
+      const hallado = arbolEn(x, y);
+      if (!hallado) return false;
+      sacudir(hallado.a, hallado.r, x, y);
+      return true;
+    },
+    sacudir(boton) {
+      const a = arboles.find((b) => b.boton === boton);
+      const s = boton.querySelector('.senal').getBoundingClientRect();
+      const r = boton.getBoundingClientRect();
+      const [x, y] = s.top ? [s.left, s.top] : [r.left + r.width / 2, r.top + r.height / 2];
+      sacudir(a, r, x, y);
+    },
+    marcar(dados) {
+      const sabido = dados.some(Boolean); // quien ya tocó uno no necesita que se lo digan en los demás
+      arboles.forEach((a) => {
+        a.boton.classList.toggle('arbol--dado', dados[a.petalo]);
+        a.boton.firstElementChild.classList.toggle('senal--sabida', sabido);
+      });
+    },
+  };
 }

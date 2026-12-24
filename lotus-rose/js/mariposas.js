@@ -6,7 +6,7 @@
 */
 import { el, svg } from './dom.js';
 import { quieto, alCambiarMovimiento, hayExtras, alQuitarExtras } from './estado.js';
-import { animar, detener } from './bucle.js';
+import { enCadaPulso } from './bucle.js';
 
 const DESCANSO = 3.5; // s sin mover nada antes de irse
 const COLORES = {
@@ -53,10 +53,11 @@ export function iniciarMariposas() {
     document.body.appendChild(capa);
   }
 
-  function cuadro(ahora, dt) {
-    if (!capa || document.hidden) return false;
+  function cuadro({ ahora, dt }) {
+    const parada = (ahora - ultimo) / 1000;
+    if (!capa || parada > DESCANSO + 1) return; // ya se desvanecieron
     tiempo += dt;
-    const reposo = (ahora - ultimo) / 1000 > DESCANSO;
+    const reposo = parada > DESCANSO;
     capa.classList.toggle('mariposas--fuera', reposo);
     bichos.forEach((b) => {
       const giro = tiempo * (1.3 + b.fase * 0.08) + b.fase;
@@ -71,8 +72,6 @@ export function iniciarMariposas() {
       const bamboleo = Math.sin(tiempo * 9 + b.fase) * 3;
       b.nodo.style.transform = `translate3d(${b.x.toFixed(1)}px, ${(b.y + bamboleo).toFixed(1)}px, 0) rotate(${inclina.toFixed(1)}deg)`;
     });
-    /* Ya se desvanecieron: no se pide ni un fotograma más. */
-    return (ahora - ultimo) / 1000 < DESCANSO + 1;
   }
 
   function seguir(x, y, alza) {
@@ -80,11 +79,14 @@ export function iniciarMariposas() {
     meta = { x, y, alza };
     ultimo = window.performance.now();
     if (!capa) crear();
-    animar(cuadro);
   }
 
   /* El ratón avisa con pointermove; el dedo, con touch, que sigue llegando mientras la página se desplaza. */
-  const raton = (e) => { if (e.pointerType !== 'touch') seguir(e.clientX, e.clientY, 22); };
+  const raton = (e) => {
+    /* Con el paisaje moviéndose debajo, el navegador repite el aviso aunque la mano esté quieta. */
+    if (e.pointerType === 'touch' || (capa && e.clientX === meta.x && e.clientY === meta.y)) return;
+    seguir(e.clientX, e.clientY, 22);
+  };
   const dedo = (e) => {
     const t = e.touches[0];
     if (t) seguir(t.clientX, t.clientY, 70);
@@ -93,11 +95,11 @@ export function iniciarMariposas() {
   eventos.forEach(([tipo, oyente]) => window.addEventListener(tipo, oyente, { passive: true }));
 
   function quitar() {
-    detener(cuadro);
     if (capa) capa.remove();
     capa = null;
     bichos = [];
   }
+  enCadaPulso(cuadro);
   alCambiarMovimiento((parado) => { if (parado) quitar(); });
   alQuitarExtras(() => {
     eventos.forEach(([tipo, oyente]) => window.removeEventListener(tipo, oyente, { passive: true }));

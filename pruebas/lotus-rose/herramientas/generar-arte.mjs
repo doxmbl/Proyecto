@@ -1,6 +1,6 @@
 /*
   Genera el arte que va en SVG (montes, pasto, estrellas, iconos y bordes de los velos) en
-  lotus-rose/arte/. Las pinturas de la base salen de hornear-base.mjs. No se publica.
+  lotus-rose/arte/. Los paisajes por piezas salen de hornear-viva.mjs. No se publica.
   Uso: node pruebas/lotus-rose/herramientas/generar-arte.mjs
   Semilla fija: la misma ejecución da siempre los mismos archivos.
   Solo atributos de presentación (la CSP no admite estilos en línea).

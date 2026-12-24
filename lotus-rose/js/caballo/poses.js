@@ -181,7 +181,7 @@ const CONTRAPASO_MEDIO = derivar({
   giro: { angulo: 0, dy: 0, dx: -18 },
 });
 /* Del extendido al recogido pisan las manos; del recogido al extendido, empujan las patas de atrás. */
-const APOYO_DE_MANOS = derivar({
+export const APOYO_DE_MANOS = derivar({
   patas: patasDe({
     delanteCerca: [0, 12, 0, 12, 24],
     delanteLejos: [-26, -6, -26, -26, -10],
@@ -283,5 +283,73 @@ export function conCabeza(base, gesto, u) {
     patas: base.patas,
     giro: base.giro,
     trazos: mezcla.trazos.map((t, i) => (t.pata || t.id.startsWith('cola') ? base.trazos[i] : t)),
+  });
+}
+
+/* ───── Gestos: el caballo parado también vive ───── */
+
+/* Baja el cuello a oler las flores: dobla un poco las manos y se inclina hacia delante. */
+export const OLER = derivar({
+  patas: patasDe({
+    delanteCerca: [6, 0, 2, 20, 28],
+    delanteLejos: [16, 8, -12, -8, 6],
+    traseraCerca: [12, -26, 10, 22, 34],
+    traseraLejos: [22, -34, 12, 20, 28],
+  }),
+  cuello: -41, crin: -12, flequillo: -14, cola: 6,
+  giro: { angulo: -11, dy: 6, dx: 10 },
+});
+
+/* Alza la cabeza y mira. */
+export const MIRAR = Object.assign({}, derivar({
+  patas: Object.fromEntries(Object.entries(REPOSO.patas).map(([k, v]) => [k, v.puntos])),
+  cuello: 13, crin: 6, flequillo: -8, cola: -12,
+}), { giro: { angulo: 0, dy: 0, dx: 0, escala: 1 } });
+
+/* Relincho: se alza de manos con la crin suelta. */
+export const CORVETA = derivar({
+  patas: patasDe({
+    delanteCerca: [52, 74, -44, -62, -48],
+    delanteLejos: [36, 58, -60, -70, -52],
+    traseraCerca: [20, -34, 2, 14, 24],
+    traseraLejos: [34, -30, 10, 20, 28],
+  }),
+  cuello: 8, crin: -26, flequillo: 14, cola: -34,
+  giro: { angulo: 19, dy: -6, dx: -12 },
+});
+
+const vuelta = (puntos, raiz, grados) => puntos.map((p, i) => girar(p, raiz, grados(i / (puntos.length - 1))));
+
+/*
+  Lo que se mueve solo, sobre cualquier pose: respira, mece la cola, la crin ondea y mueve una oreja.
+  `u` es la vuelta del aliento (0 a 1). Todo vuelve al principio en u = 1, para encadenar sin salto.
+*/
+export function alentar(pose, u, { brio = 1, oreja = 0, cola = 1 } = {}) {
+  const w = u * Math.PI * 2;
+  const pecho = (Math.sin(w) * 0.5 + 0.5) * 3.4 * brio;
+  const hincha = ([x, y]) => {
+    if (x < 150 || x > 330) return [x, y];
+    const k = Math.sin(((x - 150) / 180) * Math.PI);
+    return y > 214 ? [x, n(y + pecho * k)] : [x, n(y - pecho * 0.35 * k * acotar((y - 120) / 50))];
+  };
+  const trazos = pose.trazos.map((t) => {
+    if (t.id.startsWith('cola')) {
+      const j = Number(t.id.slice(-1));
+      return Object.assign({}, t, { puntos: vuelta(t.puntos, t.puntos[0], (k) => (Math.sin(w - k * 2.2 - j * 0.5) * 11 + Math.sin(w * 2 - k * 3) * 4) * k * cola) });
+    }
+    if (t.mechon) {
+      const j = Number(t.id.slice(-1));
+      return Object.assign({}, t, { puntos: vuelta(t.puntos, t.puntos[0], (k) => Math.sin(w * (j % 2 ? 1 : 2) - k * 2.6 - j) * (t.flequillo ? 4 : 9) * k * brio) });
+    }
+    if (t.id === 'oreja') return Object.assign({}, t, { puntos: t.puntos.map((p) => girar(p, t.puntos[0], oreja)) });
+    if (t.id === 'lomo' || t.id === 'vientre') return Object.assign({}, t, { puntos: t.puntos.map(hincha) });
+    return t;
+  });
+  const raiz = pose.trazos.find((t) => t.id === 'oreja').puntos[0];
+  return Object.assign({}, pose, {
+    trazos,
+    cuerpo: pose.cuerpo.map(hincha),
+    orejaDentro: pose.orejaDentro.map((p) => girar(p, raiz, oreja)),
+    orejaLejos: pose.orejaLejos.map((p) => girar(p, pose.orejaLejos[0], oreja * -0.5)),
   });
 }

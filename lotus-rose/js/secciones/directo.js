@@ -58,8 +58,11 @@ function pantalla(directo, horario) {
     salida = el('span', { clase: 'petalo sin-enlace', texto: 'EJEMPLO: falta el enlace' });
   }
 
+  const ramo = (arbol, lado) => el('div', { clase: `ramo ramo--${lado}`, 'aria-hidden': 'true' }, [
+    el('img', { src: `arte/vida/ramo-${arbol}.webp`, width: '512', height: '512', alt: '', loading: 'lazy' }),
+  ]);
   const caja = el('div', { clase: 'pantalla' }, [
-    hueco,
+    el('div', { clase: 'pantalla__marco' }, [hueco, ramo('jacaranda', 'izquierda'), ramo('flamboyan', 'derecha')]),
     el('img', { clase: 'pantalla__pasto', src: 'arte/d/pasto.svg', width: '600', height: '56', alt: '', loading: 'lazy' }),
     el('div', { clase: 'pantalla__enlace' }, [salida, aviso]),
   ]);

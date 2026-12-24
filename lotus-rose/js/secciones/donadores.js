@@ -1,4 +1,4 @@
-/* B · Bosque de cerezos: los tres primeros en tocones y el resto en farolitos de 12 en 12. */
+/* B · Bosque de cerezos: los tres primeros en faroles grandes y el resto en farolitos de 12 en 12. */
 import { el, svg, vaciar } from '../dom.js';
 import { rangoDe, insignia } from '../rangos.js';
 
@@ -58,7 +58,7 @@ function puesto(donador, indice, datos) {
   ]);
   mensaje(donador.mensaje, item).forEach((nodo) => cartel.appendChild(nodo));
   item.appendChild(cartel);
-  item.appendChild(el('img', { clase: 'puesto__tocon', src: 'arte/b/tocon.webp', width: '600', height: '320', alt: '', loading: 'lazy' }));
+  item.appendChild(el('span', { clase: 'puesto__borla', 'aria-hidden': 'true' }));
   return item;
 }
 

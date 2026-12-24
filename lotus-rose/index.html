@@ -9,14 +9,14 @@
   <!-- Al publicar: cambia og:image por la dirección completa (https://tu-pagina/imagenes/compartir.jpg).
        WhatsApp, TikTok y Discord no ejecutan JavaScript ni entienden rutas relativas. -->
   <!-- Al publicar, quita los signos de comentario y pon tu dirección (ver LEEME.md, punto 8).
-  <link rel="canonical" href="https://TU-PAGINA.pages.dev/">
-  <meta property="og:url" content="https://TU-PAGINA.pages.dev/">
+  <link rel="canonical" href="https://lotus-rose.pages.dev/">
+  <meta property="og:url" content="https://lotus-rose.pages.dev/">
   -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PE">
   <meta property="og:title" content="Lotus Rose · Mobile Legends y Free Fire">
   <meta property="og:description" content="Entra al valle: directo, videos, comunidad y redes.">
-  <meta property="og:image" content="imagenes/compartir.jpg">
+  <meta property="og:image" content="https://lotus-rose.pages.dev/imagenes/compartir.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Un caballo blanco junto a un loto en un lago al amanecer, con el nombre Lotus Rose">
@@ -27,9 +27,8 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/secciones.css">
+  <link rel="stylesheet" href="css/cuadros.css">
   <link rel="stylesheet" href="css/movimiento.css">
-  <link rel="stylesheet" href="css/clima-b-c.css">
-  <link rel="stylesheet" href="css/clima-d-e.css">
   <!-- Debe ir antes que contenido.js: avisa si ese archivo tiene un error de escritura. -->
   <script src="js/aviso.js"></script>
 </head>
@@ -40,6 +39,14 @@
   <header class="barra">
     <a class="marca" href="#inicio">Lotus Rose</a>
     <a class="en-vivo" href="#directo" hidden>EN VIVO</a>
+    <button class="loto" type="button" aria-expanded="false" aria-controls="loto-panel" hidden>
+      <svg class="loto__flor" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+        <g class="loto__cerrado"><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(-72 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(72 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(-37 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(37 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z"/></g>
+        <g class="loto__abierto"><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(-72 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(72 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(-37 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z" transform="rotate(37 22 34)"/><path d="M22 34C16 27 16 17 22 9C28 17 28 27 22 34Z"/></g>
+        <path class="loto__agua" d="M9 36Q22 41 35 36"/>
+      </svg>
+      <span class="solo-lectores">Despierta el loto: <span data-loto-cuenta>0 de 5 pétalos</span></span>
+    </button>
     <button class="musica" type="button" aria-pressed="false" title="Música" hidden>
       <span class="musica__flor">
         <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#flor"/></svg>
@@ -64,28 +71,56 @@
         Pausar movimiento
       </button>
     </nav>
+    <div class="loto-panel" id="loto-panel" hidden>
+      <p class="loto-panel__titulo">Despierta el loto</p>
+      <p data-loto-texto>Cada árbol del valle guarda un pétalo de luz. Tócalos para juntar los cinco.</p>
+      <ul data-loto-lista></ul>
+      <button class="leer" type="button" data-loto-otra hidden>Empezar otra vez</button>
+    </div>
   </header>
+  <p class="solo-lectores" role="status" data-loto-aviso></p>
 
   <noscript><p class="sin-js">Activa JavaScript para ver los donadores, los videos, el horario y las redes.</p></noscript>
 
   <main id="contenido" tabindex="-1">
     <!-- A · Lago del loto · amanecer -->
     <section class="lugar lugar--a" id="inicio" aria-labelledby="t-inicio">
-      <div class="lago" aria-hidden="true">
-        <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcset="arte/a/agua-movil.webp">
-          <img class="lago__agua" src="arte/a/agua-ancha.webp" width="1440" height="750" alt="">
-        </picture>
-        <picture>
-          <source media="(min-width: 900px)" srcset="arte/a/montes-ancho.svg">
-          <img class="lago__montes" src="arte/a/montes.svg" width="1200" height="220" alt="">
-        </picture>
-        <img class="lago__sauce" src="arte/a/sauce.webp" width="420" height="720" alt="" fetchpriority="high">
+      <div class="lago" data-cuadro>
+        <div class="plano" data-hondo="0.1">
+          <picture>
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/a/agua-movil.webp">
+            <img class="lago__agua" src="arte/a/agua-ancha.webp" width="1440" height="750" alt="">
+          </picture>
+          <picture>
+            <source media="(max-aspect-ratio: 9/10)" srcset="arte/a/agua-movil.webp">
+            <img class="lago__agua lago__brillos" src="arte/a/agua-ancha.webp" width="1440" height="750" alt="">
+          </picture>
+        </div>
+        <div class="plano" data-hondo="0.2">
+          <picture>
+            <source media="(min-width: 900px)" srcset="arte/a/montes-ancho.svg">
+            <img class="lago__montes" src="arte/a/montes.svg" width="1200" height="220" alt="">
+          </picture>
+          <img class="lago__luz" src="arte/a/luz.webp" width="720" height="165" alt="">
+          <img class="lago__bruma" src="arte/a/bruma.webp" width="720" height="165" alt="">
+        </div>
+        <div class="plano plano--sauce" data-hondo="0.9">
+          <div class="sauce">
+            <div class="pieza p-a-tronco"><img src="arte/a/tronco.webp" alt="" width="200" height="600"></div>
+            <div class="pieza cortina p-a-cortina0" data-de="sauce"><img src="arte/a/cortina0.webp" alt="" width="160" height="420"></div>
+            <div class="pieza cortina p-a-cortina1" data-de="sauce"><img src="arte/a/cortina1.webp" alt="" width="160" height="420"></div>
+            <div class="pieza cortina p-a-cortina2" data-de="sauce"><img src="arte/a/cortina2.webp" alt="" width="160" height="420"></div>
+            <div class="pieza cortina p-a-cortina3" data-de="sauce"><img src="arte/a/cortina3.webp" alt="" width="160" height="420"></div>
+            <div class="pieza cortina p-a-cortina4" data-de="sauce"><img src="arte/a/cortina4.webp" alt="" width="160" height="420"></div>
+            <button class="arbol arbol--sauce" type="button" data-arbol="sauce" data-petalo="0" data-tipo="sauce" aria-label="Sacudir el sauce"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          </div>
+        </div>
       </div>
+      <div class="despertar" data-despertar hidden><button class="petalo petalo--suave" type="button">El valle duerme. Despertarlo</button></div>
       <div class="lugar__cuerpo">
         <div class="nombre">
           <h1 id="t-inicio">Lotus Rose</h1>
-          <span class="nombre__luz" aria-hidden="true">Lotus Rose</span>
+          <span class="nombre__luz" aria-hidden="true"><i>L</i><i>o</i><i>t</i><i>u</i><i>s</i> <i>R</i><i>o</i><i>s</i><i>e</i></span>
           <span class="nombre__reflejo" aria-hidden="true">Lotus Rose</span>
           <svg class="hebra--a" viewBox="0 0 240 60" aria-hidden="true" focusable="false">
             <path d="M22 58C34 30 74 14 116 20S196 34 222 6"/>
@@ -94,7 +129,7 @@
         <div class="escenario-a" aria-hidden="true">
           <img class="lago__capullos" src="arte/a/capullos.webp" width="260" height="118" alt="">
           <img class="lago__orilla" src="arte/a/orilla.webp" width="420" height="110" alt="">
-          <div class="caballo-caja" data-caballo></div>
+          <div class="caballo-sitio" data-sitio="lago"><img class="caballo-quieto" src="arte/vida/caballo.webp" width="468" height="428" alt="" fetchpriority="high"></div>
           <img class="lago__loto" src="arte/a/loto.webp" width="260" height="160" alt="">
           <div class="pajas"><i></i><i></i><i></i></div>
         </div>
@@ -114,30 +149,44 @@
 
     <!-- B · Bosque de cerezos · mañana -->
     <section class="lugar lugar--b" id="donadores" aria-labelledby="t-donadores">
-      <div class="escena-caja" aria-hidden="true">
+      <div class="escena-caja">
         <div class="escena">
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/fondo-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/fondo-tableta.avif">
-            <source type="image/avif" srcset="arte/b/fondo-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/fondo-movil.webp">
-            <img class="bosque__fondo" src="arte/b/fondo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <div class="caballo-caja caballo-caja--b" data-caballo></div>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/suelo-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/suelo-tableta.avif">
-            <source type="image/avif" srcset="arte/b/suelo-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/suelo-movil.webp">
-            <img class="bosque__suelo" src="arte/b/suelo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/rama-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/b/rama-tableta.avif">
-            <source type="image/avif" srcset="arte/b/rama-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/b/rama-movil.webp">
-            <img class="bosque__rama" src="arte/b/rama-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
+          <div class="cuadro cuadro--b" data-cuadro>
+          <!-- cuadro:b (generado por hornear-viva.mjs) -->
+          <div class="plano" data-hondo="0.1">
+            <div class="pieza p-b-fondo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/fondo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/fondo-tableta.webp"><img src="arte/b/fondo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.3">
+            <div class="pieza p-b-troncos"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/troncos-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/troncos-tableta.webp"><img src="arte/b/troncos-ancha.webp" width="1342" height="437" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-b-cerezo0" data-de="cerezo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/cerezo0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/cerezo0-tableta.webp"><img src="arte/b/cerezo0-ancha.webp" width="198" height="191" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-b-cerezo1" data-de="cerezo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/cerezo1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/cerezo1-tableta.webp"><img src="arte/b/cerezo1-ancha.webp" width="177" height="221" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-b-cerezo2" data-de="cerezo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/cerezo2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/cerezo2-tableta.webp"><img src="arte/b/cerezo2-ancha.webp" width="180" height="179" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-b-cerezo3" data-de="cerezo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/cerezo3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/cerezo3-tableta.webp"><img src="arte/b/cerezo3-ancha.webp" width="195" height="178" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-b-cerezo4" data-de="cerezo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/cerezo4-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/cerezo4-tableta.webp"><img src="arte/b/cerezo4-ancha.webp" width="171" height="178" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.45">
+            <div class="pieza p-b-suelo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/suelo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/suelo-tableta.webp"><img src="arte/b/suelo-ancha.webp" width="1440" height="157" alt="" loading="lazy" decoding="async"></picture></div>
+            <div data-vida="conejo"></div>
+          </div>
+          <div class="plano" data-hondo="0.7">
+            <div class="pieza p-b-roble"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/roble-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/roble-tableta.webp"><img src="arte/b/roble-ancha.webp" width="191" height="835" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="grupo grupo--rama" data-de="rama"><div class="grupo__vaiven">
+              <div class="pieza p-b-rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/rama-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/rama-tableta.webp"><img src="arte/b/rama-ancha.webp" width="555" height="231" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor0" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor0-tableta.webp"><img src="arte/b/flor0-ancha.webp" width="100" height="89" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor1" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor1-tableta.webp"><img src="arte/b/flor1-ancha.webp" width="142" height="76" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor2" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor2-tableta.webp"><img src="arte/b/flor2-ancha.webp" width="132" height="153" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor3" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor3-tableta.webp"><img src="arte/b/flor3-ancha.webp" width="141" height="111" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor4" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor4-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor4-tableta.webp"><img src="arte/b/flor4-ancha.webp" width="151" height="135" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor5" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor5-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor5-tableta.webp"><img src="arte/b/flor5-ancha.webp" width="189" height="132" alt="" loading="lazy" decoding="async"></picture></div>
+              <div class="pieza mata p-b-flor6" data-de="rama"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/b/flor6-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/b/flor6-tableta.webp"><img src="arte/b/flor6-ancha.webp" width="96" height="158" alt="" loading="lazy" decoding="async"></picture></div>
+              <div data-vida="pajaros"></div>
+            </div></div>
+            <div data-vida="ardilla"></div>
+          </div>
+          <button class="arbol z-b-rama" type="button" data-arbol="rama" data-petalo="1" data-tipo="cerezo" aria-label="Sacudir la rama del cerezo"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <button class="arbol z-b-cerezo" type="button" data-arbol="cerezo" data-petalo="1" data-tipo="cerezo" aria-label="Sacudir los cerezos del fondo"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <!-- /cuadro:b -->
+          </div>
         </div>
       </div>
       <div class="lugar__cuerpo">
@@ -156,23 +205,48 @@
 
     <!-- C · Túnel de glicinas · mediodía -->
     <section class="lugar lugar--c" id="videos" aria-labelledby="t-videos">
-      <div class="escena-caja" aria-hidden="true">
+      <div class="escena-caja">
         <div class="escena">
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arcos-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/c/arcos-tableta.avif">
-            <source type="image/avif" srcset="arte/c/arcos-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arcos-movil.webp">
-            <img class="tunel__arcos" src="arte/c/arcos-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/sendero-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/c/sendero-tableta.avif">
-            <source type="image/avif" srcset="arte/c/sendero-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/c/sendero-movil.webp">
-            <img class="tunel__sendero" src="arte/c/sendero-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <div class="caballo-caja caballo-caja--c" data-caballo></div>
+          <div class="cuadro cuadro--c" data-cuadro>
+          <!-- cuadro:c (generado por hornear-viva.mjs) -->
+          <div class="plano" data-hondo="0">
+            <div class="pieza p-c-fondo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/fondo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/fondo-tableta.webp"><img src="arte/c/fondo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.1" data-zoom="0.03">
+            <div class="pieza p-c-lejos"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/lejos-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/lejos-tableta.webp"><img src="arte/c/lejos-ancha.webp" width="517" height="213" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.1" data-zoom="0.07">
+            <div class="pieza cuelga-suave p-c-arco4"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arco4-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arco4-tableta.webp"><img src="arte/c/arco4-ancha.webp" width="688" height="274" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.1" data-zoom="0.13">
+            <div class="pieza p-c-arco5"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arco5-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arco5-tableta.webp"><img src="arte/c/arco5-ancha.webp" width="833" height="336" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo50" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo50-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo50-tableta.webp"><img src="arte/c/racimo50-ancha.webp" width="333" height="283" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo51" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo51-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo51-tableta.webp"><img src="arte/c/racimo51-ancha.webp" width="357" height="143" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo52" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo52-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo52-tableta.webp"><img src="arte/c/racimo52-ancha.webp" width="314" height="317" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.1">
+            <div class="pieza rayos p-c-rayos"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/rayos-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/rayos-tableta.webp"><img src="arte/c/rayos-ancha.webp" width="997" height="742" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.1" data-zoom="0.22">
+            <div class="pieza p-c-arco6"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arco6-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arco6-tableta.webp"><img src="arte/c/arco6-ancha.webp" width="1199" height="479" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo60" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo60-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo60-tableta.webp"><img src="arte/c/racimo60-ancha.webp" width="320" height="414" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo61" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo61-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo61-tableta.webp"><img src="arte/c/racimo61-ancha.webp" width="276" height="242" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo62" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo62-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo62-tableta.webp"><img src="arte/c/racimo62-ancha.webp" width="288" height="183" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo63" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo63-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo63-tableta.webp"><img src="arte/c/racimo63-ancha.webp" width="291" height="226" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo64" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo64-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo64-tableta.webp"><img src="arte/c/racimo64-ancha.webp" width="297" height="397" alt="" loading="lazy" decoding="async"></picture></div>
+            <div data-vida="zorro"></div>
+          </div>
+          <div class="plano" data-hondo="0.1" data-zoom="0.34">
+            <div class="pieza p-c-arco7"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/arco7-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/arco7-tableta.webp"><img src="arte/c/arco7-ancha.webp" width="1440" height="208" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo70" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo70-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo70-tableta.webp"><img src="arte/c/racimo70-ancha.webp" width="338" height="404" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo71" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo71-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo71-tableta.webp"><img src="arte/c/racimo71-ancha.webp" width="360" height="214" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo72" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo72-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo72-tableta.webp"><img src="arte/c/racimo72-ancha.webp" width="364" height="192" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-c-racimo73" data-de="glicina"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/c/racimo73-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/c/racimo73-tableta.webp"><img src="arte/c/racimo73-ancha.webp" width="380" height="327" alt="" loading="lazy" decoding="async"></picture></div>
+            <div data-vida="abejas"></div>
+          </div>
+          <button class="arbol z-c-glicina" type="button" data-arbol="glicina" data-petalo="2" data-tipo="glicina" aria-label="Sacudir las glicinas"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <!-- /cuadro:c -->
+          </div>
         </div>
       </div>
       <div class="lugar__cuerpo">
@@ -191,18 +265,43 @@
 
     <!-- D · Colinas de jacarandá · atardecer -->
     <section class="lugar lugar--d" id="directo" aria-labelledby="t-directo">
-      <div class="escena-caja" aria-hidden="true">
+      <div class="escena-caja">
         <div class="escena">
-          <div class="colinas__sol"></div>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/colinas-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/d/colinas-tableta.avif">
-            <source type="image/avif" srcset="arte/d/colinas-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/d/colinas-movil.webp">
-            <img class="colinas__perfil" src="arte/d/colinas-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <div class="caballo-caja caballo-caja--d" data-caballo></div>
-          <div class="flamboyan-petalos"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="cuadro cuadro--d" data-cuadro>
+          <!-- cuadro:d (generado por hornear-viva.mjs) -->
+          <div class="plano" data-hondo="0">
+            <div class="pieza sol p-d-sol"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/sol-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/sol-tableta.webp"><img src="arte/d/sol-ancha.webp" width="1440" height="692" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.05">
+            <div class="pieza nube p-d-nubes0"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/nubes0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/nubes0-tableta.webp"><img src="arte/d/nubes0-ancha.webp" width="450" height="343" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza nube p-d-nubes1"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/nubes1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/nubes1-tableta.webp"><img src="arte/d/nubes1-ancha.webp" width="517" height="342" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza nube p-d-nubes2"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/nubes2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/nubes2-tableta.webp"><img src="arte/d/nubes2-ancha.webp" width="535" height="343" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.15">
+            <div class="pieza p-d-fondo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/fondo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/fondo-tableta.webp"><img src="arte/d/fondo-ancha.webp" width="1440" height="495" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.4">
+            <div class="pieza p-d-troncos"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/troncos-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/troncos-tableta.webp"><img src="arte/d/troncos-ancha.webp" width="1440" height="202" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza p-d-loma"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/loma-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/loma-tableta.webp"><img src="arte/d/loma-ancha.webp" width="1440" height="308" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-jacaranda0" data-de="jacaranda"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/jacaranda0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/jacaranda0-tableta.webp"><img src="arte/d/jacaranda0-ancha.webp" width="99" height="132" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-jacaranda1" data-de="jacaranda"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/jacaranda1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/jacaranda1-tableta.webp"><img src="arte/d/jacaranda1-ancha.webp" width="122" height="120" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-jacaranda2" data-de="jacaranda"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/jacaranda2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/jacaranda2-tableta.webp"><img src="arte/d/jacaranda2-ancha.webp" width="99" height="88" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-jacaranda3" data-de="jacaranda"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/jacaranda3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/jacaranda3-tableta.webp"><img src="arte/d/jacaranda3-ancha.webp" width="104" height="83" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-jacaranda4" data-de="jacaranda"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/jacaranda4-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/jacaranda4-tableta.webp"><img src="arte/d/jacaranda4-ancha.webp" width="103" height="109" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-flamboyan0" data-de="flamboyan"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/flamboyan0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/flamboyan0-tableta.webp"><img src="arte/d/flamboyan0-ancha.webp" width="147" height="114" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-flamboyan1" data-de="flamboyan"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/flamboyan1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/flamboyan1-tableta.webp"><img src="arte/d/flamboyan1-ancha.webp" width="141" height="139" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-flamboyan2" data-de="flamboyan"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/flamboyan2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/flamboyan2-tableta.webp"><img src="arte/d/flamboyan2-ancha.webp" width="137" height="129" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-d-flamboyan3" data-de="flamboyan"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/flamboyan3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/flamboyan3-tableta.webp"><img src="arte/d/flamboyan3-ancha.webp" width="128" height="124" alt="" loading="lazy" decoding="async"></picture></div>
+            <div data-vida="ciervos"></div>
+          </div>
+          <div class="plano" data-hondo="0.8">
+            <div class="pieza p-d-cerca"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/d/cerca-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/d/cerca-tableta.webp"><img src="arte/d/cerca-ancha.webp" width="1440" height="194" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <button class="arbol z-d-jacaranda" type="button" data-arbol="jacaranda" data-petalo="3" data-tipo="jacaranda" aria-label="Sacudir el jacarandá"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <button class="arbol z-d-flamboyan" type="button" data-arbol="flamboyan" data-petalo="3" data-tipo="flamboyan" aria-label="Sacudir el flamboyán"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <!-- /cuadro:d -->
+          </div>
+          <div class="flamboyan-petalos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
       <div class="lugar__cuerpo">
@@ -225,35 +324,53 @@
 
     <!-- E · Árbol de la noche -->
     <section class="lugar lugar--e" id="redes" aria-labelledby="t-redes">
-      <div class="escena-caja" aria-hidden="true">
+      <div class="escena-caja">
         <div class="escena">
           <img class="noche__estrellas" src="arte/e/estrellas.svg" width="800" height="600" alt="" loading="lazy" decoding="async">
-          <div class="aurora aurora--1"></div><div class="aurora aurora--2"></div><div class="aurora aurora--3"></div>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/orilla-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/orilla-tableta.avif">
-            <source type="image/avif" srcset="arte/e/orilla-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/orilla-movil.webp">
-            <img class="noche__orilla" src="arte/e/orilla-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/reflejo-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/reflejo-tableta.avif">
-            <source type="image/avif" srcset="arte/e/reflejo-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/reflejo-movil.webp">
-            <img class="noche__reflejo" src="arte/e/reflejo-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <picture>
-            <source type="image/avif" media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/arbol-movil.avif">
-            <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="arte/e/arbol-tableta.avif">
-            <source type="image/avif" srcset="arte/e/arbol-ancha.avif">
-            <source media="(max-aspect-ratio: 9/10)" srcset="arte/e/arbol-movil.webp">
-            <img class="noche__arbol" src="arte/e/arbol-ancha.webp" width="1440" height="860" alt="" loading="lazy" decoding="async">
-          </picture>
-          <div class="caballo-caja caballo-caja--e" data-caballo></div>
+          <div class="cuadro cuadro--e" data-cuadro>
+          <!-- cuadro:e (generado por hornear-viva.mjs) -->
+          <div class="plano" data-hondo="0.05">
+            <div class="pieza cortina-luz p-e-aurora0"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/aurora0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/aurora0-tableta.webp"><img src="arte/e/aurora0-ancha.webp" width="170" height="514" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza cortina-luz p-e-aurora1"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/aurora1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/aurora1-tableta.webp"><img src="arte/e/aurora1-ancha.webp" width="146" height="506" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza cortina-luz p-e-aurora2"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/aurora2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/aurora2-tableta.webp"><img src="arte/e/aurora2-ancha.webp" width="214" height="513" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza cortina-luz p-e-aurora3"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/aurora3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/aurora3-tableta.webp"><img src="arte/e/aurora3-ancha.webp" width="123" height="505" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.15">
+            <div class="pieza p-e-fondo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/fondo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/fondo-tableta.webp"><img src="arte/e/fondo-ancha.webp" width="1440" height="385" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza halo p-e-halo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/halo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/halo-tableta.webp"><img src="arte/e/halo-ancha.webp" width="470" height="264" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.35">
+            <div class="pieza p-e-agua"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/agua-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/agua-tableta.webp"><img src="arte/e/agua-ancha.webp" width="1440" height="278" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza reflejo p-e-reflejo"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/reflejo-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/reflejo-tableta.webp"><img src="arte/e/reflejo-ancha.webp" width="989" height="172" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-e-hilos0" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/hilos0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/hilos0-tableta.webp"><img src="arte/e/hilos0-ancha.webp" width="140" height="396" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-e-hilos1" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/hilos1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/hilos1-tableta.webp"><img src="arte/e/hilos1-ancha.webp" width="79" height="361" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza racimo p-e-hilos2" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/hilos2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/hilos2-tableta.webp"><img src="arte/e/hilos2-ancha.webp" width="212" height="383" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza p-e-dentro"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/dentro-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/dentro-tableta.webp"><img src="arte/e/dentro-ancha.webp" width="710" height="331" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza p-e-tronco"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/tronco-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/tronco-tableta.webp"><img src="arte/e/tronco-ancha.webp" width="996" height="477" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza savia p-e-savia"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/savia-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/savia-tableta.webp"><img src="arte/e/savia-ancha.webp" width="994" height="541" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa0" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa0-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa0-tableta.webp"><img src="arte/e/copa0-ancha.webp" width="191" height="264" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa1" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa1-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa1-tableta.webp"><img src="arte/e/copa1-ancha.webp" width="221" height="174" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa2" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa2-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa2-tableta.webp"><img src="arte/e/copa2-ancha.webp" width="183" height="212" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa3" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa3-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa3-tableta.webp"><img src="arte/e/copa3-ancha.webp" width="193" height="202" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa4" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa4-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa4-tableta.webp"><img src="arte/e/copa4-ancha.webp" width="175" height="213" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa5" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa5-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa5-tableta.webp"><img src="arte/e/copa5-ancha.webp" width="236" height="194" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa6" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa6-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa6-tableta.webp"><img src="arte/e/copa6-ancha.webp" width="229" height="209" alt="" loading="lazy" decoding="async"></picture></div>
+            <div class="pieza mata p-e-copa7" data-de="noche"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/copa7-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/copa7-tableta.webp"><img src="arte/e/copa7-ancha.webp" width="194" height="270" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <div class="plano" data-hondo="0.8">
+            <div class="pieza p-e-pasto"><picture><source media="(max-aspect-ratio: 9/10) and (max-width: 599px)" srcset="arte/e/pasto-movil.webp"><source media="(max-aspect-ratio: 9/10)" srcset="arte/e/pasto-tableta.webp"><img src="arte/e/pasto-ancha.webp" width="1440" height="93" alt="" loading="lazy" decoding="async"></picture></div>
+          </div>
+          <button class="arbol z-e-noche" type="button" data-arbol="noche" data-petalo="4" data-tipo="noche" aria-label="Sacudir el árbol de la noche"><span class="senal" aria-hidden="true"><i></i><b>Toca el árbol</b></span></button>
+          <!-- /cuadro:e -->
+            <div class="caballo-sitio caballo-sitio--noche" data-sitio="noche"></div>
+          </div>
         </div>
       </div>
       <div class="lugar__cuerpo">
+        <div class="despertado" data-despertado hidden>
+          <p class="despertado__titulo">El loto despertó</p>
+          <p class="despertado__mensaje" data-despertado-mensaje></p>
+        </div>
         <div class="velo velo--e">
           <h2 id="t-redes">Mis redes</h2>
           <p data-redes-texto>Toca una luciérnaga y sígueme.</p>
@@ -266,6 +383,18 @@
       </div>
     </section>
   </main>
+
+  <div class="despertar despertar--vereda" data-despertar hidden><button class="petalo petalo--suave" type="button">Despertar el valle</button></div>
+
+  <!-- La vereda: el suelo por el que corre el caballo mientras se baja. -->
+  <div class="vereda" aria-hidden="true">
+    <div class="vereda__lugar vereda__lugar--a"><i></i></div>
+    <div class="vereda__lugar vereda__lugar--b"><i></i></div>
+    <div class="vereda__lugar vereda__lugar--c"><i></i></div>
+    <div class="vereda__lugar vereda__lugar--d"><i></i></div>
+    <div class="vereda__lugar vereda__lugar--e"><i></i></div>
+    <div class="vereda__tope"></div>
+  </div>
 
   <script src="contenido.js"></script>
   <script type="module" src="js/principal.js"></script>

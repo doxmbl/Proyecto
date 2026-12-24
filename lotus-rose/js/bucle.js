@@ -1,47 +1,82 @@
 /*
-  Un solo requestAnimationFrame para lo que se mueve fuera de la escena 3D (caballo y mariposas).
-  Cada tarea recibe (ahora, segundos desde el anterior) y devuelve true si quiere otro fotograma.
-  Sin tareas, no se pide nada. Si los fotogramas van lentos, se quitan los adornos.
+  El pulso de la página: un solo requestAnimationFrame para todo lo que se mueve con JavaScript.
+  Cada tarea recibe un `pulso` con lo que casi todas necesitan, leído una vez por fotograma:
+  la hora, los segundos desde el anterior, el desplazamiento y su velocidad en pantallas por segundo.
+  Se detiene con la pestaña oculta o el movimiento parado.
 */
-import { crearMonitor, calidadForzada } from './3d/calidad.js';
-import { quitarExtras } from './estado.js';
+import { quieto, alCambiarMovimiento, quitarExtras } from './estado.js';
 
-const tareas = new Set();
-const monitor = calidadForzada(window.location.search) ? null : crearMonitor({ alBajar: quitarExtras });
-/* Un hueco así es un parón suelto (montar una escena, volver a la pestaña), no ir lento. */
-const PARON = 250; // ms
+const tareas = [];
+export const pulso = { ahora: 0, dt: 0, y: 0, salto: 0, velocidad: 0, sentido: 1, ancho: 0, alto: 0 };
 let pedido = 0;
 let antes = 0;
+/* Si va lento de verdad (media de 3 s por debajo de 40 fps), sobran los adornos. */
+let suma = 0;
+let cuadros = 0;
+
+export function medirVentana() {
+  pulso.ancho = window.innerWidth;
+  pulso.alto = window.innerHeight;
+}
+
+function leer(ahora) {
+  const ms = antes ? ahora - antes : 16;
+  antes = ahora;
+  const y = window.pageYOffset;
+  const salto = y - pulso.y;
+  pulso.ahora = ahora;
+  pulso.dt = Math.min(0.05, Math.max(0.001, ms / 1000));
+  pulso.y = y;
+  /* Un salto de pantalla y media de golpe es ir a otro sitio, no bajar. */
+  pulso.salto = Math.abs(salto) > pulso.alto * 1.5 ? 0 : salto;
+  const v = Math.abs(pulso.salto) / pulso.alto / pulso.dt;
+  /* Sube enseguida y baja despacio: el dedo da tirones. */
+  pulso.velocidad += (v - pulso.velocidad) * (1 - Math.exp(-pulso.dt / (v > pulso.velocidad ? 0.07 : 0.2)));
+  if (pulso.velocidad < 0.004) pulso.velocidad = 0;
+  if (pulso.salto) pulso.sentido = pulso.salto > 0 ? 1 : -1;
+  if (ms < 250) {
+    suma += ms;
+    cuadros += 1;
+    if (suma > 3000) {
+      if ((cuadros * 1000) / suma < 40) quitarExtras();
+      suma = 0;
+      cuadros = 0;
+    }
+  }
+}
 
 function cuadro(ahora) {
   pedido = 0;
-  const ms = antes ? ahora - antes : 16;
-  antes = ahora;
+  if (quieto() || document.hidden) {
+    antes = 0;
+    return;
+  }
+  leer(ahora);
   tareas.forEach((tarea) => {
-    let sigue = false;
     try {
-      sigue = tarea(ahora, Math.min(0.1, Math.max(0, ms / 1000))) === true;
+      tarea(pulso);
     } catch (error) {
-      console.error(error); // una tarea con problemas no detiene a las demás
+      console.error(error); // una pieza con problemas no detiene a las demás
     }
-    if (!sigue) tareas.delete(tarea);
   });
-  if (monitor && ms > PARON) monitor.reiniciar();
-  else if (monitor) monitor.cuadro(ms);
-  if (tareas.size) pedir();
-  else antes = 0;
+  pedido = window.requestAnimationFrame(cuadro);
 }
 
-function pedir() {
-  if (!pedido) pedido = window.requestAnimationFrame(cuadro);
+function revisar() {
+  if (pedido || quieto() || document.hidden) return;
+  antes = 0;
+  pulso.y = window.pageYOffset;
+  pedido = window.requestAnimationFrame(cuadro);
 }
 
-export function animar(tarea) {
-  if (!antes && !pedido && monitor) monitor.reiniciar();
-  tareas.add(tarea);
-  pedir();
+export function enCadaPulso(tarea) {
+  tareas.push(tarea);
 }
 
-export function detener(tarea) {
-  tareas.delete(tarea);
+export function iniciarBucle() {
+  medirVentana();
+  window.addEventListener('resize', medirVentana);
+  document.addEventListener('visibilitychange', revisar);
+  alCambiarMovimiento(revisar);
+  revisar();
 }

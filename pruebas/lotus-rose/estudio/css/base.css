@@ -1,0 +1,224 @@
+/* Reset, fuentes, cielo, velo, hebra, botón pétalo, barra y menú. */
+@font-face {
+  font-family: 'Italiana';
+  src: url('../fuentes/italiana.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Figtree';
+  src: url('../fuentes/figtree.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:not(.quieto) { scroll-behavior: smooth; }
+
+/* Sin JavaScript: un solo degradado largo con las paradas del día. */
+body {
+  margin: 0;
+  background: #5A4A86 linear-gradient(180deg,
+    #5A4A86 0%, #F6CBA8 9%, #FCECD6 18%, #DDF0E6 27%, #EDE4F4 38%, #B9A2DB 49%,
+    #FDE3BC 58%, #F4A6C0 66%, #8C6BAE 76%, #63498F 80%, #3F2F70 86%, #1E1740 94%, #1E1740 100%);
+  color: var(--ciruela);
+  font: 400 1.0625rem/1.55 var(--texto);
+  overflow-x: hidden;
+}
+
+img, svg { display: block; max-width: 100%; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; cursor: pointer; }
+a { color: var(--vino); }
+[hidden] { display: none !important; }
+
+h1, h2 { font-family: var(--titulo); font-weight: 400; }
+h2 { font-size: clamp(2.25rem, 9vw, 3.5rem); line-height: 1.1; }
+h3 { font-size: 1.125rem; font-weight: 700; }
+
+/* Foco de doble anillo: sobre cualquier cielo se ve uno de los dos. */
+a:focus, button:focus, [tabindex]:focus {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--perla), 0 0 0 5px var(--ciruela);
+}
+a:focus:not(:focus-visible), button:focus:not(:focus-visible), [tabindex]:focus:not(:focus-visible) { box-shadow: none; }
+
+.saltar {
+  position: absolute; left: -9999px; top: 8px; z-index: 40;
+  padding: 12px 16px; background: var(--perla); color: var(--ciruela); border-radius: var(--petalo);
+}
+.saltar:focus { left: 8px; }
+.solo-lectores {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.cielo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; display: none; }
+.con-cielo .cielo {
+  display: block;
+  background: linear-gradient(180deg, var(--cenit, #5A4A86) 0%, var(--medio, #C98FB4) 48%,
+    var(--horizonte, #F6CBA8) 82%, var(--niebla, #F3D9C4) 100%);
+}
+
+/* ───── Velo de niebla ───── */
+.velo {
+  --velo: var(--velo-dia);
+  --arriba: linear-gradient(transparent, #000 85%);
+  --abajo: linear-gradient(#000 15%, transparent);
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  padding: 28px var(--margen);
+  padding-left: max(var(--margen), calc((100% - var(--ancho)) / 2));
+  padding-right: max(var(--margen), calc((100% - var(--ancho)) / 2));
+  text-align: center;
+}
+.velo::before {
+  content: '';
+  position: absolute; z-index: -1; left: 0; right: 0; top: -28px; bottom: -28px;
+  background: var(--velo);
+  -webkit-mask-image: var(--arriba), linear-gradient(#000, #000), var(--abajo);
+  mask-image: var(--arriba), linear-gradient(#000, #000), var(--abajo);
+  -webkit-mask-size: 100% 48px, 100% calc(100% - 94px), 100% 48px;
+  mask-size: 100% 48px, 100% calc(100% - 94px), 100% 48px;
+  -webkit-mask-position: top, center, bottom;
+  mask-position: top, center, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.velo--b { --arriba: url('../arte/b/velo-arriba.svg'); --abajo: url('../arte/b/velo-abajo.svg'); }
+.velo--c { --arriba: url('../arte/c/velo-arriba.svg'); --abajo: url('../arte/c/velo-abajo.svg'); }
+.velo--d { --arriba: url('../arte/d/velo-arriba.svg'); --abajo: url('../arte/d/velo-abajo.svg'); }
+.velo--e { --velo: var(--velo-noche); --arriba: url('../arte/e/velo-arriba.svg'); --abajo: url('../arte/e/velo-abajo.svg'); }
+
+/* En ancho, el banco de niebla se deshace también por los lados: bajo las letras no cambia nada. */
+@media (min-width: 1100px) {
+  .velo--b::before, .velo--c::before, .velo--d::before, .velo--e::before {
+    background: linear-gradient(90deg, transparent, var(--velo) calc(50% - 400px), var(--velo) calc(50% + 400px), transparent);
+  }
+}
+
+.nota { font-size: 0.9375rem; color: var(--ciruela-media); }
+
+/* Marca de dato de ejemplo. */
+.ejemplo {
+  display: inline-block; padding: 0 8px; border: 1px dashed currentColor; border-radius: 10px 3px;
+  font-size: 0.75rem; font-weight: 700; vertical-align: middle;
+}
+
+/* ───── Botón pétalo ───── */
+.petalo {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--toque); min-width: var(--toque);
+  padding: 10px 26px;
+  border: 1.5px solid var(--ciruela-media);
+  border-radius: var(--petalo);
+  background: var(--rosa);
+  color: var(--ciruela);
+  font-weight: 700; line-height: 1.2; text-decoration: none; text-align: center;
+  transition: transform 0.18s ease, border-radius 0.18s ease;
+}
+.petalo::before {
+  content: ''; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0;
+  border-radius: inherit; background: var(--lila); opacity: 0;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+@media (hover: hover) {
+  .petalo:hover::before { opacity: 1; transform: translate(6px, 5px) rotate(3deg); }
+}
+.petalo:active { transform: scale(0.96); border-radius: 7px 24px 7px 24px; }
+.petalo--suave { background: var(--perla); }
+.petalo[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.sin-enlace { cursor: default; }
+span.petalo.sin-enlace { border-style: dashed; background: var(--perla); }
+
+.icono { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; }
+
+/* ───── Barra fija y menú ───── */
+.barra {
+  position: fixed; z-index: 20; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px var(--margen);
+  pointer-events: none;
+}
+.barra > * { pointer-events: auto; }
+.marca, .menu-boton, .en-vivo {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 1.5px solid var(--ciruela-media); border-radius: 18px 6px 18px 6px;
+  background: var(--perla); color: var(--ciruela);
+  font-weight: 700; font-size: 0.9375rem; line-height: 1; text-decoration: none; white-space: nowrap;
+}
+.marca { margin-right: auto; }
+.barra--portada .marca { visibility: hidden; }
+.en-vivo { background: var(--flamboyan); border-color: var(--perla); color: var(--perla); letter-spacing: 0.02em; }
+.en-vivo::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--perla); }
+.menu-boton { margin-left: auto; }
+.marca ~ .menu-boton { margin-left: 0; }
+
+.menu ul { display: flex; flex-wrap: wrap; gap: 4px; }
+.menu a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 14px;
+  color: var(--ciruela); font-weight: 600; text-decoration: none; border-radius: 14px 4px;
+}
+.menu a:hover { background: #F6E4EE; }
+.pausa { display: none; }
+
+/* Mientras llega el menú de JavaScript no se ve la lista, para que la página no salte.
+   Sin JavaScript (o si falla, ver aviso.js) los enlaces quedan a la vista arriba. */
+.js .barra:not(.menu-listo) .menu { display: none; }
+html:not(.js) .barra { position: relative; flex-wrap: wrap; }
+html:not(.js) .menu { width: 100%; background: var(--perla); border-radius: var(--petalo); padding: 4px; }
+
+.menu-listo .menu {
+  position: absolute; top: calc(100% - 4px); right: var(--margen);
+  width: 250px; max-width: calc(100vw - 40px); max-height: 80vh; overflow-y: auto;
+  padding: 8px;
+  background: var(--perla); border: 1.5px solid var(--ciruela-media); border-radius: var(--petalo);
+}
+.menu-listo .menu ul { display: block; }
+.menu-listo .pausa {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 14px;
+  border: 0; border-top: 1px solid var(--lila); background: transparent; color: var(--ciruela); font-weight: 600;
+}
+.pausa[aria-pressed='true'] { background: #F6E4EE; }
+/*
+  Música: una flor junto al menú, siempre a mano. Apagada es un contorno; encendida se llena de
+  rosa y respira. Con directo, en el celular, cede su sitio la marca (el menú ya lleva al inicio).
+*/
+.musica {
+  flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ciruela);
+}
+.musica__flor {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 1.5px solid var(--ciruela-media); border-radius: 50%; background: var(--perla);
+}
+.musica__flor .icono { width: 28px; height: 28px; }
+.musica__flor .musica__nota {
+  position: absolute; right: -5px; bottom: -4px; width: 21px; height: 21px; padding: 3px; border: 1.5px solid var(--perla);
+  border-radius: 50%; background: var(--ciruela); color: var(--perla);
+}
+.musica[aria-pressed='true'] .musica__flor { background: var(--rosa); }
+.musica[aria-pressed='true'] .icono:first-child { fill: #FFF1C9; animation: respirar 1.8s ease-in-out infinite alternate; }
+@media (max-width: 479px) {
+  .en-directo .marca { display: none; }
+  .en-directo .en-vivo { margin-right: auto; }
+}
+
+/* ───── Avisos ───── */
+.aviso-error, .revision {
+  position: relative; z-index: 30; margin: 72px var(--margen) 0; padding: 16px 18px;
+  background: var(--perla); color: var(--ciruela); border: 3px solid var(--vino); border-radius: var(--petalo);
+  font-weight: 600; overflow-wrap: break-word;
+}
+.aviso-error { position: fixed; left: 0; right: 0; bottom: 12px; margin-top: 0; }
+.revision ul { list-style: disc; padding-left: 20px; font-weight: 400; }
+.sin-js { padding: 16px var(--margen); background: var(--perla); text-align: center; }
+
+/* ───── Pie de la página 404 ───── */
+.perdida { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
+.perdida h1 { font-size: 3rem; line-height: 1.1; }
+.perdida p { margin: 8px 0 20px; }

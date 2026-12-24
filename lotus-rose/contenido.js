@@ -153,6 +153,16 @@ window.CONTENIDO = {
     { red: "Discord", usuario: "EJEMPLO servidor", enlace: "EJEMPLO enlace" },
   ],
 
+  /* ---------- EL LOTO ----------
+     Cada árbol de la página guarda un pétalo de luz. Quien los toca y junta los cinco ve florecer
+     el loto y, en el árbol de la noche, lee este mensaje tuyo. Con "" solo se ve la luz.
+     Ejemplo para copiar:
+       mensaje: "Encontraste los cinco pétalos. Gracias por mirar mi valle con calma.",
+  */
+  loto: {
+    mensaje: "EJEMPLO: encontraste los cinco pétalos. Este árbol brilla por ti.",
+  },
+
   /* ---------- MÚSICA Y CABALLO 3D ----------
      musica: true pone arriba, junto al menú, un botón de flor para escuchar música suave. La música
        nunca suena sola: empieza apagada y cada visitante decide. Con false no hay botón.

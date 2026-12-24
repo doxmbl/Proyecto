@@ -13,7 +13,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 64px 0 calc(var(--vereda) + 12px); }
 html:not(.quieto) { scroll-behavior: smooth; }
 
 /* Sin JavaScript: un solo degradado largo con las paradas del día. */
@@ -35,7 +35,7 @@ a { color: var(--vino); }
 [hidden] { display: none !important; }
 
 h1, h2 { font-family: var(--titulo); font-weight: 400; }
-h2 { font-size: clamp(2.25rem, 9vw, 3.5rem); line-height: 1.1; }
+h2 { font-size: clamp(3.25rem, 15.5vw, 6.25rem); line-height: 1.02; }
 h3 { font-size: 1.125rem; font-weight: 700; }
 
 /* Foco de doble anillo: sobre cualquier cielo se ve uno de los dos. */
@@ -55,12 +55,8 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible), [tabindex]:focus:
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-.cielo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; display: none; }
-.con-cielo .cielo {
-  display: block;
-  background: linear-gradient(180deg, var(--cenit, #5A4A86) 0%, var(--medio, #C98FB4) 48%,
-    var(--horizonte, #F6CBA8) 82%, var(--niebla, #F3D9C4) 100%);
-}
+.cielo { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; display: none; }
+.con-cielo .cielo { display: block; }
 
 /* ───── Velo de niebla ───── */
 .velo {
@@ -207,6 +203,25 @@ html:not(.js) .menu { width: 100%; background: var(--perla); border-radius: var(
   .en-directo .marca { display: none; }
   .en-directo .en-vivo { margin-right: auto; }
 }
+
+/* ───── El loto: un pétalo por cada árbol que se despierta ───── */
+.loto { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ciruela-media); border-radius: 50%; background: var(--perla); }
+.loto__flor { width: 100%; height: 100%; overflow: visible; }
+.loto__flor path { stroke: var(--ciruela-media); stroke-width: 1.3; stroke-linejoin: round; fill: none; }
+.loto__cerrado path { stroke-dasharray: 2 2.4; }
+.loto__abierto path { fill: #FFD9E6; stroke: var(--vino); opacity: 0; transition: opacity 0.5s ease; }
+.loto__abierto .dado { opacity: 1; }
+.loto--florecido { background: #FFF1C9; }
+.loto--florecido .loto__abierto path { fill: var(--rosa); }
+.loto-panel {
+  position: absolute; top: calc(100% - 4px); right: var(--margen); width: 288px; max-width: calc(100vw - 40px); max-height: 76vh; overflow-y: auto; padding: 16px;
+  background: var(--perla); color: var(--ciruela); border: 1.5px solid var(--ciruela-media); border-radius: var(--petalo); line-height: 1.4;
+}
+.loto-panel__titulo { margin-bottom: 4px; font-family: var(--titulo); font-size: 1.75rem; line-height: 1.1; }
+.loto-panel ul { margin-top: 8px; }
+.loto-panel a { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ciruela); font-weight: 600; text-decoration: none; }
+.loto-panel a::before { content: ''; flex: none; width: 16px; height: 20px; border: 1.5px dashed var(--ciruela-media); border-radius: 100% 0 100% 0; }
+.loto-panel .dado a::before { border: 1.5px solid var(--vino); background: var(--rosa); }
 
 /* ───── Avisos ───── */
 .aviso-error, .revision {

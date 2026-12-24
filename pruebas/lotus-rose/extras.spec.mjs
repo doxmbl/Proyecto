@@ -1,10 +1,7 @@
-/*
-  Fase 5 sobre la página (sin 3D): insignias, nivel, efecto de habilidad, música, mariposas,
-  árboles de la base y el botón de la portada en pantallas bajas.
-*/
+/* Insignias, nivel, efecto de habilidad, música, toques que no cuentan y portada en pantallas bajas. */
 import { test, expect } from '/opt/node-tools/node_modules/playwright/test.mjs';
 import { usar } from './datos/variantes.mjs';
-import { vigilar, abrir } from './comun.mjs';
+import { vigilar, abrir, irA } from './comun.mjs';
 
 const CINCO = [{ nombre: 'Brote', desde: 1 }, { nombre: 'Capullo', desde: 20 }, { nombre: 'Flor', desde: 50 },
   { nombre: 'Loto Dorado', desde: 100 }, { nombre: 'Loto Eterno', desde: 200 }];
@@ -219,213 +216,32 @@ test.describe('música', () => {
   });
 });
 
-test.describe('mariposas', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-  const primera = (page) => page.locator('.mariposa').first().evaluate((n) => {
-    const r = n.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  });
-
-  test('siguen al cursor con retraso, no recogen toques y se van al quedarse quieto', async ({ page }) => {
-    const problemas = vigilar(page);
-    await abrir(page);
-    await expect(page.locator('.mariposa')).toHaveCount(0);
-    await page.mouse.move(200, 400);
-    await expect(page.locator('.mariposa')).toHaveCount(4);
-    await expect(page.locator('.mariposa--azul')).toHaveCount(2);
-    await expect(page.locator('.mariposa--rosa')).toHaveCount(2);
-    await page.mouse.move(1100, 300);
-    expect(Math.abs((await primera(page)).x - 1100)).toBeGreaterThan(150);
-    await expect.poll(async () => Math.abs((await primera(page)).x - 1100), { intervals: [100] }).toBeLessThan(120);
-    const donde = await primera(page);
-    expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y).closest('.mariposas')), donde)).toBe(false);
-    await expect(page.locator('.mariposas')).toHaveClass(/mariposas--fuera/, { timeout: 6000 });
-    await expect(page.locator('.mariposas')).toHaveCSS('opacity', '0');
-    expect(problemas).toEqual([]);
-  });
-
-  test('con movimiento reducido no salen', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await abrir(page);
-    await page.mouse.move(200, 400);
-    await page.mouse.move(600, 300);
-    await page.waitForTimeout(300);
-    await expect(page.locator('.mariposa')).toHaveCount(0);
-  });
-
-  test('al pausar el movimiento o ir justo de fotogramas, desaparecen', async ({ page }) => {
-    await abrir(page);
-    await page.mouse.move(200, 400);
-    await expect(page.locator('.mariposa')).toHaveCount(4);
-    await abrirMenu(page);
-    const pausa = page.getByRole('button', { name: 'Pausar movimiento' });
-    await pausa.click();
-    await expect(page.locator('.mariposa')).toHaveCount(0);
-    await pausa.click();
-    await page.mouse.move(300, 400);
-    await expect(page.locator('.mariposa')).toHaveCount(4);
-    await page.evaluate(async () => (await import('/js/estado.js')).quitarExtras());
-    await expect(page.locator('.mariposa')).toHaveCount(0);
-    await page.mouse.move(700, 400);
-    await page.waitForTimeout(200);
-    await expect(page.locator('.mariposa')).toHaveCount(0);
-  });
-});
-
-test('un parón suelto no quita los adornos; ir lento de verdad, sí', async ({ page }) => {
-  await page.route('**/vendor/three/**', (r) => r.abort()); // solo se prueba el bucle de fuera del 3D
-  await con(page);
-  await page.goto('/');
-  /* Reloj fingido: cada fotograma dura lo que diga `duracion`, tarde lo que tarde el de verdad. */
-  const quedan = (cual) => page.evaluate(async (caso) => {
-    const { animar } = await import('/js/bucle.js');
-    const { hayExtras } = await import('/js/estado.js');
-    const duracion = caso === 'parones' ? (n) => (n % 40 ? 16 : 400) : () => 40;
-    const real = window.requestAnimationFrame;
-    let marca = window.performance.now();
-    let n = 0;
-    window.requestAnimationFrame = (fn) => real.call(window, () => { fn(marca); });
-    await new Promise((listo) => {
-      animar(() => {
-        n += 1;
-        marca += duracion(n);
-        if (n < 260) return true;
-        listo();
-        return false;
-      });
-    });
-    window.requestAnimationFrame = real;
-    return hayExtras();
-  }, cual);
-  expect(await quedan('parones')).toBe(true);
-  expect(await quedan('lento')).toBe(false);
-});
-
-test.describe('mariposas con el dedo', () => {
-  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-
-  test('son dos, no frenan el desplazamiento y arrastrar el dedo no sacude árboles', async ({ page, context }) => {
-    await abrir(page);
-    const sesion = await context.newCDPSession(page);
-    const dedo = (type, y) => sesion.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 60, y }] });
-    await dedo('touchStart', 500); // empieza sobre el sauce
-    for (let i = 1; i <= 10; i += 1) await dedo('touchMove', 500 - i * 35);
-    await dedo('touchEnd');
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-    await expect(page.locator('.mariposa')).toHaveCount(2);
-    await expect(page.locator('.hojita')).toHaveCount(0);
-  });
-});
-
-test.describe('árboles sin 3D', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-  const SAUCE = { x: 110, y: 170 };
-  const hojas = (page) => page.locator('.hojita');
-
-  test('el sauce suelta hojas al tocarlo, con tope, y el cursor lo dice', async ({ page }) => {
-    const problemas = vigilar(page);
-    await abrir(page);
-    await page.mouse.move(SAUCE.x, SAUCE.y);
-    await expect(page.locator('#inicio')).toHaveCSS('cursor', 'pointer');
-    await page.mouse.click(SAUCE.x, SAUCE.y);
-    await expect(page.locator('.hojita--sauce').first()).toBeAttached();
-    for (let i = 0; i < 12; i += 1) await page.mouse.click(SAUCE.x, SAUCE.y);
-    expect(await hojas(page).count()).toBeLessThanOrEqual(30);
-    await expect(hojas(page)).toHaveCount(0, { timeout: 6000 });
-    expect(problemas).toEqual([]);
-  });
-
-  test('ni un arrastre, ni un botón, ni el movimiento reducido sacuden nada', async ({ page }) => {
-    await abrir(page);
-    await page.mouse.move(SAUCE.x, SAUCE.y);
-    await expect(hojas(page)).toHaveCount(2); // las del cursor
-    await expect(hojas(page)).toHaveCount(0, { timeout: 6000 });
-    /* Arrastrar con el ratón: el cursor puede soltar sus dos hojas, pero no hay toque. */
-    await page.mouse.move(SAUCE.x, SAUCE.y);
-    await page.mouse.down();
-    await page.mouse.move(SAUCE.x + 10, SAUCE.y + 60);
-    await page.mouse.up();
-    expect(await hojas(page).count()).toBeLessThanOrEqual(2);
-    await expect(hojas(page)).toHaveCount(0, { timeout: 6000 });
-    await page.locator('[data-al-directo]').click();
-    expect(await hojas(page).count()).toBe(0);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.mouse.click(SAUCE.x, SAUCE.y);
-    expect(await hojas(page).count()).toBe(0);
-  });
-});
-
-test('un botón de EJEMPLO, aunque no enlace, no sacude el árbol que tiene detrás', async ({ page }) => {
+test('tocar un botón de EJEMPLO o arrastrar no sacude el árbol que hay detrás; tocar el paisaje, sí', async ({ page }) => {
   await con(page);
   await abrir(page);
-  await page.evaluate(() => window.scrollTo(0, document.getElementById('redes').offsetTop));
-  const hojasAlTocar = (selector) => page.evaluate((sel) => {
-    const r = document.querySelector('#redes .escena').getBoundingClientRect();
-    document.querySelector(sel).dispatchEvent(new MouseEvent('click', {
-      bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3,
-    }));
-    return document.querySelectorAll('.hojita').length;
-  }, selector);
-  expect(await hojasAlTocar('#redes .luciernaga.sin-enlace')).toBe(0);
-  expect(await hojasAlTocar('#redes')).toBeGreaterThan(0);
+  await irA(page, 'redes');
+  const cuenta = page.locator('[data-loto-cuenta]');
+  const senal = await page.locator('#redes .arbol .senal').evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  const clic = (selector, antes = 0) => page.evaluate(([sel, { x, y }, dy]) => {
+    const nodo = document.querySelector(sel);
+    nodo.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y + dy }));
+    nodo.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x, clientY: y }));
+  }, [selector, senal, antes]);
+  await clic('#redes .luciernaga.sin-enlace');
+  await clic('#redes', 60);
+  await page.waitForTimeout(1800); // lo que tardaría el pétalo en llegar
+  await expect(cuenta).toHaveText('0 de 5 pétalos');
+  await clic('#redes');
+  await expect(cuenta).toHaveText('1 de 5 pétalos', { timeout: 5000 });
 });
 
-test('tocar el paisaje no oscurece la sección entera (resalte de toque del iPhone)', async ({ page }) => {
-  await abrir(page);
-  const resaltes = await page.evaluate(() => Array.from(document.querySelectorAll('.lugar'), (n) => getComputedStyle(n).webkitTapHighlightColor));
-  expect(new Set(resaltes)).toEqual(new Set(['rgba(0, 0, 0, 0)']));
-  expect(await page.locator('[data-al-directo]').evaluate((n) => getComputedStyle(n).webkitTapHighlightColor)).not.toBe('rgba(0, 0, 0, 0)');
-});
-
-test.describe('portada en pantallas bajas', () => {
-  for (const viewport of [{ width: 1024, height: 600 }, { width: 1280, height: 650 }]) {
-    test.describe(`${viewport.width}x${viewport.height}`, () => {
-      test.use({ viewport });
-
-      test('el botón del directo se ve sin bajar', async ({ page }) => {
-        await abrir(page);
-        const caja = await page.locator('[data-al-directo]').boundingBox();
-        expect(caja.y + caja.height).toBeLessThanOrEqual(viewport.height);
-        const h1 = await page.locator('h1').boundingBox();
-        expect(h1.y).toBeGreaterThanOrEqual(0);
-      });
+for (const viewport of [{ width: 1024, height: 600 }, { width: 1280, height: 650 }]) {
+  test.describe(`portada a ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+    test('el nombre y el botón del directo se ven sin bajar', async ({ page }) => {
+      await abrir(page);
+      await expect(page.locator('h1')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-al-directo]')).toBeInViewport({ ratio: 1 });
     });
-  }
-});
-
-test.describe('rendimiento del caballo', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-
-  test('quieto o fuera de pantalla no vuelve a calcular sus trazos', async ({ page }) => {
-    await abrir(page);
-    const contar = () => page.evaluate(() => new Promise((listo) => {
-      let cambios = 0;
-      const mirar = new MutationObserver((lista) => { cambios += lista.filter((m) => m.attributeName === 'd').length; });
-      document.querySelectorAll('[data-caballo]').forEach((n) => mirar.observe(n, { subtree: true, attributes: true }));
-      window.setTimeout(() => { mirar.disconnect(); listo(cambios); }, 700);
-    }));
-    await page.waitForTimeout(1500);
-    expect(await contar()).toBe(0);
-    /* Mientras se baja, solo se redibujan los caballos a la vista. */
-    const fuera = await page.evaluate(() => new Promise((listo) => {
-      let malos = 0;
-      const mirar = new MutationObserver((lista) => lista.forEach((m) => {
-        if (m.attributeName !== 'd') return;
-        const r = m.target.closest('[data-caballo]').getBoundingClientRect();
-        if (r.bottom < -200 || r.top > window.innerHeight + 200) malos += 1;
-      }));
-      document.querySelectorAll('[data-caballo]').forEach((n) => mirar.observe(n, { subtree: true, attributes: true }));
-      let y = 0;
-      const paso = window.setInterval(() => {
-        y += 120;
-        window.scrollTo(0, y);
-        if (y < 1800) return;
-        window.clearInterval(paso);
-        mirar.disconnect();
-        listo(malos);
-      }, 60);
-    }));
-    expect(fuera).toBe(0);
   });
-});
+}

@@ -1,5 +1,5 @@
 /* Menú pequeño siempre a mano. Se cierra con Escape, al elegir o al tocar fuera. */
-import { estaPausado, ponerPausa } from './estado.js';
+import { estaPausado, ponerPausa, movimientoReducido, darVida, alCambiarMovimiento } from './estado.js';
 import { ponerSonido } from './sonido.js';
 
 export function iniciarMenu() {
@@ -39,6 +39,18 @@ export function iniciarMenu() {
     ponerPausa(!estaPausado());
     pausa.setAttribute('aria-pressed', String(estaPausado()));
   });
+}
+
+/*
+  Con las animaciones reducidas en el equipo el valle está quieto. Se dice, y se ofrece despertarlo:
+  muchas veces es el ahorro de batería y no una preferencia de quien visita.
+*/
+export function iniciarDespertar() {
+  const avisos = Array.from(document.querySelectorAll('[data-despertar]'));
+  const revisar = () => avisos.forEach((aviso) => { aviso.hidden = !movimientoReducido(); });
+  avisos.forEach((aviso) => aviso.querySelector('button').addEventListener('click', darVida));
+  alCambiarMovimiento(revisar);
+  revisar();
 }
 
 /*

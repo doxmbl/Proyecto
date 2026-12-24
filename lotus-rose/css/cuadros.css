@@ -1,0 +1,257 @@
+/* Generado por pruebas/lotus-rose/herramientas/hornear-viva.mjs: dónde va cada pieza en su paisaje. No editar a mano. */
+.p-a-tronco { left: 0%; top: 0.58%; width: 59.83%; height: 99.42%; }
+.p-a-cortina0 { left: 0%; top: 0%; width: 13.39%; height: 61.72%; }
+.p-a-cortina1 { left: 7.93%; top: 0%; width: 19.34%; height: 50.14%; }
+.p-a-cortina2 { left: 21.82%; top: 0%; width: 18.35%; height: 50.82%; }
+.p-a-cortina3 { left: 35.21%; top: 0%; width: 21.16%; height: 43.97%; }
+.p-a-cortina4 { left: 51.74%; top: 2.89%; width: 23.14%; height: 29.89%; }
+.z-b-rama { left: 0%; top: 4.07%; width: 42.71%; height: 35%; }
+.z-b-cerezo { left: 0%; top: 29.77%; width: 100%; height: 35.23%; }
+.z-c-glicina { left: 0%; top: 0%; width: 100%; height: 69.3%; }
+.z-d-jacaranda { left: 0%; top: 40.12%; width: 100%; height: 21.86%; }
+.z-d-flamboyan { left: 71.11%; top: 44.3%; width: 28.89%; height: 17.91%; }
+.z-e-noche { left: 23.4%; top: 5.35%; width: 53.06%; height: 63.6%; }
+.p-b-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+.p-b-troncos { left: 3.4%; top: 39.19%; width: 93.19%; height: 50.81%; }
+.p-b-cerezo0 { left: 0%; top: 39.3%; width: 13.75%; height: 22.21%; }
+.p-b-cerezo1 { left: 10.07%; top: 39.3%; width: 12.29%; height: 25.7%; }
+.p-b-cerezo2 { left: 77.08%; top: 38.26%; width: 12.5%; height: 20.81%; }
+.p-b-cerezo3 { left: 81.39%; top: 29.77%; width: 13.54%; height: 20.7%; }
+.p-b-cerezo4 { left: 88.13%; top: 34.3%; width: 11.88%; height: 20.7%; }
+.p-b-suelo { left: 0%; top: 81.74%; width: 100%; height: 18.26%; }
+.p-b-roble { left: 0%; top: 0%; width: 13.26%; height: 97.09%; }
+.p-b-rama { left: 0%; top: 8.26%; width: 38.54%; height: 26.86%; }
+.p-b-flor0 { left: 0%; top: 4.07%; width: 6.94%; height: 10.35%; }
+.p-b-flor1 { left: 5.14%; top: 6.98%; width: 9.86%; height: 8.84%; }
+.p-b-flor2 { left: 11.46%; top: 6.86%; width: 9.17%; height: 17.79%; }
+.p-b-flor3 { left: 18.96%; top: 26.16%; width: 9.79%; height: 12.91%; }
+.p-b-flor4 { left: 19.86%; top: 5.23%; width: 10.49%; height: 15.7%; }
+.p-b-flor5 { left: 27.36%; top: 16.05%; width: 13.13%; height: 15.35%; }
+.p-b-flor6 { left: 36.04%; top: 11.28%; width: 6.67%; height: 18.37%; }
+.p-c-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+.p-c-lejos { left: 33.06%; top: 38.49%; width: 35.9%; height: 24.77%; }
+.p-c-arco4 { left: 25.07%; top: 34.42%; width: 47.78%; height: 31.86%; }
+.p-c-arco5 { left: 21.04%; top: 31.74%; width: 57.85%; height: 39.07%; }
+.p-c-racimo50 { left: 16.18%; top: 32.33%; width: 23.13%; height: 32.91%; }
+.p-c-racimo51 { left: 38.89%; top: 26.16%; width: 24.79%; height: 16.63%; }
+.p-c-racimo52 { left: 62.29%; top: 28.6%; width: 21.81%; height: 36.86%; }
+.p-c-rayos { left: 12.99%; top: 0%; width: 69.24%; height: 86.28%; }
+.p-c-arco6 { left: 8.4%; top: 21.63%; width: 83.26%; height: 55.7%; }
+.p-c-racimo60 { left: 0%; top: 21.16%; width: 22.22%; height: 48.14%; }
+.p-c-racimo61 { left: 20.83%; top: 16.63%; width: 19.17%; height: 28.14%; }
+.p-c-racimo62 { left: 39.79%; top: 11.74%; width: 20%; height: 21.28%; }
+.p-c-racimo63 { left: 58.4%; top: 16.98%; width: 20.21%; height: 26.28%; }
+.p-c-racimo64 { left: 77.22%; top: 20.7%; width: 20.63%; height: 46.16%; }
+.p-c-arco7 { left: 0%; top: 1.74%; width: 100%; height: 24.19%; }
+.p-c-racimo70 { left: 0%; top: 0%; width: 23.47%; height: 46.98%; }
+.p-c-racimo71 { left: 22.08%; top: 0%; width: 25%; height: 24.88%; }
+.p-c-racimo72 { left: 49.72%; top: 0%; width: 25.28%; height: 22.33%; }
+.p-c-racimo73 { left: 73.61%; top: 0%; width: 26.39%; height: 38.02%; }
+.p-d-sol { left: 0%; top: 1.51%; width: 100%; height: 80.47%; }
+.p-d-nubes0 { left: 0%; top: 5.58%; width: 31.25%; height: 39.88%; }
+.p-d-nubes1 { left: 28.75%; top: 5.58%; width: 35.9%; height: 39.77%; }
+.p-d-nubes2 { left: 62.85%; top: 5.58%; width: 37.15%; height: 39.88%; }
+.p-d-fondo { left: 0%; top: 42.44%; width: 100%; height: 57.56%; }
+.p-d-troncos { left: 0%; top: 46.28%; width: 100%; height: 23.49%; }
+.p-d-loma { left: 0%; top: 64.19%; width: 100%; height: 35.81%; }
+.p-d-jacaranda0 { left: 0%; top: 40.12%; width: 6.88%; height: 15.35%; }
+.p-d-jacaranda1 { left: 3.13%; top: 41.63%; width: 8.47%; height: 13.95%; }
+.p-d-jacaranda2 { left: 15.49%; top: 49.3%; width: 6.88%; height: 10.23%; }
+.p-d-jacaranda3 { left: 20.21%; top: 49.3%; width: 7.22%; height: 9.65%; }
+.p-d-jacaranda4 { left: 92.85%; top: 49.3%; width: 7.15%; height: 12.67%; }
+.p-d-flamboyan0 { left: 71.11%; top: 48.95%; width: 10.21%; height: 13.26%; }
+.p-d-flamboyan1 { left: 77.78%; top: 44.3%; width: 9.79%; height: 16.16%; }
+.p-d-flamboyan2 { left: 85.21%; top: 44.3%; width: 9.51%; height: 15%; }
+.p-d-flamboyan3 { left: 91.11%; top: 47.67%; width: 8.89%; height: 14.42%; }
+.p-d-cerca { left: 0%; top: 77.44%; width: 100%; height: 22.56%; }
+.p-e-aurora0 { left: 3.19%; top: 1.63%; width: 11.81%; height: 59.77%; }
+.p-e-aurora1 { left: 20.69%; top: 1.98%; width: 10.14%; height: 58.84%; }
+.p-e-aurora2 { left: 69.65%; top: 1.63%; width: 14.86%; height: 59.65%; }
+.p-e-aurora3 { left: 88.82%; top: 2.09%; width: 8.54%; height: 58.72%; }
+.p-e-fondo { left: 0%; top: 55.23%; width: 100%; height: 44.77%; }
+.p-e-halo { left: 9.17%; top: 0%; width: 81.67%; height: 76.86%; }
+.p-e-agua { left: 0%; top: 67.67%; width: 100%; height: 32.33%; }
+.p-e-reflejo { left: 15.69%; top: 80%; width: 68.68%; height: 20%; }
+.p-e-hilos0 { left: 28.33%; top: 22.91%; width: 9.72%; height: 46.05%; }
+.p-e-hilos1 { left: 37.22%; top: 26.74%; width: 5.49%; height: 41.98%; }
+.p-e-hilos2 { left: 57.15%; top: 24.07%; width: 14.72%; height: 44.53%; }
+.p-e-dentro { left: 25.42%; top: 7.09%; width: 49.31%; height: 38.49%; }
+.p-e-tronco { left: 15.42%; top: 20.58%; width: 69.17%; height: 55.47%; }
+.p-e-savia { left: 15.49%; top: 12.79%; width: 69.03%; height: 62.91%; }
+.p-e-copa0 { left: 23.4%; top: 8.95%; width: 13.26%; height: 30.7%; }
+.p-e-copa1 { left: 29.38%; top: 7.33%; width: 15.35%; height: 20.23%; }
+.p-e-copa2 { left: 33.33%; top: 23.14%; width: 12.71%; height: 24.65%; }
+.p-e-copa3 { left: 42.08%; top: 5.58%; width: 13.4%; height: 23.49%; }
+.p-e-copa4 { left: 44.1%; top: 23.37%; width: 12.15%; height: 24.77%; }
+.p-e-copa5 { left: 52.71%; top: 5.35%; width: 16.39%; height: 22.56%; }
+.p-e-copa6 { left: 54.31%; top: 23.02%; width: 15.9%; height: 24.3%; }
+.p-e-copa7 { left: 62.99%; top: 8.6%; width: 13.47%; height: 31.4%; }
+.p-e-pasto { left: 0%; top: 89.19%; width: 100%; height: 10.81%; }
+@media (max-aspect-ratio: 9/10) {
+  .z-b-rama { left: 0%; top: 4.52%; width: 76.88%; height: 29.81%; }
+  .z-b-cerezo { left: 0%; top: 30.96%; width: 100%; height: 33.46%; }
+  .z-c-glicina { left: 0%; top: 0%; width: 100%; height: 69.33%; }
+  .z-d-jacaranda { left: 0%; top: 27.98%; width: 100%; height: 18.08%; }
+  .z-d-flamboyan { left: 54.38%; top: 30.58%; width: 45.63%; height: 13.56%; }
+  .z-e-noche { left: 9.13%; top: 5.96%; width: 81.62%; height: 62.98%; }
+  .p-b-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+  .p-b-troncos { left: 0%; top: 39.13%; width: 100%; height: 50.77%; }
+  .p-b-cerezo0 { left: 0%; top: 40.38%; width: 23.25%; height: 20.29%; }
+  .p-b-cerezo1 { left: 13.25%; top: 44.13%; width: 20.25%; height: 20.29%; }
+  .p-b-cerezo2 { left: 65.5%; top: 41.25%; width: 21.13%; height: 17.31%; }
+  .p-b-cerezo3 { left: 73.38%; top: 30.96%; width: 26.63%; height: 16.83%; }
+  .p-b-cerezo4 { left: 81.75%; top: 35.29%; width: 18.25%; height: 18.85%; }
+  .p-b-suelo { left: 0%; top: 82.02%; width: 100%; height: 17.98%; }
+  .p-b-roble { left: 0%; top: 0%; width: 21%; height: 96.54%; }
+  .p-b-rama { left: 0%; top: 8.08%; width: 69.38%; height: 23.56%; }
+  .p-b-flor0 { left: 0%; top: 4.52%; width: 13.5%; height: 8.56%; }
+  .p-b-flor1 { left: 10.13%; top: 6.92%; width: 19%; height: 7.31%; }
+  .p-b-flor2 { left: 21.5%; top: 6.92%; width: 15.75%; height: 14.62%; }
+  .p-b-flor3 { left: 34.13%; top: 22.79%; width: 17.25%; height: 11.54%; }
+  .p-b-flor4 { left: 35.75%; top: 5.58%; width: 19%; height: 12.98%; }
+  .p-b-flor5 { left: 49.38%; top: 14.52%; width: 23.5%; height: 12.6%; }
+  .p-b-flor6 { left: 64.88%; top: 10.48%; width: 12%; height: 14.9%; }
+  .p-c-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+  .p-c-lejos { left: 32.25%; top: 38.46%; width: 37.38%; height: 24.71%; }
+  .p-c-arco4 { left: 23.75%; top: 34.42%; width: 50%; height: 31.73%; }
+  .p-c-arco5 { left: 20.5%; top: 31.73%; width: 59%; height: 38.85%; }
+  .p-c-racimo50 { left: 14.75%; top: 29.52%; width: 26.13%; height: 35.77%; }
+  .p-c-racimo51 { left: 38.38%; top: 26.15%; width: 26.25%; height: 17.4%; }
+  .p-c-racimo52 { left: 62%; top: 28.65%; width: 23.38%; height: 36.83%; }
+  .p-c-rayos { left: 13%; top: 0%; width: 69.25%; height: 86.35%; }
+  .p-c-arco6 { left: 7.5%; top: 21.54%; width: 85.13%; height: 55.67%; }
+  .p-c-racimo60 { left: 0%; top: 21.15%; width: 20.88%; height: 48.17%; }
+  .p-c-racimo61 { left: 17.75%; top: 16.73%; width: 20.5%; height: 34.13%; }
+  .p-c-racimo62 { left: 35.63%; top: 11.73%; width: 22.38%; height: 23.85%; }
+  .p-c-racimo63 { left: 55.5%; top: 15.77%; width: 23.5%; height: 27.69%; }
+  .p-c-racimo64 { left: 76.25%; top: 20.77%; width: 23.75%; height: 46.06%; }
+  .p-c-arco7 { left: 0%; top: 1.73%; width: 100%; height: 25.77%; }
+  .p-c-racimo70 { left: 0%; top: 0%; width: 23.75%; height: 47.88%; }
+  .p-c-racimo71 { left: 21%; top: 0%; width: 28.75%; height: 31.35%; }
+  .p-c-racimo72 { left: 47.25%; top: 0%; width: 29.38%; height: 25.48%; }
+  .p-c-racimo73 { left: 74%; top: 0%; width: 26%; height: 38.08%; }
+  .p-d-sol { left: 0%; top: 0%; width: 100%; height: 80.96%; }
+  .p-d-nubes0 { left: 0%; top: 4.62%; width: 42.5%; height: 40.87%; }
+  .p-d-nubes1 { left: 23.5%; top: 4.71%; width: 46.5%; height: 40.1%; }
+  .p-d-nubes2 { left: 53.63%; top: 5%; width: 46.38%; height: 40.29%; }
+  .p-d-fondo { left: 0%; top: 28.75%; width: 100%; height: 71.25%; }
+  .p-d-troncos { left: 0%; top: 36.15%; width: 100%; height: 14.62%; }
+  .p-d-loma { left: 0%; top: 47.79%; width: 100%; height: 52.21%; }
+  .p-d-jacaranda0 { left: 0%; top: 27.98%; width: 11.13%; height: 11.92%; }
+  .p-d-jacaranda1 { left: 0%; top: 30.48%; width: 14.12%; height: 9.52%; }
+  .p-d-jacaranda2 { left: 30.63%; top: 38.75%; width: 11%; height: 7.31%; }
+  .p-d-jacaranda3 { left: 37.87%; top: 38.75%; width: 11.38%; height: 6.92%; }
+  .p-d-jacaranda4 { left: 93.38%; top: 36.06%; width: 6.63%; height: 7.21%; }
+  .p-d-flamboyan0 { left: 54.38%; top: 34.13%; width: 16.25%; height: 10%; }
+  .p-d-flamboyan1 { left: 64.5%; top: 31.35%; width: 16.13%; height: 11.54%; }
+  .p-d-flamboyan2 { left: 75.5%; top: 30.58%; width: 16.75%; height: 11.63%; }
+  .p-d-flamboyan3 { left: 85.38%; top: 33.08%; width: 14.63%; height: 10.96%; }
+  .p-d-cerca { left: 0%; top: 47.02%; width: 100%; height: 52.98%; }
+  .p-e-aurora0 { left: 2.88%; top: 1.54%; width: 13.75%; height: 60.1%; }
+  .p-e-aurora1 { left: 20.13%; top: 2.12%; width: 12.63%; height: 58.46%; }
+  .p-e-aurora2 { left: 69.38%; top: 1.63%; width: 17.13%; height: 59.81%; }
+  .p-e-aurora3 { left: 84.63%; top: 2.12%; width: 14%; height: 58.65%; }
+  .p-e-fondo { left: 0%; top: 55.29%; width: 100%; height: 44.71%; }
+  .p-e-halo { left: 0%; top: 0%; width: 100%; height: 76.92%; }
+  .p-e-agua { left: 0%; top: 67.69%; width: 100%; height: 32.31%; }
+  .p-e-reflejo { left: 0%; top: 80%; width: 100%; height: 20%; }
+  .p-e-hilos0 { left: 17.37%; top: 22.98%; width: 14.75%; height: 45.96%; }
+  .p-e-hilos1 { left: 30.25%; top: 25.77%; width: 8.88%; height: 42.98%; }
+  .p-e-hilos2 { left: 60.75%; top: 24.04%; width: 22.13%; height: 44.52%; }
+  .p-e-dentro { left: 12.5%; top: 7.79%; width: 75.25%; height: 37.88%; }
+  .p-e-tronco { left: 0%; top: 20.67%; width: 100%; height: 55.29%; }
+  .p-e-savia { left: 0%; top: 12.79%; width: 100%; height: 62.88%; }
+  .p-e-copa0 { left: 9.13%; top: 8.94%; width: 24.5%; height: 22.69%; }
+  .p-e-copa1 { left: 11.63%; top: 24.42%; width: 28.38%; height: 23.08%; }
+  .p-e-copa2 { left: 28%; top: 7.5%; width: 23.25%; height: 21.54%; }
+  .p-e-copa3 { left: 35.88%; top: 23.46%; width: 22.5%; height: 24.23%; }
+  .p-e-copa4 { left: 46.88%; top: 5.96%; width: 21.75%; height: 22.21%; }
+  .p-e-copa5 { left: 54.5%; top: 23.17%; width: 23.38%; height: 23.75%; }
+  .p-e-copa6 { left: 64.63%; top: 8.08%; width: 25.12%; height: 18.37%; }
+  .p-e-copa7 { left: 66.37%; top: 18.75%; width: 24.38%; height: 20.87%; }
+  .p-e-pasto { left: 0%; top: 90.38%; width: 100%; height: 9.62%; }
+}
+@media (max-aspect-ratio: 9/10) and (max-width: 599px) {
+  .z-b-rama { left: 0%; top: 5.02%; width: 96.05%; height: 26.64%; }
+  .z-b-cerezo { left: 0%; top: 32.98%; width: 100%; height: 30.43%; }
+  .z-c-glicina { left: 0%; top: 0%; width: 100%; height: 66.61%; }
+  .z-d-jacaranda { left: 0%; top: 31.58%; width: 100%; height: 18.26%; }
+  .z-d-flamboyan { left: 44.57%; top: 34.87%; width: 55.43%; height: 12.75%; }
+  .z-e-noche { left: 1.15%; top: 15.95%; width: 98.36%; height: 49.26%; }
+  .p-b-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+  .p-b-troncos { left: 0%; top: 39.14%; width: 100%; height: 50.58%; }
+  .p-b-cerezo0 { left: 0%; top: 42.19%; width: 18.59%; height: 15.63%; }
+  .p-b-cerezo1 { left: 0%; top: 51.56%; width: 25.66%; height: 11.84%; }
+  .p-b-cerezo2 { left: 73.19%; top: 46.22%; width: 26.81%; height: 11.51%; }
+  .p-b-cerezo3 { left: 80.92%; top: 32.98%; width: 19.08%; height: 11.02%; }
+  .p-b-cerezo4 { left: 80.59%; top: 40.38%; width: 19.41%; height: 12.09%; }
+  .p-b-suelo { left: 0%; top: 82.98%; width: 100%; height: 17.02%; }
+  .p-b-roble { left: 0%; top: 0%; width: 21.88%; height: 97.62%; }
+  .p-b-rama { left: 0%; top: 7.24%; width: 86.68%; height: 22.29%; }
+  .p-b-flor0 { left: 0%; top: 5.02%; width: 16.94%; height: 6.99%; }
+  .p-b-flor1 { left: 10.86%; top: 6.91%; width: 25.49%; height: 11.27%; }
+  .p-b-flor2 { left: 24.18%; top: 6.91%; width: 23.85%; height: 11.92%; }
+  .p-b-flor3 { left: 43.59%; top: 19.82%; width: 22.04%; height: 11.84%; }
+  .p-b-flor4 { left: 43.75%; top: 5.84%; width: 25%; height: 10.53%; }
+  .p-b-flor5 { left: 61.51%; top: 12.83%; width: 29.61%; height: 10.53%; }
+  .p-b-flor6 { left: 81.09%; top: 9.87%; width: 14.97%; height: 13.16%; }
+  .p-c-fondo { left: 0%; top: 0%; width: 100%; height: 100%; }
+  .p-c-lejos { left: 27.8%; top: 39.56%; width: 44.57%; height: 23.6%; }
+  .p-c-arco4 { left: 22.7%; top: 33.88%; width: 56.74%; height: 32.24%; }
+  .p-c-arco5 { left: 16.45%; top: 31.74%; width: 67.11%; height: 38.82%; }
+  .p-c-racimo50 { left: 11.84%; top: 27.38%; width: 25.99%; height: 38.73%; }
+  .p-c-racimo51 { left: 32.4%; top: 25%; width: 32.73%; height: 17.85%; }
+  .p-c-racimo52 { left: 59.7%; top: 29.36%; width: 29.28%; height: 35.28%; }
+  .p-c-rayos { left: 10.2%; top: 0%; width: 73.68%; height: 86.35%; }
+  .p-c-arco6 { left: 1.64%; top: 21.55%; width: 96.88%; height: 55.59%; }
+  .p-c-racimo60 { left: 0%; top: 23.36%; width: 21.05%; height: 40.63%; }
+  .p-c-racimo61 { left: 14.8%; top: 19%; width: 29.77%; height: 26.07%; }
+  .p-c-racimo62 { left: 39.14%; top: 10.69%; width: 30.26%; height: 22.7%; }
+  .p-c-racimo63 { left: 63.98%; top: 12.83%; width: 24.34%; height: 38.65%; }
+  .p-c-racimo64 { left: 81.58%; top: 22.86%; width: 18.42%; height: 43.75%; }
+  .p-c-arco7 { left: 0%; top: 1.81%; width: 100%; height: 23.27%; }
+  .p-c-racimo70 { left: 0%; top: 0.58%; width: 24.67%; height: 39.14%; }
+  .p-c-racimo71 { left: 19.41%; top: 0%; width: 31.74%; height: 22.94%; }
+  .p-c-racimo72 { left: 45.89%; top: 0%; width: 33.39%; height: 25%; }
+  .p-c-racimo73 { left: 73.85%; top: 0%; width: 26.15%; height: 45.64%; }
+  .p-d-sol { left: 0%; top: 0%; width: 100%; height: 81.99%; }
+  .p-d-nubes0 { left: 0%; top: 6.25%; width: 52.47%; height: 35.86%; }
+  .p-d-nubes1 { left: 0%; top: 22.86%; width: 100%; height: 23.19%; }
+  .p-d-nubes2 { left: 46.55%; top: 6.33%; width: 53.45%; height: 31.66%; }
+  .p-d-fondo { left: 0%; top: 32.4%; width: 100%; height: 67.6%; }
+  .p-d-troncos { left: 0%; top: 37.01%; width: 100%; height: 17.6%; }
+  .p-d-loma { left: 0%; top: 51.15%; width: 100%; height: 48.85%; }
+  .p-d-jacaranda0 { left: 0%; top: 31.58%; width: 19.08%; height: 12.17%; }
+  .p-d-jacaranda1 { left: 0%; top: 33.47%; width: 24.18%; height: 10.44%; }
+  .p-d-jacaranda2 { left: 25.33%; top: 42.6%; width: 17.93%; height: 7.24%; }
+  .p-d-jacaranda3 { left: 35.36%; top: 42.6%; width: 19.08%; height: 6.91%; }
+  .p-d-jacaranda4 { left: 87.01%; top: 39.56%; width: 12.99%; height: 7.57%; }
+  .p-d-flamboyan0 { left: 44.57%; top: 38.49%; width: 22.04%; height: 9.13%; }
+  .p-d-flamboyan1 { left: 54.93%; top: 35.61%; width: 24.67%; height: 11.02%; }
+  .p-d-flamboyan2 { left: 67.27%; top: 34.87%; width: 24.67%; height: 11.02%; }
+  .p-d-flamboyan3 { left: 80.1%; top: 36.1%; width: 19.9%; height: 10.53%; }
+  .p-d-cerca { left: 0%; top: 50.16%; width: 100%; height: 49.84%; }
+  .p-e-aurora0 { left: 1.81%; top: 1.56%; width: 20.23%; height: 59.87%; }
+  .p-e-aurora1 { left: 16.78%; top: 1.97%; width: 17.93%; height: 59.13%; }
+  .p-e-aurora2 { left: 69.24%; top: 1.73%; width: 21.71%; height: 59.87%; }
+  .p-e-aurora3 { left: 84.7%; top: 1.97%; width: 15.3%; height: 59.62%; }
+  .p-e-fondo { left: 0%; top: 55.26%; width: 100%; height: 44.74%; }
+  .p-e-halo { left: 0%; top: 7.15%; width: 100%; height: 64.23%; }
+  .p-e-agua { left: 0%; top: 63.82%; width: 100%; height: 36.18%; }
+  .p-e-reflejo { left: 0%; top: 77.06%; width: 100%; height: 17.43%; }
+  .p-e-hilos0 { left: 10.86%; top: 29.19%; width: 17.6%; height: 36.02%; }
+  .p-e-hilos1 { left: 25%; top: 31.09%; width: 11.84%; height: 33.8%; }
+  .p-e-hilos2 { left: 62.99%; top: 30.1%; width: 26.48%; height: 34.79%; }
+  .p-e-dentro { left: 4.77%; top: 17.35%; width: 90.63%; height: 29.61%; }
+  .p-e-tronco { left: 0%; top: 27.38%; width: 100%; height: 43.26%; }
+  .p-e-savia { left: 0%; top: 21.3%; width: 100%; height: 49.1%; }
+  .p-e-copa0 { left: 1.15%; top: 19.08%; width: 29.44%; height: 22.12%; }
+  .p-e-copa1 { left: 6.25%; top: 31.91%; width: 44.24%; height: 16.45%; }
+  .p-e-copa2 { left: 10.86%; top: 16.45%; width: 36.02%; height: 18.5%; }
+  .p-e-copa3 { left: 31.25%; top: 15.95%; width: 31.58%; height: 16.61%; }
+  .p-e-copa4 { left: 32.07%; top: 28.54%; width: 34.21%; height: 19.65%; }
+  .p-e-copa5 { left: 49.67%; top: 17.35%; width: 31.74%; height: 17.52%; }
+  .p-e-copa6 { left: 59.38%; top: 29.61%; width: 35.2%; height: 17.93%; }
+  .p-e-copa7 { left: 69.57%; top: 18.5%; width: 29.93%; height: 19.16%; }
+  .p-e-pasto { left: 0%; top: 92.11%; width: 100%; height: 7.89%; }
+}

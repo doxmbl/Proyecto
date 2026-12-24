@@ -1,0 +1,26 @@
+/* Tokens de la dirección de arte. Único sitio con colores, tipos y medidas. */
+:root {
+  --rosa: #F4A6C0;
+  --perla: #FBF7F4;
+  --dorado: #E8C77E;
+  --lila: #B9A2DB;
+  --verde: #BFDDBE;
+  --ciruela: #3A2147;
+  --noche: #1E1740;
+  --ciruela-media: #6B4A78;
+  --vino: #9A2F5C;
+  --lila-claro: #D8CDE8;
+  --azul: #9CCBF5; /* solo las mariposas azules */
+  --flamboyan: #B3202C; /* solo el flamboyán y "EN VIVO" */
+
+  --velo-dia: rgba(251, 247, 244, 0.82);
+  --velo-noche: rgba(30, 23, 64, 0.82);
+
+  --titulo: 'Italiana', 'Times New Roman', serif;
+  --texto: 'Figtree', 'Segoe UI', Helvetica, sans-serif;
+
+  --margen: 20px;
+  --ancho: 640px;
+  --toque: 48px;
+  --petalo: 24px 7px 24px 7px;
+}

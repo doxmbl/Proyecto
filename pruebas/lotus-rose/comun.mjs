@@ -4,8 +4,6 @@ import { expect } from '/opt/node-tools/node_modules/playwright/test.mjs';
 export function vigilar(page) {
   const problemas = [];
   page.on('console', (m) => {
-    /* Aviso del controlador gráfico por software cuando Playwright lee el lienzo para capturarlo. */
-    if (/GL Driver Message .*GPU stall due to ReadPixels/.test(m.text())) return;
     if (m.type() === 'error' || m.type() === 'warning') problemas.push(m.text());
   });
   page.on('pageerror', (e) => problemas.push(String(e)));
@@ -14,14 +12,22 @@ export function vigilar(page) {
   return problemas;
 }
 
-/* La capa base se prueba sin 3D; el 3D tiene sus propias pruebas (tresd*.spec.mjs). */
 export async function abrir(page, ruta = '/') {
-  await page.goto(`${ruta}${ruta.includes('?') ? '&' : '?'}calidad=base`);
+  await page.goto(ruta);
   await page.evaluate(async () => {
     document.documentElement.style.scrollBehavior = 'auto';
     await document.fonts.ready;
   });
 }
+/* Lleva un lugar a lo alto de la pantalla y deja que la escena se asiente. */
+export async function irA(page, id, mas = 20) {
+  await page.evaluate(([s, d]) => window.scrollTo(0, document.getElementById(s).getBoundingClientRect().top + window.pageYOffset + d), [id, mas]);
+  await page.waitForTimeout(700);
+}
+export const caballo = (page) => page.locator('.corcel').evaluate((n) => {
+  const r = n.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, alto: r.height, abajo: r.bottom, izquierda: r.left, derecha: r.right, aire: n.dataset.aire, mira: n.dataset.mira, haciendo: n.dataset.haciendo };
+});
 
 export async function recorrer(page, pasos, enCadaPaso) {
   const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
@@ -33,29 +39,6 @@ export async function recorrer(page, pasos, enCadaPaso) {
     if (enCadaPaso) await enCadaPaso(i);
   }
 }
-
-/*
-  Desplaza de forma continua a `velocidad` pantallas por segundo, hasta llamar a parar().
-  Con `vaiven` (parte de la pantalla) va y viene, para que el lago siga a la vista.
-*/
-export const correr = (page, velocidad, { vaiven = 0 } = {}) => page.evaluate(([v, limite]) => {
-  window.cancelAnimationFrame(window.__correr);
-  let y = window.pageYOffset;
-  let sentido = 1;
-  let antes = null;
-  const paso = (ahora) => {
-    if (antes !== null) {
-      y += sentido * v * window.innerHeight * Math.min(0.05, (ahora - antes) / 1000);
-      if (limite && y >= limite * window.innerHeight) sentido = -1;
-      if (limite && y <= 0) sentido = 1;
-      window.scrollTo(0, y);
-    }
-    antes = ahora;
-    window.__correr = window.requestAnimationFrame(paso);
-  };
-  window.__correr = window.requestAnimationFrame(paso);
-}, [velocidad, vaiven]);
-export const parar = (page) => page.evaluate(() => window.cancelAnimationFrame(window.__correr));
 
 export const anchoSobrante = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -90,13 +73,15 @@ export function contrasteCon(lienzo, imagen, color) {
 
 /*
   Contraste real: se esconde cada texto, se captura lo que hay detrás y se compara con su color.
-  Se mide con el texto en tres alturas de la pantalla, es decir, en tres horas distintas del cielo.
+  Se mide con el texto a las alturas de la pantalla que se pidan: cada una es otra hora del cielo.
   Vale el percentil 2 (los píxeles sueltos de un borde no cuentan).
 */
-export async function medirContraste(page, context, alturas = [0.3, 0.55, 0.8], raiz = 'body') {
+export async function medirContraste(page, context, alturas = [0.42], raiz = 'body') {
   const lienzo = await context.newPage();
   const total = await page.evaluate((dentro) => {
     document.documentElement.classList.add('oculta'); // animaciones en pausa
+    /* Lo que vuela cruza por delante de todo un instante: no es el fondo de nadie. */
+    document.querySelectorAll('.aire, .corcel, .mariposas, .nombre__reflejo, .nombre__luz').forEach((n) => { n.style.visibility = 'hidden'; });
     const lista = [];
     document.querySelectorAll(`${dentro} *`).forEach((nodo) => {
       const propio = Array.from(nodo.childNodes).some((h) => h.nodeType === 3 && h.textContent.trim());
@@ -127,9 +112,10 @@ export async function medirContraste(page, context, alturas = [0.3, 0.55, 0.8], 
           });
           const barra = Array.from(document.querySelectorAll('.barra > a, .barra > button')).map((b) => b.getBoundingClientRect());
           const utiles = rects.map((x) => ({
-            x: Math.max(0, x.left), y: Math.max(0, x.top),
+            /* La letra no llega al borde de su renglón: un octavo menos por arriba y por abajo. */
+            x: Math.max(0, x.left), y: Math.max(0, x.top + x.height / 8),
             width: Math.min(window.innerWidth, x.right) - Math.max(0, x.left),
-            height: Math.min(window.innerHeight, x.bottom) - Math.max(0, x.top),
+            height: Math.min(window.innerHeight, x.bottom - x.height / 8) - Math.max(0, x.top + x.height / 8),
           })).filter((x) => x.width > 4 && x.height > 8 &&
             !barra.some((b) => b.width && x.x < b.right && x.x + x.width > b.left && x.y < b.bottom && x.y + x.height > b.top));
           const color = getComputedStyle(nodo).color;

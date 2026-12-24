@@ -23,4 +23,7 @@
   --ancho: 640px;
   --toque: 48px;
   --petalo: 24px 7px 24px 7px;
+  --vereda: 132px; /* alto de la franja de suelo y su bruma */
 }
+@media (min-width: 900px) and (min-height: 640px) { :root { --vereda: 176px; } }
+@media (max-height: 520px) { :root { --vereda: 104px; } }
