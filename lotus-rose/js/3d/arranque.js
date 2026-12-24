@@ -101,14 +101,18 @@ export function iniciarTresD() {
     if (pidiendo.has(clave) || fallidos.has(clave) || (motor && motor.tiene(clave))) return;
     pidiendo.add(clave);
     Promise.all([cargarMotor(), cargar()])
-      .then(([creado, modulo]) => creado.montar(clave, modulo[fabrica], modulo.MONTAJE, TRAMOS[indice], vistos.has(clave)))
+      .then(([creado, modulo]) => {
+        /* Con un salto por el menú se pasa de largo: no se construye lo que ya quedó lejos. */
+        if (distancia(clima.seccion) > LEJOS) return null;
+        return creado.montar(clave, modulo[fabrica], modulo.MONTAJE, TRAMOS[indice], vistos.has(clave));
+      })
       .then(() => {
         pidiendo.delete(clave);
-        vistos.add(clave);
+        if (motor && motor.tiene(clave)) vistos.add(clave);
         /* Pudo llegar cuando ya se estaba lejos: se revisa otra vez. */
         pedirRevision();
         /* La preferencia cambió mientras cargaba: se desmonta y se podrá volver a montar. */
-        if (movimientoReducido()) soltarMotor();
+        if (movimientoReducido() && motor && !motor.rendido()) soltarMotor();
       })
       .catch((error) => {
         pidiendo.delete(clave);

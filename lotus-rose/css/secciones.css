@@ -1,5 +1,7 @@
 /* Composición de los cinco lugares. Cada uno: escena de fondo, contenido y velo. */
-.lugar { position: relative; }
+/* La sección escucha toques (árboles, agua): sin lo segundo, el iPhone la oscurece entera al tocarla. */
+.lugar { position: relative; -webkit-tap-highlight-color: transparent; }
+.lugar a, .lugar button { -webkit-tap-highlight-color: initial; }
 .lugar__cuerpo { position: relative; z-index: 2; }
 
 /* La escena se queda quieta mientras se lee y se deshace en el cielo por arriba y por abajo. */

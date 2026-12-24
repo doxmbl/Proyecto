@@ -60,6 +60,15 @@ const FRENO = 3;
 const TUMBARSE = 3.3;
 const TOQUE = 1.4;
 
+/*
+  En el celular el dibujo cambia de pose unas 30 veces por segundo como mucho: rehacer sus trazos
+  es lo más caro de cada fotograma, y a ese tamaño no se nota.
+*/
+const CADA = 20; // ms
+
+/* Un modelo 3D que no trae ni paso ni galope se queda en su sitio. */
+const sinMarcha = (hueco) => hueco.classList.contains('con-modelo') && !hueco.classList.contains('modelo-anda');
+
 const suavizar = (u) => u * u * (3 - 2 * u);
 const acotar = (v) => Math.min(1, Math.max(0, v));
 
@@ -83,11 +92,13 @@ export function iniciarRecorrido(caballos) {
   let sentido = 1;
   let ultimoY = window.pageYOffset;
   let antes = 0;
+  const movil = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+  let marca = 0; // instante del fotograma en curso
+  let falta = false; // quedó una pose sin pintar: hace falta otro fotograma
 
   const pintar = (caballo, pose, mira, aire) => {
     const { hueco, dibujo } = caballo;
-    /* Con el modelo 3D puesto, el dibujo está escondido. */
-    if (hueco.classList.contains('con-modelo')) {
+    if (sinMarcha(hueco)) {
       hueco.removeAttribute('data-aire'); // sin estela
       return;
     }
@@ -95,7 +106,14 @@ export function iniciarRecorrido(caballos) {
     const lado = mira < 0 ? 'derecha' : 'izquierda';
     if (hueco.getAttribute('data-mira') !== lado) hueco.setAttribute('data-mira', lado);
     if (aire === 'paso' || aire === 'galope') ponerEstela(hueco);
+    /* Con el modelo puesto, el dibujo está escondido: el modelo lee el aire y el lado, y se mueve solo. */
+    if (hueco.classList.contains('con-modelo')) return;
     if (caballo.pose === pose && caballo.mira === mira) return;
+    if (movil && !quieto() && marca - caballo.cuando < CADA) {
+      falta = true;
+      return;
+    }
+    caballo.cuando = marca;
     caballo.pose = pose;
     caballo.mira = mira;
     posar(dibujo, pose, mira);
@@ -119,8 +137,7 @@ export function iniciarRecorrido(caballos) {
   function cruzar(dt) {
     if (!noche) return false;
     const { hueco } = noche;
-    /* El modelo no tiene galope todavía: se queda en su sitio, sin cruce. */
-    if (hueco.classList.contains('con-modelo')) {
+    if (sinMarcha(hueco)) {
       mover(hueco, 0, 0);
       return false;
     }
@@ -156,6 +173,8 @@ export function iniciarRecorrido(caballos) {
   function cuadro(ahora) {
     const dt = antes ? Math.min(0.1, Math.max(0, (ahora - antes) / 1000)) : 1 / 60;
     antes = ahora;
+    marca = ahora;
+    falta = false;
 
     const y = window.pageYOffset;
     const salto = y - ultimoY;
@@ -194,7 +213,7 @@ export function iniciarRecorrido(caballos) {
       else if (caballo.hueco.getAttribute('data-aire') !== aire) caballo.hueco.setAttribute('data-aire', aire);
     });
 
-    const sigue = muestras.length > 0 || !asentado || toque !== null || cruzando;
+    const sigue = muestras.length > 0 || !asentado || toque !== null || cruzando || falta;
     if (!sigue) antes = 0;
     return sigue;
   }
@@ -263,9 +282,12 @@ export function iniciarRecorrido(caballos) {
     if (quieto()) aquietar();
     else pedir();
   });
-  /* Al tocar el caballo del lago, cabecea y parpadea. Es adorno: no está en el tabulador. */
+  /*
+    Al tocar el caballo del lago, cabecea y parpadea. Con el clic, no al posar el dedo: empezar ahí a
+    bajar la página no es tocarlo. Es adorno: no está en el tabulador.
+  */
   if (lago) {
-    lago.seccion.querySelector('.lugar__cuerpo').addEventListener('pointerdown', (evento) => {
+    lago.seccion.querySelector('.lugar__cuerpo').addEventListener('click', (evento) => {
       if (quieto() || toque !== null || evento.target.closest('a, button')) return;
       const r = lago.hueco.getBoundingClientRect();
       if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) return;

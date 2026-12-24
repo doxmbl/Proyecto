@@ -5,9 +5,11 @@
 */
 import { quieto } from './estado.js';
 
-/* Lo que responde por sí mismo: ahí el toque no es para el paisaje. */
-/* Solo las tarjetas y los mandos: sus cajas contenedoras van de lado a lado y taparían el paisaje. */
-export const CONTROLES = 'a, button, input, select, textarea, label, summary, iframe, .farol, .puesto, .capullos svg, .marco, .pantalla__hueco, .turno';
+/*
+  Lo que responde por sí mismo (o lo parece, como un botón de EJEMPLO): ahí el toque no es para el
+  paisaje. Solo tarjetas y mandos: sus cajas contenedoras van de lado a lado y lo taparían.
+*/
+export const CONTROLES = 'a, button, .sin-enlace, input, select, textarea, label, summary, iframe, .farol, .puesto, .capullos svg, .marco, .pantalla__hueco, .turno';
 const ARRASTRE = 12; // px
 
 /* El caballo no recoge toques, pero quien lo toca no quería sacudir lo que tiene detrás. */

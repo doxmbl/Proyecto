@@ -171,6 +171,21 @@ test.describe('música', () => {
     expect(problemas).toEqual([]);
   });
 
+  test('si el navegador no da audio, el botón sigue en "apagada" y no hay errores', async ({ page }) => {
+    const problemas = vigilar(page);
+    await page.addInitScript(() => {
+      window.AudioContext = class { constructor() { throw new Error('sin audio'); } };
+    });
+    await conMusica(page);
+    await abrir(page);
+    await abrirMenu(page);
+    const boton = page.getByRole('button', { name: 'Música' });
+    await boton.click();
+    await expect(boton).toHaveAttribute('aria-pressed', 'false');
+    await expect(boton.locator('.musica__estado')).toHaveText('apagada');
+    expect(problemas).toEqual([]);
+  });
+
   test('con musica: false no hay botón', async ({ page }) => {
     await con(page);
     await abrir(page);
@@ -257,6 +272,35 @@ test.describe('mariposas', () => {
   });
 });
 
+test('un parón suelto no quita los adornos; ir lento de verdad, sí', async ({ page }) => {
+  await page.route('**/vendor/three/**', (r) => r.abort()); // solo se prueba el bucle de fuera del 3D
+  await con(page);
+  await page.goto('/');
+  /* Reloj fingido: cada fotograma dura lo que diga `duracion`, tarde lo que tarde el de verdad. */
+  const quedan = (cual) => page.evaluate(async (caso) => {
+    const { animar } = await import('/js/bucle.js');
+    const { hayExtras } = await import('/js/estado.js');
+    const duracion = caso === 'parones' ? (n) => (n % 40 ? 16 : 400) : () => 40;
+    const real = window.requestAnimationFrame;
+    let marca = window.performance.now();
+    let n = 0;
+    window.requestAnimationFrame = (fn) => real.call(window, () => { fn(marca); });
+    await new Promise((listo) => {
+      animar(() => {
+        n += 1;
+        marca += duracion(n);
+        if (n < 260) return true;
+        listo();
+        return false;
+      });
+    });
+    window.requestAnimationFrame = real;
+    return hayExtras();
+  }, cual);
+  expect(await quedan('parones')).toBe(true);
+  expect(await quedan('lento')).toBe(false);
+});
+
 test.describe('mariposas con el dedo', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -310,6 +354,28 @@ test.describe('árboles sin 3D', () => {
     await page.mouse.click(SAUCE.x, SAUCE.y);
     expect(await hojas(page).count()).toBe(0);
   });
+});
+
+test('un botón de EJEMPLO, aunque no enlace, no sacude el árbol que tiene detrás', async ({ page }) => {
+  await con(page);
+  await abrir(page);
+  await page.evaluate(() => window.scrollTo(0, document.getElementById('redes').offsetTop));
+  const hojasAlTocar = (selector) => page.evaluate((sel) => {
+    const r = document.querySelector('#redes .escena').getBoundingClientRect();
+    document.querySelector(sel).dispatchEvent(new MouseEvent('click', {
+      bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3,
+    }));
+    return document.querySelectorAll('.hojita').length;
+  }, selector);
+  expect(await hojasAlTocar('#redes .luciernaga.sin-enlace')).toBe(0);
+  expect(await hojasAlTocar('#redes')).toBeGreaterThan(0);
+});
+
+test('tocar el paisaje no oscurece la sección entera (resalte de toque del iPhone)', async ({ page }) => {
+  await abrir(page);
+  const resaltes = await page.evaluate(() => Array.from(document.querySelectorAll('.lugar'), (n) => getComputedStyle(n).webkitTapHighlightColor));
+  expect(new Set(resaltes)).toEqual(new Set(['rgba(0, 0, 0, 0)']));
+  expect(await page.locator('[data-al-directo]').evaluate((n) => getComputedStyle(n).webkitTapHighlightColor)).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test.describe('portada en pantallas bajas', () => {

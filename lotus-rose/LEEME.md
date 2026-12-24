@@ -86,13 +86,20 @@ La página ya trae un caballo dibujado. Si quieres un modelo en 3D, son tres pas
 Lo que la página admite de verdad:
 
 - Archivo **`.glb`** de **menos de 1 MB** y que cargue en menos de 10 segundos. Si la descarga
-  viene en `.gltf` o `.fbx`, hay que convertirlo (por ejemplo con el programa gratuito Blender).
+  viene en `.gltf` o `.fbx`, hay que convertirlo (por ejemplo con el programa gratuito Blender). Si
+  pesa más, al exportarlo deja solo las animaciones de abajo.
 - **Sin** compresión Draco ni Meshopt.
 - **Sin texturas**: la página lo pinta entero de color perla.
 - Mirando hacia **+Z** (lo normal al exportar a glTF).
-- Solo usa la animación llamada **`reposo`**. Si el modelo trae las animaciones con nombres en
-  inglés, cambia el nombre de la de estar quieto a `reposo`; sin ella, el caballo queda inmóvil.
-  Caminar y galopar todavía no están conectados: con el modelo 3D el caballo no galopa.
+- Las animaciones se reconocen por su nombre, en español o en inglés: `reposo` o `Idle`, `paso` o
+  `Walk`, `galope` o `Gallop` (también `Run`), y `tumbado` o `Lying`. Tienen que ser "en el sitio":
+  el caballo mueve las patas sin avanzar; de llevarlo por la pantalla se encarga la página.
+- Con ellas reposa, camina o galopa según lo rápido que se baje la página, igual que el dibujado.
+  Si solo trae la de caminar o la de galopar, usa esa para las dos; si no trae ninguna, se queda en
+  su sitio. Sin la de tumbarse, por la noche descansa de pie.
+
+Esto se ha probado con un modelo sencillo hecho para las pruebas, no con el de Quaternius. Cuando
+pongas el tuyo, míralo en la página antes de compartirla.
 
 Si no cumple algo, se sigue viendo el caballo dibujado. Abre la página con `?revisar=1` para
 ver el motivo.

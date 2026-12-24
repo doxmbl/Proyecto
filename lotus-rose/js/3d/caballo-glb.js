@@ -2,6 +2,9 @@
   Modelo opcional del caballo (modelos/caballo.glb). Solo se importa con caballo3D: true.
   La silueta dibujada se ve siempre primero: el modelo la sustituye cuando ya hay un fotograma.
 
+  El recorrido (caballo/recorrido.js) decide el aire y el lado según el scroll y los escribe en cada
+  hueco (data-aire, data-mira). Aquí solo se leen y se pasa con suavidad de una animación a otra.
+
   Un solo contexto WebGL: se pinta en un lienzo aparte y se copia a un lienzo 2D en cada hueco
   [data-caballo], así el recorrido y el encuadre son los mismos que con el dibujo.
 */
@@ -15,6 +18,36 @@ const PESO_MAXIMO = 1000000; // bytes
 const ESPERA = 10000; // ms
 const HOLGURA = 0.88; // parte del encuadre que ocupa el modelo
 const SUELO = (LIENZO.alto - 362) / LIENZO.alto; // el mismo suelo que el dibujo
+const SUAVE = 0.14; // s: cuánto tarda una animación en dejar paso a otra
+const VUELTA = 0.28; // s: media vuelta
+
+/* Palabras con las que se reconoce cada aire, en español o en inglés, de la mejor a la peor. */
+const NOMBRES = {
+  reposo: ['reposo', 'idle', 'standing', 'stand'],
+  paso: ['paso', 'caminar', 'walk', 'walking'],
+  galope: ['galope', 'galopar', 'gallop', 'galloping', 'canter', 'run', 'running'],
+  tumbado: ['tumbado', 'lying', 'laying', 'lie', 'sleep', 'sleeping'],
+};
+/* "Gallop_Jump" o "Idle_HitReact" no son un galope ni un reposo. */
+const OTRA_COSA = ['jump', 'jumping', 'hit', 'react', 'attack', 'kick', 'headbutt', 'death', 'die', 'eating', 'turn', 'to', 'start', 'stop',
+  'end', 'back', 'backward', 'backwards', 'left', 'right', 'fall'];
+
+/* "HorseArmature|Idle_2" son las palabras ['idle']. */
+const palabrasDe = (nombre) => String(nombre).split('|').pop().replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+  .split(/[^a-z]+/).filter(Boolean);
+
+/* { reposo, paso, galope, tumbado }: la animación de cada aire, o null. Con varias, la de nombre más corto. */
+export function elegirClips(clips) {
+  const utiles = clips.map((clip) => ({ clip, palabras: palabrasDe(clip.name) }))
+    .filter(({ palabras }) => !palabras.some((p) => OTRA_COSA.includes(p)));
+  const salida = {};
+  Object.entries(NOMBRES).forEach(([aire, nombres]) => {
+    const orden = ({ clip, palabras }) => nombres.findIndex((n) => palabras.includes(n)) * 1000 + clip.name.length;
+    const hallados = utiles.filter(({ palabras }) => nombres.some((n) => palabras.includes(n))).sort((a, b) => orden(a) - orden(b));
+    salida[aire] = hallados.length ? hallados[0].clip : null;
+  });
+  return salida;
+}
 
 async function descargar() {
   const corte = new AbortController();
@@ -44,29 +77,92 @@ async function leer(bytes) {
 function vestir(modelo) {
   const tonos = new THREE.DataTexture(new Uint8Array([70, 160, 255]), 3, 1, THREE.RedFormat);
   tonos.needsUpdate = true;
-  const perla = new THREE.MeshToonMaterial({ color: 0xfbf7f4, gradientMap: tonos });
+  /* Por las dos caras: crin y cola suelen ser láminas, y al darse la vuelta desaparecerían. */
+  const perla = new THREE.MeshToonMaterial({ color: 0xfbf7f4, gradientMap: tonos, side: THREE.DoubleSide });
   modelo.traverse((nodo) => {
     if (!nodo.isMesh) return;
     [].concat(nodo.material).forEach((m) => m.dispose());
     nodo.material = perla;
+    nodo.frustumCulled = false; // el esqueleto lo saca de la caja con la que se descartaría
   });
 }
 
-/* Vista de lado, mirando a la izquierda: glTF mira hacia +Z por convención. */
-function encuadrar(modelo) {
-  modelo.rotation.y = -Math.PI / 2;
-  modelo.updateMatrixWorld(true);
-  const caja = new THREE.Box3().setFromObject(modelo);
-  if (caja.isEmpty()) throw new Error('el modelo no tiene ninguna malla');
-  const medida = caja.getSize(new THREE.Vector3());
-  const centro = caja.getCenter(new THREE.Vector3());
+/* La caja del modelo tal como está ahora, con la postura que le da su esqueleto. */
+function cajaDe(modelo) {
+  modelo.updateWorldMatrix(true, true);
+  modelo.traverse((nodo) => { if (nodo.isSkinnedMesh) nodo.computeBoundingBox(); });
+  return new THREE.Box3().setFromObject(modelo);
+}
+
+/*
+  Las animaciones con su peso: suman 1 y se cruzan al cambiar de aire. Si falta alguna, la más
+  parecida: paso por galope y al revés; sin tumbado, descansa de pie.
+*/
+function crearAires(modelo, clips) {
+  const mezclador = new THREE.AnimationMixer(modelo);
+  const acciones = {};
+  const pesos = {};
+  Object.entries(clips).forEach(([aire, clip]) => {
+    if (!clip) return;
+    acciones[aire] = mezclador.clipAction(clip).play();
+    pesos[aire] = 0;
+  });
+  const suplente = { paso: 'galope', galope: 'paso', tumbado: 'reposo' };
+  /* `k`: cuánto se acerca al aire pedido, de 0 a 1 (de golpe). */
+  function ir(aire, k) {
+    const cual = [aire, suplente[aire], 'reposo'].find((a) => acciones[a]);
+    Object.keys(acciones).forEach((nombre) => {
+      const meta = nombre === cual ? 1 : 0;
+      const peso = pesos[nombre] + (meta - pesos[nombre]) * k;
+      pesos[nombre] = Math.abs(meta - peso) < 0.01 ? meta : peso;
+      acciones[nombre].setEffectiveWeight(pesos[nombre]);
+    });
+  }
+  ir('reposo', 1);
+  mezclador.setTime(0);
+  return { mezclador, acciones, ir };
+}
+
+/*
+  Vista de lado. glTF mira hacia +Z por convención: el eje lo gira a la izquierda, como el dibujo, o a
+  la derecha. El reposo marca el tamaño y el suelo; si el galope se estira más, se aleja la cámara.
+*/
+function encuadrar(modelo, { mezclador, acciones, ir }) {
+  const suelto = cajaDe(modelo);
+  if (suelto.isEmpty()) throw new Error('el modelo no tiene ninguna malla');
+  const centro = suelto.getCenter(new THREE.Vector3());
+  const eje = new THREE.Group();
+  modelo.position.x -= centro.x;
+  modelo.position.z -= centro.z;
+  eje.add(modelo);
+  eje.rotation.y = -Math.PI / 2;
+
+  const lejos = (caja) => Math.max(-caja.min.x, caja.max.x) * 2;
+  const reposo = cajaDe(modelo);
+  const todo = reposo.clone();
+  Object.keys(acciones).forEach((aire) => {
+    ir(aire, 1);
+    const { duration } = acciones[aire].getClip();
+    for (let i = 0; i < 6; i += 1) {
+      mezclador.setTime((duration * i) / 6);
+      todo.union(cajaDe(modelo));
+    }
+  });
+  ir('reposo', 1);
+  mezclador.setTime(0);
+
   const proporcion = LIENZO.ancho / LIENZO.alto;
-  const ancho = Math.max(medida.x, medida.y * proporcion) / HOLGURA;
+  const suelo = reposo.min.y;
+  const natural = Math.max(lejos(reposo), (reposo.max.y - suelo) * proporcion) / HOLGURA;
+  const estirado = Math.max(lejos(todo), ((todo.max.y - suelo) * proporcion) / (1 - SUELO)) * 1.02;
+  /* Con tope: una animación que se va de su sitio no puede dejar el caballo diminuto. */
+  const ancho = Math.max(natural, Math.min(estirado, natural * 1.5));
   const alto = ancho / proporcion;
-  const abajo = caja.min.y - alto * SUELO - centro.y;
-  const camara = new THREE.OrthographicCamera(-ancho / 2, ancho / 2, abajo + alto, abajo, 0, medida.z + 2);
-  camara.position.set(centro.x, centro.y, caja.max.z + 1);
-  return camara;
+  const abajo = suelo - alto * SUELO;
+  const hondo = todo.getSize(new THREE.Vector3()).length() + 1;
+  const camara = new THREE.OrthographicCamera(-ancho / 2, ancho / 2, abajo + alto, abajo, 0, hondo * 2);
+  camara.position.z = hondo;
+  return { eje, camara };
 }
 
 export async function ponerModelo() {
@@ -75,15 +171,12 @@ export async function ponerModelo() {
 
   const escena = new THREE.Scene();
   vestir(gltf.scene);
-  const camara = encuadrar(gltf.scene);
+  const aires = crearAires(gltf.scene, elegirClips(gltf.animations));
+  const { mezclador, acciones } = aires;
+  const { eje, camara } = encuadrar(gltf.scene, aires);
   const sol = new THREE.DirectionalLight(0xfff1e0, 2);
   sol.position.set(-1, 2, 1.5);
-  escena.add(gltf.scene, new THREE.AmbientLight(0xb9a2db, 1.6), sol);
-
-  /* De momento solo el reposo: paso y galope se conectan cuando se apruebe la animación. */
-  const mezclador = new THREE.AnimationMixer(gltf.scene);
-  const reposo = THREE.AnimationClip.findByName(gltf.animations, 'reposo');
-  if (reposo) mezclador.clipAction(reposo).play();
+  escena.add(eje, new THREE.AmbientLight(0xb9a2db, 1.6), sol);
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(1);
@@ -99,9 +192,27 @@ export async function ponerModelo() {
   let corriendo = false;
   let destruido = false;
   let vigia = null;
+  let guia = null; // el hueco cuyo aire se sigue: el que se ve
+  let mira = 1; // 1 a la izquierda, -1 a la derecha
+
+  const aLaVista = () => copias.filter((c) => c.hueco.offsetHeight > 0 && c.aLaVista);
+
+  /* Va hacia el aire y el lado que pide el recorrido. Al pasar a otro caballo, de golpe. */
+  function seguir(dt) {
+    const [primero] = aLaVista();
+    if (!primero) return;
+    const { hueco } = primero;
+    const deGolpe = dt === null || hueco !== guia;
+    guia = hueco;
+    aires.ir(hueco.getAttribute('data-aire') || 'reposo', deGolpe ? 1 : 1 - Math.exp(-dt / SUAVE));
+    const lado = hueco.getAttribute('data-mira') === 'derecha' ? -1 : 1;
+    const giro = deGolpe ? 2 : (2 / VUELTA) * dt;
+    mira += Math.max(-giro, Math.min(giro, lado - mira));
+    eje.rotation.y = (-Math.PI / 2) * mira;
+  }
 
   function dibujar() {
-    const conSitio = copias.filter((c) => c.hueco.offsetHeight > 0 && c.aLaVista);
+    const conSitio = aLaVista();
     if (!conSitio.length) return;
     const alto = Math.round(Math.max(...conSitio.map((c) => c.hueco.offsetHeight)) * densidad);
     const ancho = Math.round((alto * LIENZO.ancho) / LIENZO.alto);
@@ -121,8 +232,10 @@ export async function ponerModelo() {
   }
 
   function cuadro(ahora) {
-    mezclador.update(anterior ? Math.min(0.1, (ahora - anterior) / 1000) : 0);
+    const dt = anterior ? Math.min(0.1, (ahora - anterior) / 1000) : 0;
     anterior = ahora;
+    seguir(dt);
+    mezclador.update(dt);
     dibujar();
   }
 
@@ -137,14 +250,20 @@ export async function ponerModelo() {
   }
 
   const reposar = () => {
+    seguir(null);
     mezclador.setTime(0);
     dibujar();
+  };
+  const repintar = () => {
+    if (quieto()) reposar();
+    else dibujar();
   };
 
   dibujar();
   copias.forEach(({ hueco, lienzo }) => {
     hueco.appendChild(lienzo);
     hueco.classList.add('con-modelo');
+    if (acciones.paso || acciones.galope) hueco.classList.add('modelo-anda');
   });
   if (quieto()) reposar();
 
@@ -154,7 +273,7 @@ export async function ponerModelo() {
   });
   const alRedimensionar = () => {
     revisarBucle();
-    dibujar();
+    repintar();
   };
   document.addEventListener('visibilitychange', revisarBucle);
   window.addEventListener('resize', alRedimensionar);
@@ -165,7 +284,7 @@ export async function ponerModelo() {
         copia.aLaVista = e.isIntersecting;
       });
       revisarBucle();
-      dibujar();
+      repintar();
     });
     copias.forEach((c) => vigia.observe(c.hueco));
   }
@@ -180,7 +299,7 @@ export async function ponerModelo() {
     document.removeEventListener('visibilitychange', revisarBucle);
     window.removeEventListener('resize', alRedimensionar);
     copias.forEach(({ hueco, lienzo }) => {
-      hueco.classList.remove('con-modelo');
+      hueco.classList.remove('con-modelo', 'modelo-anda');
       lienzo.remove();
     });
     renderer.dispose();

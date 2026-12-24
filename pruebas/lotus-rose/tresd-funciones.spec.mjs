@@ -506,3 +506,54 @@ test('si el módulo de un clima no llega, ese enseña su base y los demás sigue
   await expect(page.locator('#videos')).toHaveClass(/con-clima/, { timeout: 30000 });
   expect(errores).toEqual([]);
 });
+
+test('un salto por el menú no construye los climas por los que se pasa de largo', async ({ page }) => {
+  let soltar;
+  const espera = new Promise((listo) => { soltar = listo; });
+  await page.route('**/js/3d/clima-b.js', async (r) => { await espera; await r.continue(); });
+  await con3d(page);
+  await page.evaluate(() => {
+    window.__puestos = 0;
+    new MutationObserver((cambios) => cambios.forEach((c) => { window.__puestos += Array.from(c.addedNodes).filter((n) => n.tagName === 'CANVAS').length; }))
+      .observe(document.getElementById('donadores'), { subtree: true, childList: true });
+  });
+  const pedido = page.waitForRequest('**/js/3d/clima-b.js');
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#donadores').offsetTop));
+  await pedido;
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(lienzo(page)).toHaveAttribute('data-clima', 'arbol', { timeout: 60000 });
+  soltar();
+  await page.waitForTimeout(2000);
+  expect(await page.evaluate(() => window.__puestos)).toBe(0);
+  /* Al volver, sale como siempre. */
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#donadores').offsetTop));
+  await expect(lienzo(page)).toHaveAttribute('data-clima', 'cerezos', { timeout: 60000 });
+});
+
+test('si un clima falla con el lago aún a la vista, el lago se sigue moviendo', async ({ page }) => {
+  const errores = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  let soltar;
+  const espera = new Promise((listo) => { soltar = listo; });
+  await page.route('**/js/3d/clima-b.js', (r) => espera.then(() => r.fulfill({
+    contentType: 'text/javascript; charset=utf-8',
+    body: `export const MONTAJE = { seccion: '#donadores', ancla: '.escena', imagenes: {} };
+      export const crearCerezos = () => {
+        window.__intentos = (window.__intentos || 0) + 1;
+        return { medir() { throw new Error('roto a propósito'); }, destruir() {} };
+      };`,
+  })));
+  await con3d(page);
+  /* Las dos escenas a la vista, y más la segunda: es la que se lleva el lienzo y falla. */
+  await page.evaluate(() => {
+    window.scrollBy(0, document.querySelector('#inicio .lago').getBoundingClientRect().bottom - 60);
+  });
+  await page.waitForTimeout(300);
+  soltar(); // llega tarde, con su escena ya delante
+  await expect.poll(() => page.evaluate(() => window.__intentos), { timeout: 30000 }).toBe(1);
+  await expect(page.locator('#donadores')).not.toHaveClass(/con-clima/);
+  await expect(lienzo(page)).toHaveAttribute('data-clima', 'lago', { timeout: 30000 });
+  const cuadros = await dato(page, 'cuadros');
+  await expect.poll(() => dato(page, 'cuadros'), { timeout: 15000 }).toBeGreaterThan(cuadros + 5);
+  expect(errores).toEqual([]);
+});

@@ -61,9 +61,14 @@ export function iniciarMusica(disponible) {
   marcar(false);
   boton.hidden = false;
   boton.addEventListener('click', () => {
-    marcar(!encendida);
     /* Dentro del propio toque: en iPhone el audio solo arranca así. */
-    contexto = contexto || new Contexto();
+    try {
+      contexto = contexto || new Contexto();
+    } catch (error) {
+      console.info('Sin música:', error && error.message); // el botón se queda en "apagada"
+      return;
+    }
+    marcar(!encendida);
     if (encendida) contexto.resume().catch(() => {});
     modulo = modulo || import('./musica.js').then(({ crearMusica }) => crearMusica(contexto));
     modulo.then((musica) => {

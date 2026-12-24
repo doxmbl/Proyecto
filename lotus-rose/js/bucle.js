@@ -8,6 +8,8 @@ import { quitarExtras } from './estado.js';
 
 const tareas = new Set();
 const monitor = calidadForzada(window.location.search) ? null : crearMonitor({ alBajar: quitarExtras });
+/* Un hueco así es un parón suelto (montar una escena, volver a la pestaña), no ir lento. */
+const PARON = 250; // ms
 let pedido = 0;
 let antes = 0;
 
@@ -24,7 +26,8 @@ function cuadro(ahora) {
     }
     if (!sigue) tareas.delete(tarea);
   });
-  if (monitor) monitor.cuadro(Math.min(ms, 500));
+  if (monitor && ms > PARON) monitor.reiniciar();
+  else if (monitor) monitor.cuadro(ms);
   if (tareas.size) pedir();
   else antes = 0;
 }

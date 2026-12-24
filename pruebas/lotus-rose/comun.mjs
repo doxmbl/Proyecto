@@ -34,6 +34,29 @@ export async function recorrer(page, pasos, enCadaPaso) {
   }
 }
 
+/*
+  Desplaza de forma continua a `velocidad` pantallas por segundo, hasta llamar a parar().
+  Con `vaiven` (parte de la pantalla) va y viene, para que el lago siga a la vista.
+*/
+export const correr = (page, velocidad, { vaiven = 0 } = {}) => page.evaluate(([v, limite]) => {
+  window.cancelAnimationFrame(window.__correr);
+  let y = window.pageYOffset;
+  let sentido = 1;
+  let antes = null;
+  const paso = (ahora) => {
+    if (antes !== null) {
+      y += sentido * v * window.innerHeight * Math.min(0.05, (ahora - antes) / 1000);
+      if (limite && y >= limite * window.innerHeight) sentido = -1;
+      if (limite && y <= 0) sentido = 1;
+      window.scrollTo(0, y);
+    }
+    antes = ahora;
+    window.__correr = window.requestAnimationFrame(paso);
+  };
+  window.__correr = window.requestAnimationFrame(paso);
+}, [velocidad, vaiven]);
+export const parar = (page) => page.evaluate(() => window.cancelAnimationFrame(window.__correr));
+
 export const anchoSobrante = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

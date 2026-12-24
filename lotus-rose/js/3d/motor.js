@@ -378,9 +378,15 @@ export function crearMotor({ forzada }) {
       if (fallo || renderer.getContext().isContextLost()) throw new Error('el primer fotograma no salió bien');
     } catch (error) {
       if (fallo || renderer.getContext().isContextLost()) rendirse();
-      else if (entrada.clima) desmontar(entrada);
+      else if (entrada.clima) {
+        desmontar(entrada);
+        revisar(); // si era el activo, el bucle no puede seguir sin él
+      }
       throw error;
     }
+    /* Construir una escena es un parón suelto: no cuenta como que el equipo va lento. */
+    anterior = 0;
+    if (monitor) monitor.reiniciar();
     revisarBucle();
   }
 

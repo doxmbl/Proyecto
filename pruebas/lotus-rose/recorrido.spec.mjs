@@ -1,7 +1,7 @@
 /* El caballo en movimiento, a 360, 768 y 1440 px: aire según el scroll, cruce de la noche y quietud. */
 import { test, expect } from '/opt/node-tools/node_modules/playwright/test.mjs';
 import { usar, donadores } from './datos/variantes.mjs';
-import { vigilar, abrir, anchoSobrante } from './comun.mjs';
+import { vigilar, abrir, anchoSobrante, correr, parar } from './comun.mjs';
 
 const LAGO = '#inicio [data-caballo]';
 const NOCHE = '#redes [data-caballo]';
@@ -9,29 +9,6 @@ const NOCHE = '#redes [data-caballo]';
 test.beforeEach(async ({ page }) => {
   await usar(page, (d) => { d.donadores = donadores(3); return d; });
 });
-
-/*
-  Desplaza de forma continua a `velocidad` pantallas por segundo, hasta llamar a parar().
-  Con `vaiven` (parte de la pantalla) va y viene, para que el lago siga a la vista.
-*/
-const correr = (page, velocidad, { vaiven = 0 } = {}) => page.evaluate(([v, limite]) => {
-  window.cancelAnimationFrame(window.__correr);
-  let y = window.pageYOffset;
-  let sentido = 1;
-  let antes = null;
-  const paso = (ahora) => {
-    if (antes !== null) {
-      y += sentido * v * window.innerHeight * Math.min(0.05, (ahora - antes) / 1000);
-      if (limite && y >= limite * window.innerHeight) sentido = -1;
-      if (limite && y <= 0) sentido = 1;
-      window.scrollTo(0, y);
-    }
-    antes = ahora;
-    window.__correr = window.requestAnimationFrame(paso);
-  };
-  window.__correr = window.requestAnimationFrame(paso);
-}, [velocidad, vaiven]);
-const parar = (page) => page.evaluate(() => window.cancelAnimationFrame(window.__correr));
 
 const aire = (page, donde = LAGO) => page.locator(donde).getAttribute('data-aire');
 const mira = (page) => page.locator(LAGO).getAttribute('data-mira');
@@ -106,6 +83,23 @@ test('entre una pose y otra no hay saltos', async ({ page }) => {
   expect(fotogramas).toBeGreaterThan(20);
   expect(recorrido).toBeGreaterThan(45); // la mano se movió de verdad
   expect(mayor).toBeLessThan(recorrido * 0.75);
+});
+
+test('en el celular el dibujo no se rehace en todos los fotogramas', async ({ page }) => {
+  test.skip(page.viewportSize().width >= 768, 'solo en pantallas de celular');
+  await abrir(page);
+  await page.evaluate(() => {
+    window.__cambios = [];
+    /* La hora del fotograma, no la del reloj: es la misma que recibe el recorrido. */
+    new MutationObserver(() => window.__cambios.push(document.timeline.currentTime))
+      .observe(document.querySelector('#inicio [data-trazo="pata-dc"] path'), { attributes: true, attributeFilter: ['d'] });
+  });
+  await correr(page, 3, { vaiven: 0.3 });
+  await page.waitForTimeout(1500);
+  await parar(page);
+  const pasos = await page.evaluate(() => window.__cambios.slice(1).map((t, i) => t - window.__cambios[i]));
+  expect(pasos.length).toBeGreaterThan(10);
+  expect(Math.min(...pasos)).toBeGreaterThanOrEqual(19.9);
 });
 
 test('al subir se da la vuelta y al parar vuelve a mirar al loto', async ({ page }) => {
@@ -215,7 +209,12 @@ test('al tocar el caballo del lago cabecea y vuelve al reposo, sin desplazar nad
   await abrir(page);
   await expect.poll(() => aire(page)).toBe('reposo');
   const r = await page.locator(LAGO).boundingBox();
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+  /* Posar el dedo o el botón todavía no es tocarlo: así empieza también un desplazamiento. */
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  expect(await esPose(page, LAGO, 'reposo')).toBe(true);
+  await page.mouse.up();
   await expect.poll(() => esPose(page, LAGO, 'reposo')).toBe(false);
   await expect.poll(() => esPose(page, LAGO, 'reposo'), { timeout: 10000 }).toBe(true);
   expect(await page.evaluate(() => window.pageYOffset)).toBe(0);

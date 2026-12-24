@@ -2,7 +2,7 @@
 import { test, expect } from '/opt/node-tools/node_modules/playwright/test.mjs';
 import { usar, donadores } from './datos/variantes.mjs';
 import { glbDePrueba } from './datos/glb.mjs';
-import { vigilar, abrir, recorrer } from './comun.mjs';
+import { vigilar, abrir, recorrer, correr, parar } from './comun.mjs';
 
 const SECCIONES = ['inicio', 'donadores', 'videos', 'directo', 'redes'];
 const solo360 = () => test.skip(test.info().project.name !== '360', 'no depende del ancho');
@@ -213,6 +213,82 @@ test.describe('modelo 3D opcional', () => {
     await page.evaluate(() => window.scrollTo(0, document.getElementById('redes').offsetTop));
     await expect.poll(() => page.locator('#redes [data-caballo]').evaluate((n) => n.style.transform)).toBe('');
     expect(problemas).toEqual([]);
+  });
+
+  /* Lo pintado en el modelo del lago: a qué altura está su punta y si queda a la izquierda. */
+  const punta = (page) => page.locator('#inicio .caballo-modelo').evaluate((c) => {
+    const copia = document.createElement('canvas');
+    copia.width = c.width;
+    copia.height = c.height;
+    const g = copia.getContext('2d', { willReadFrequently: true });
+    g.drawImage(c, 0, 0);
+    const { data } = g.getImageData(0, 0, c.width, c.height);
+    const primero = data.findIndex((v, i) => i % 4 === 3 && v > 128);
+    const p = (primero - 3) / 4;
+    return { alto: 1 - Math.floor(p / c.width) / c.height, izquierda: p % c.width < c.width / 2 };
+  });
+
+  test('con animaciones en inglés camina, galopa, se gira y reposa según el scroll, y cruza la noche', async ({ page }) => {
+    await conModelo(page);
+    await sirve(page, glbDePrueba(0, {
+      'HorseArmature|Gallop_Jump': 3, 'HorseArmature|Gallop': 0.6, 'HorseArmature|Idle_HitReact': 3, 'HorseArmature|Idle': 0, 'HorseArmature|Walk': 0.3,
+    }, true));
+    const problemas = vigilar(page);
+    await page.goto('/');
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    await expect(page.locator('#inicio .caballo-modelo')).toBeVisible({ timeout: 30000 });
+    const alto = async () => (await punta(page)).alto;
+    const reposo = await alto();
+    expect((await punta(page)).izquierda).toBe(true);
+
+    const caballo = page.locator('#inicio [data-caballo]');
+    await correr(page, 0.35, { vaiven: 0.3 });
+    await expect.poll(alto, { timeout: 15000 }).toBeGreaterThan(reposo + 0.05);
+    await expect(caballo).toHaveAttribute('data-aire', 'paso');
+    await expect.poll(async () => (await punta(page)).izquierda, { timeout: 15000 }).toBe(false); // al subir, se da la vuelta
+    const paso = await alto();
+    await correr(page, 3, { vaiven: 0.3 });
+    await expect.poll(alto, { timeout: 15000 }).toBeGreaterThan(paso + 0.05);
+    await expect(caballo).toHaveAttribute('data-aire', 'galope');
+    await expect(caballo.locator('.estela i')).toHaveCount(8);
+    await parar(page);
+    await expect.poll(alto, { timeout: 15000 }).toBeLessThan(reposo + 0.02);
+    await expect(caballo).toHaveAttribute('data-aire', 'reposo');
+
+    const noche = page.locator('#redes [data-caballo]');
+    await page.evaluate(() => window.scrollTo(0, document.getElementById('redes').offsetTop));
+    await expect(noche).toHaveAttribute('data-aire', 'galope', { timeout: 15000 });
+    await expect(noche).toHaveAttribute('data-aire', 'tumbado', { timeout: 30000 });
+
+    /* En pausa, quieto y en reposo. */
+    await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      (await import('/js/estado.js')).ponerPausa(true);
+    });
+    await expect.poll(alto, { timeout: 15000 }).toBeLessThan(reposo + 0.02);
+    expect((await punta(page)).izquierda).toBe(true);
+    expect(problemas).toEqual([]);
+  });
+
+  test('reconoce las animaciones por su nombre, en español o en inglés', async ({ page }) => {
+    await abrir(page);
+    const elegidos = await page.evaluate(async () => {
+      const { elegirClips } = await import('/js/3d/caballo-glb.js');
+      return [
+        ['reposo', 'paso', 'galope', 'tumbado'],
+        ['Attack_Kick', 'Death', 'Gallop_Jump', 'Gallop', 'Idle_2', 'Idle', 'Idle_HitReact_Left', 'Jump_toIdle', 'Walk'],
+        ['Rig|HorseRun', 'Rig|WalkCycle.001', 'Rig|IDLE'],
+        ['Take 001'],
+        [],
+      ].map((nombres) => Object.values(elegirClips(nombres.map((name) => ({ name })))).map((c) => c && c.name));
+    });
+    expect(elegidos).toEqual([
+      ['reposo', 'paso', 'galope', 'tumbado'],
+      ['Idle', 'Walk', 'Gallop', null],
+      ['Rig|IDLE', 'Rig|WalkCycle.001', 'Rig|HorseRun', null],
+      [null, null, null, null],
+      [null, null, null, null],
+    ]);
   });
 
   test('"true" entre comillas no activa nada y queda avisado', async ({ page }) => {
