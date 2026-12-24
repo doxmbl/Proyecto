@@ -103,5 +103,6 @@ supabase/
 | `ai-seo` (Corey Haines, marketingskills) | GEO: aparecer y ser citado en ChatGPT, Perplexity, Google AI. |
 | `schema` (Corey Haines, marketingskills) | Datos estructurados JSON-LD (productos, negocio local, FAQ). |
 | `site-architecture` (Corey Haines, marketingskills) | Qué páginas necesita la web y cómo organizarlas. |
+| `orquestador` (propia, orquestador-niveles) | Coordina los diez agentes por niveles (`/orquestador <tarea>`) para código y diseño, eligiendo el modelo más barato que lo haga bien. |
 
 Toda skill nueva que se instale va en `.claude/skills/<nombre>/` de este repositorio (copia real, no enlace), y se añade a esta tabla.
