@@ -1,0 +1,15 @@
+Aquí va el modelo opcional del caballo: caballo.glb
+
+Para usarlo:
+1. Consigue un GLB con licencia que permita uso comercial y anótala en LICENCIAS.md.
+2. Guárdalo en esta carpeta con el nombre exacto caballo.glb
+3. En contenido.js pon caballo3D: true
+
+El archivo debe cumplir:
+- Menos de 1 MB, sin compresión Draco ni Meshopt (la página no trae el descompresor).
+- Sin texturas: la página lo pinta entero de perla mate.
+- Mirando hacia +Z, como exporta glTF por convención (en la página se ve de lado).
+- Animaciones con estos nombres: reposo, paso, galope (y tumbado). Por ahora solo se usa reposo.
+
+Si no cumple o no está, se sigue viendo el caballo dibujado. Abre la página con ?revisar=1
+para ver el motivo.

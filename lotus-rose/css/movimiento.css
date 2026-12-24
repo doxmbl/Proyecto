@@ -1,0 +1,70 @@
+/* Animaciones (solo transform y opacity) y sus versiones quietas. */
+.lago__sauce { transform-origin: 10% 0; animation: mecer 9s ease-in-out infinite alternate; }
+.rafaga .lago__sauce { animation-duration: 3s; }
+.bosque__rama { transform-origin: 0 0; animation: mecer 11s ease-in-out infinite alternate; }
+.farol__dibujo { animation: pendulo 4.6s ease-in-out infinite alternate; }
+.farol:nth-child(2n) .farol__dibujo { animation-delay: -1.7s; }
+.farol:nth-child(3n) .farol__dibujo { animation-delay: -3.1s; }
+.lago__loto { animation: respirar 7s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+.caballo { animation: aliento 4.2s ease-in-out infinite alternate; }
+
+/* El nombre: la luz lo escribe una vez. El h1 se lee desde el primer instante. */
+.nombre__luz { animation: escribir 3.4s ease-in-out 0.2s 1 both; }
+.hebra--a path { stroke-dasharray: 420; animation: hilar 2.4s ease-in-out 0.2s 1 both; }
+
+/* La estela solo se anima mientras se ve. */
+[data-aire='paso'] > .estela i { animation: estela 1.2s linear infinite; }
+[data-aire='galope'] > .estela i { animation: estela 0.7s linear infinite; }
+[data-aire] > .estela i:nth-child(2n) { animation-delay: -0.3s; }
+[data-aire] > .estela i:nth-child(3n) { animation-delay: -0.55s; }
+
+.en-vivo { animation: latido 2.4s ease-in-out infinite; }
+.luciernaga__luz { animation: flotar 3.8s ease-in-out infinite alternate; }
+.luciernagas li:nth-child(2n) .luciernaga__luz { animation-delay: -1.9s; }
+.aurora--1 { animation: aurora 14s ease-in-out infinite alternate; }
+.aurora--2 { animation: aurora 18s ease-in-out -6s infinite alternate; }
+.noche__estrellas { animation: titilar 5s ease-in-out infinite alternate; }
+.vado i { animation: caer 8s ease-in-out infinite alternate; }
+.vado i:nth-of-type(2n) { animation-duration: 10s; }
+.flamboyan-petalos i { animation: llevar 7s linear infinite; }
+.flamboyan-petalos i:nth-child(2n) { animation-delay: -3s; }
+
+@keyframes estela {
+  0% { transform: translate(-80%, 0) rotate(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(150%, 120%) rotate(200deg); opacity: 0; }
+}
+@keyframes mecer { from { transform: rotate(-0.8deg); } to { transform: rotate(1.4deg); } }
+@keyframes pendulo { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes respirar { from { transform: scale(0.985); } to { transform: scale(1.015); } }
+@keyframes aliento { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@keyframes escribir {
+  0% { opacity: 1; -webkit-clip-path: inset(-20% 100% -20% -5%); clip-path: inset(-20% 100% -20% -5%); }
+  70% { opacity: 1; -webkit-clip-path: inset(-20% -5% -20% -5%); clip-path: inset(-20% -5% -20% -5%); }
+  100% { opacity: 0; -webkit-clip-path: inset(-20% -5% -20% -5%); clip-path: inset(-20% -5% -20% -5%); }
+}
+@keyframes hilar { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+@keyframes latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 247, 244, 0); }
+  50% { box-shadow: 0 0 14px 3px rgba(251, 247, 244, 0.75); }
+}
+@keyframes flotar { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+@keyframes aurora { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes titilar { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes caer { from { translate: 0 -10px; } to { translate: 22px 26px; } }
+@keyframes llevar {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(-120px, 90px) rotate(260deg); opacity: 0; }
+}
+
+/* Con la escena 3D, las piezas de la base que no se ven dejan de animarse. */
+.con-3d .lago__sauce, .con-3d .lago__loto, .con-3d .nombre__luz, .con-3d .hebra--a path { animation: none; }
+
+/* Movimiento reducido o "Pausar movimiento": paisaje quieto, con todo en su sitio. */
+html.quieto *, html.quieto *::before, html.quieto *::after { animation: none !important; transition: none !important; }
+html.oculta *, html.oculta *::before, html.oculta *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

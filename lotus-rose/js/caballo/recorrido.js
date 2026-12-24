@@ -1,0 +1,265 @@
+/*
+  El recorrido del caballo, ligado al scroll: reposa al parar, camina si se baja despacio y galopa
+  si se baja rápido; al subir se da la vuelta. En el árbol de la noche cruza al galope y se tumba.
+
+  Solo interpola las poses aprobadas (poses.js): aquí no se dibuja nada nuevo.
+*/
+import { POSES, mezclar, conCabeza } from './poses.js';
+import { posar } from './silueta.js';
+import { el } from '../dom.js';
+import { quieto, alCambiarMovimiento } from '../estado.js';
+
+export const VENTANA = 400; // ms: la velocidad es la media de este tramo, para que no tiemble con el dedo
+/* En pantallas por segundo. Sube con un valor y baja con otro menor, para que no parpadee. */
+const PASO_SUBE = 0.1;
+const PASO_BAJA = 0.03;
+const GALOPE_SUBE = 1.4;
+const GALOPE_BAJA = 0.9;
+
+export function aireSegun(velocidad, actual) {
+  if (velocidad > GALOPE_SUBE || (actual === 'galope' && velocidad > GALOPE_BAJA)) return 'galope';
+  if (velocidad > PASO_SUBE || (actual !== 'reposo' && velocidad > PASO_BAJA)) return 'paso';
+  return 'reposo';
+}
+
+const SUAVE = 0.14; // s: cuánto tarda una pose en dejar paso a otra
+const VUELTA = 0.28; // s: media vuelta
+
+const acercar = (valor, meta, dt) => {
+  const nuevo = valor + (meta - valor) * (1 - Math.exp(-dt / SUAVE));
+  return Math.abs(meta - nuevo) < 0.01 ? meta : nuevo;
+};
+
+/* Cuánto hay de cada aire ahora mismo y en qué punto del ciclo va. */
+function crearMarcha() {
+  const m = { aire: 'reposo', paso: 0, galope: 0, tumbado: 0, fase: 0, mira: 1, cambiando: false };
+  m.avanzar = (dt, aire, mira) => {
+    m.aire = aire;
+    ['paso', 'galope', 'tumbado'].forEach((clave) => { m[clave] = acercar(m[clave], aire === clave ? 1 : 0, dt); });
+    const giro = (2 / VUELTA) * dt;
+    m.mira += Math.max(-giro, Math.min(giro, mira - m.mira));
+    m.fase = m.paso || m.galope ? m.fase + dt * (1.2 + m.galope * 1.1) : 0;
+    m.cambiando = m.mira !== mira || ['paso', 'galope', 'tumbado'].some((c) => m[c] !== (aire === c ? 1 : 0));
+  };
+  /* Quieto del todo devuelve la pose tal cual, sin restos de la interpolación. */
+  m.pose = () => {
+    const u = 0.5 - 0.5 * Math.cos(2 * Math.PI * m.fase);
+    let pose = POSES.reposo;
+    if (m.paso) pose = mezclar(pose, mezclar(POSES.reposo, POSES.paso, u), m.paso);
+    /* Galope: del recogido (cerca del paso) al extendido en el aire. */
+    if (m.galope) pose = mezclar(pose, mezclar(POSES.paso, POSES.galope, 0.35 + 0.65 * u), m.galope);
+    return mezclar(pose, POSES.tumbado, m.tumbado);
+  };
+  return m;
+}
+
+/* El cruce de la noche, en segundos: galope, freno al paso, media vuelta y a descansar. */
+const CARRERA = 2;
+const FRENO = 3;
+const TUMBARSE = 3.3;
+const TOQUE = 1.4;
+
+const suavizar = (u) => u * u * (3 - 2 * u);
+const acotar = (v) => Math.min(1, Math.max(0, v));
+
+function ponerEstela(hueco) {
+  if (hueco.querySelector('.estela')) return;
+  const petalos = Array.from({ length: 8 }, () => el('i'));
+  hueco.insertBefore(el('div', { clase: 'estela', 'aria-hidden': 'true' }, petalos), hueco.firstChild);
+}
+
+export function iniciarRecorrido(caballos) {
+  if (!caballos || !caballos.length || !window.requestAnimationFrame) return;
+  const lista = caballos.map((c) => Object.assign({ seccion: c.hueco.closest('.lugar'), aLaVista: false }, c));
+  const noche = lista.find((c) => c.seccion && c.seccion.id === 'redes');
+  const lago = lista.find((c) => c.seccion && c.seccion.id === 'inicio');
+
+  const marcha = crearMarcha();
+  let marchaNoche = crearMarcha();
+  let cruce = null; // segundos desde que empezó; null si aún no ha salido
+  let toque = null;
+  let muestras = [];
+  let sentido = 1;
+  let ultimoY = window.pageYOffset;
+  let antes = 0;
+  let pedido = 0;
+
+  const pintar = (caballo, pose, mira, aire) => {
+    const { hueco, dibujo } = caballo;
+    /* Con el modelo 3D puesto, el dibujo está escondido. */
+    if (hueco.classList.contains('con-modelo')) {
+      hueco.removeAttribute('data-aire'); // sin estela
+      return;
+    }
+    if (hueco.getAttribute('data-aire') !== aire) hueco.setAttribute('data-aire', aire);
+    const lado = mira < 0 ? 'derecha' : 'izquierda';
+    if (hueco.getAttribute('data-mira') !== lado) hueco.setAttribute('data-mira', lado);
+    if (aire === 'paso' || aire === 'galope') ponerEstela(hueco);
+    if (caballo.pose === pose && caballo.mira === mira) return;
+    caballo.pose = pose;
+    caballo.mira = mira;
+    posar(dibujo, pose, mira);
+  };
+
+  const mover = (hueco, x, y) => {
+    hueco.style.transform = x || y ? `translate(${Math.round(x)}px, ${Math.round(y)}px)` : '';
+  };
+
+  /* Sale cuando el árbol ya llena la pantalla y se olvida cuando casi se ha ido. */
+  function vigilarNoche() {
+    if (!noche) return;
+    const arriba = noche.seccion.getBoundingClientRect().top;
+    if (cruce === null && arriba <= window.innerHeight * 0.1) {
+      cruce = 0;
+      marchaNoche = crearMarcha();
+      marchaNoche.mira = -1;
+    } else if (cruce !== null && arriba > window.innerHeight * 0.7) cruce = null;
+  }
+
+  function cruzar(dt) {
+    if (!noche) return false;
+    const { hueco } = noche;
+    /* El modelo no tiene galope todavía: se queda en su sitio, sin cruce. */
+    if (hueco.classList.contains('con-modelo')) {
+      mover(hueco, 0, 0);
+      return false;
+    }
+    /* Entra por la izquierda, fuera de la escena, corriendo hacia la derecha, hasta su sitio. */
+    const salida = -(hueco.offsetLeft + hueco.offsetWidth);
+    /*
+      Con el árbol recién llegado, el texto tapa la orilla: se tumba al pie del árbol. Al seguir
+      bajando, el velo sube y el caballo baja a su sitio, junto al agradecimiento.
+    */
+    const escena = hueco.offsetParent;
+    const suelo = escena ? escena.clientHeight - hueco.offsetTop - hueco.offsetHeight : 0;
+    const recorrido = Math.max(1, noche.seccion.offsetHeight - window.innerHeight);
+    const bajado = acotar(-noche.seccion.getBoundingClientRect().top / recorrido);
+    const alzada = escena ? Math.max(0, escena.clientHeight * 0.38 - suelo) * (1 - suavizar(bajado)) : 0;
+    if (cruce === null) {
+      mover(hueco, salida, -alzada);
+      pintar(noche, POSES.reposo, -1, 'reposo');
+      return false;
+    }
+    cruce += dt;
+    const u = acotar(cruce / FRENO);
+    mover(hueco, salida * (1 - u) * (1 - u), -alzada);
+    let aire = 'tumbado';
+    if (cruce < CARRERA) aire = 'galope';
+    else if (cruce < FRENO) aire = 'paso';
+    else if (cruce < TUMBARSE) aire = 'reposo';
+    marchaNoche.avanzar(dt, aire, cruce < FRENO ? -1 : 1);
+    pintar(noche, marchaNoche.pose(), marchaNoche.mira, aire);
+    return cruce < TUMBARSE || marchaNoche.cambiando;
+  }
+
+  function cuadro(ahora) {
+    pedido = 0;
+    const dt = antes ? Math.min(0.1, Math.max(0, (ahora - antes) / 1000)) : 1 / 60;
+    antes = ahora;
+
+    const y = window.pageYOffset;
+    const salto = y - ultimoY;
+    ultimoY = y;
+    /* Un salto de más de pantalla y media de golpe es un cambio de sitio, no un desplazamiento. */
+    if (salto && Math.abs(salto) < window.innerHeight * 1.5) {
+      muestras.push([ahora, Math.abs(salto)]);
+      sentido = salto > 0 ? 1 : -1;
+    }
+    muestras = muestras.filter(([cuando]) => ahora - cuando < VENTANA);
+    const velocidad = muestras.reduce((suma, [, px]) => suma + px, 0) / (VENTANA / 1000) / window.innerHeight;
+
+    const aire = aireSegun(velocidad, marcha.aire);
+    marcha.avanzar(dt, aire, aire !== 'reposo' && sentido < 0 ? -1 : 1);
+    const pose = marcha.pose();
+    const asentado = !marcha.cambiando && aire === 'reposo';
+
+    let gesto = pose;
+    if (toque !== null) {
+      toque += dt;
+      if (toque >= TOQUE) toque = null;
+      else {
+        gesto = conCabeza(pose, POSES.galope, 0.8 * Math.sin((Math.PI * toque) / TOQUE));
+        const parpadeo = Math.abs(toque - TOQUE / 2);
+        if (parpadeo < 0.12) gesto = Object.assign({}, gesto, { ojo: Object.assign({}, gesto.ojo, { abierto: 0.12 + parpadeo * 7 }) });
+      }
+    }
+
+    /* Primero el de la noche: mide la página antes de que los demás la cambien. */
+    vigilarNoche();
+    const cruzando = cruzar(dt);
+    lista.forEach((caballo) => {
+      if (caballo === noche) return;
+      /* Los que no se ven no se redibujan, pero al parar todos vuelven al reposo. */
+      if (caballo.aLaVista || asentado) pintar(caballo, caballo === lago ? gesto : pose, marcha.mira, aire);
+      else caballo.hueco.setAttribute('data-aire', aire);
+    });
+
+    if (muestras.length || !asentado || toque !== null || cruzando) pedir();
+    else antes = 0;
+  }
+
+  function pedir() {
+    if (!pedido && !quieto()) pedido = window.requestAnimationFrame(cuadro);
+  }
+
+  /* Sin movimiento: todos en reposo, sin estela, y el de la noche ya descansando bajo el árbol. */
+  function aquietar() {
+    window.cancelAnimationFrame(pedido);
+    pedido = 0;
+    antes = 0;
+    muestras = [];
+    toque = null;
+    cruce = null;
+    Object.assign(marcha, crearMarcha());
+    lista.forEach((caballo) => {
+      const estela = caballo.hueco.querySelector('.estela');
+      if (estela) estela.remove();
+      mover(caballo.hueco, 0, 0);
+      if (caballo === noche) pintar(caballo, POSES.tumbado, 1, 'tumbado');
+      else pintar(caballo, POSES.reposo, 1, 'reposo');
+    });
+  }
+
+  function reanudar() {
+    ultimoY = window.pageYOffset;
+    /* Si ya se está mirando el árbol, sigue tumbado: no vuelve a salir corriendo. */
+    if (noche && noche.seccion.getBoundingClientRect().top <= window.innerHeight * 0.1) {
+      cruce = TUMBARSE;
+      marchaNoche = crearMarcha();
+      marchaNoche.aire = 'tumbado';
+      marchaNoche.tumbado = 1;
+    }
+    pedir();
+  }
+
+  if (window.IntersectionObserver) {
+    const vigia = new window.IntersectionObserver((entradas) => {
+      entradas.forEach((e) => lista.filter((c) => c.seccion === e.target).forEach((c) => { c.aLaVista = e.isIntersecting; }));
+      pedir();
+    });
+    lista.forEach((c) => vigia.observe(c.seccion));
+  } else lista.forEach((c) => { c.aLaVista = true; });
+
+  window.addEventListener('scroll', pedir, { passive: true });
+  window.addEventListener('resize', () => {
+    if (quieto()) aquietar();
+    else pedir();
+  });
+  /* Al tocar el caballo del lago, cabecea y parpadea. Es adorno: no está en el tabulador. */
+  if (lago) {
+    lago.seccion.querySelector('.lugar__cuerpo').addEventListener('pointerdown', (evento) => {
+      if (quieto() || toque !== null || evento.target.closest('a, button')) return;
+      const r = lago.hueco.getBoundingClientRect();
+      if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) return;
+      toque = 0;
+      pedir();
+    }, { passive: true });
+  }
+
+  alCambiarMovimiento((parado) => {
+    if (parado) aquietar();
+    else reanudar();
+  });
+  if (quieto()) aquietar();
+  else pedir();
+}

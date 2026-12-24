@@ -1,0 +1,19 @@
+/*
+  Climas B y C en 3D. El integrador pone .con-clima en la sección cuando su lienzo ya tiene un
+  fotograma bueno: entonces se retiran los dibujos de la base que el 3D sustituye.
+*/
+.con-clima .lienzo3d { opacity: 1; }
+.bosque__fondo, .bosque__suelo, .bosque__rama, .tunel__arcos, .tunel__sendero { transition: opacity 0.4s ease; }
+.con-clima .bosque__fondo, .con-clima .bosque__suelo, .con-clima .bosque__rama,
+.con-clima .tunel__arcos, .con-clima .tunel__sendero { opacity: 0; }
+.con-clima .bosque__rama { animation: none; }
+
+/* El caballo queda siempre por delante del lienzo. */
+.lugar--b .escena .caballo-caja, .lugar--c .escena .caballo-caja { z-index: 1; }
+
+/* Farolito tocado: el papel se aclara por dentro, sin halo. */
+.farol__dibujo path { transition: fill 0.45s ease; }
+.farol--encendido .farol__dibujo path:nth-of-type(2),
+.capullos .farol--encendido path:nth-of-type(2) { fill: #FFF0D2; }
+.farol--encendido .farol__dibujo path:nth-of-type(3),
+.capullos .farol--encendido path:nth-of-type(3) { fill: #FFFDF2; stroke: #E8C77E; }

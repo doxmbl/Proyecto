@@ -1,0 +1,14 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; frame-src https://www.tiktok.com https://player.twitch.tv https://player.kick.com https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/contenido.js
+  Cache-Control: no-cache
+
+/fuentes/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# three.js lleva la versión en la ruta: se puede guardar para siempre.
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

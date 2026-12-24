@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lotus Rose · Mobile Legends y Free Fire</title>
+  <meta name="description" content="El valle de Lotus Rose: su directo, sus videos, su comunidad y sus redes, del amanecer a la noche.">
+  <meta name="theme-color" content="#5A4A86">
+  <!-- Al publicar: cambia og:image por la dirección completa (https://tu-pagina/imagenes/compartir.jpg).
+       WhatsApp, TikTok y Discord no ejecutan JavaScript ni entienden rutas relativas. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:title" content="Lotus Rose · Mobile Legends y Free Fire">
+  <meta property="og:description" content="Entra al valle: directo, videos, comunidad y redes.">
+  <meta property="og:image" content="imagenes/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Un caballo blanco junto a un loto en un lago al amanecer, con el nombre Lotus Rose">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="imagenes/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="imagenes/apple-touch-icon.png">
+  <link rel="preload" href="fuentes/italiana.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/secciones.css">
+  <link rel="stylesheet" href="css/movimiento.css">
+  <!-- Debe ir antes que contenido.js: avisa si ese archivo tiene un error de escritura. -->
+  <script src="js/aviso.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <div class="cielo" aria-hidden="true"></div>
+
+  <header class="barra">
+    <a class="marca" href="#inicio">Lotus Rose</a>
+    <a class="en-vivo" href="#directo" hidden>EN VIVO</a>
+    <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu" hidden>
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#menu"></use></svg>
+      Menú
+    </button>
+    <nav class="menu" id="menu" aria-label="Secciones">
+      <ul>
+        <li><a href="#inicio">Inicio</a></li>
+        <li><a href="#donadores">Donadores</a></li>
+        <li><a href="#videos">Videos</a></li>
+        <li><a href="#directo">Directo</a></li>
+        <li><a href="#redes">Redes</a></li>
+      </ul>
+      <button class="pausa" type="button" aria-pressed="false">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="arte/iconos.svg#pausa"></use></svg>
+        Pausar movimiento
+      </button>
+    </nav>
+  </header>
+
+  <noscript><p class="sin-js">Activa JavaScript para ver los donadores, los videos, el horario y las redes.</p></noscript>
+
+  <main id="contenido" tabindex="-1">
+    <!-- A · Lago del loto · amanecer -->
+    <section class="lugar lugar--a" id="inicio" aria-labelledby="t-inicio">
+      <div class="lago" aria-hidden="true">
+        <img class="lago__agua" src="arte/a/agua.svg" width="1200" height="900" alt="">
+        <img class="lago__montes" src="arte/a/montes.svg" width="1200" height="220" alt="">
+        <img class="lago__sauce" src="arte/a/sauce.svg" width="420" height="720" alt="" fetchpriority="high">
+      </div>
+      <div class="lugar__cuerpo">
+        <div class="nombre">
+          <h1 id="t-inicio">Lotus Rose</h1>
+          <span class="nombre__luz" aria-hidden="true">Lotus Rose</span>
+          <span class="nombre__reflejo" aria-hidden="true">Lotus Rose</span>
+          <svg class="hebra--a" viewBox="0 0 240 60" aria-hidden="true" focusable="false">
+            <path d="M22 58C34 30 74 14 116 20S196 34 222 6"/>
+          </svg>
+        </div>
+        <div class="escenario-a" aria-hidden="true">
+          <img class="lago__capullos" src="arte/a/capullos.svg" width="260" height="118" alt="">
+          <img class="lago__orilla" src="arte/a/orilla.svg" width="420" height="110" alt="">
+          <div class="caballo-caja" data-caballo></div>
+          <img class="lago__loto" src="arte/a/loto.svg" width="260" height="160" alt="">
+          <div class="pajas"><i></i><i></i><i></i></div>
+        </div>
+        <div class="velo velo--a">
+          <p class="frase" data-frase hidden></p>
+          <p class="juegos" data-juegos hidden></p>
+          <div class="seguidores" data-seguidores hidden></div>
+          <a class="petalo" href="#directo" data-al-directo>Ver el directo</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="vado vado--ab" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M50 0C50 30 22 36 26 58S70 78 66 100"/></svg>
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <!-- B · Bosque de cerezos · mañana -->
+    <section class="lugar lugar--b" id="donadores" aria-labelledby="t-donadores">
+      <div class="escena-caja" aria-hidden="true">
+        <div class="escena">
+          <img class="bosque__fondo" src="arte/b/bosque.svg" width="1200" height="700" alt="" loading="lazy" decoding="async">
+          <div class="caballo-caja caballo-caja--b" data-caballo></div>
+          <img class="bosque__suelo" src="arte/b/suelo.svg" width="1200" height="240" alt="" loading="lazy" decoding="async">
+          <img class="bosque__rama" src="arte/b/rama.svg" width="600" height="320" alt="" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <div class="lugar__cuerpo">
+        <div class="velo velo--b">
+          <h2 id="t-donadores">Donadores</h2>
+          <p>Cada farolito es alguien que apoya el directo.</p>
+        </div>
+        <div data-donadores></div>
+      </div>
+    </section>
+
+    <div class="vado vado--bc" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M66 0C62 24 82 38 68 56S34 76 40 100"/></svg>
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <!-- C · Túnel de glicinas · mediodía -->
+    <section class="lugar lugar--c" id="videos" aria-labelledby="t-videos">
+      <div class="escena-caja" aria-hidden="true">
+        <div class="escena">
+          <img class="tunel__arcos" src="arte/c/arcos.svg" width="800" height="1100" alt="" loading="lazy" decoding="async">
+          <img class="tunel__sendero" src="arte/c/sendero.svg" width="800" height="220" alt="" loading="lazy" decoding="async">
+          <div class="caballo-caja caballo-caja--c" data-caballo></div>
+        </div>
+      </div>
+      <div class="lugar__cuerpo">
+        <div class="velo velo--c">
+          <h2 id="t-videos">Videos</h2>
+          <p data-videos-texto>Toca una portada para ver el video.</p>
+        </div>
+        <div data-videos></div>
+      </div>
+    </section>
+
+    <div class="vado vado--cd" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M40 0C44 28 14 40 30 62S62 80 54 100"/></svg>
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <!-- D · Colinas de jacarandá · atardecer -->
+    <section class="lugar lugar--d" id="directo" aria-labelledby="t-directo">
+      <div class="escena-caja" aria-hidden="true">
+        <div class="escena">
+          <div class="colinas__sol"></div>
+          <img class="colinas__perfil" src="arte/d/colinas.svg" width="1200" height="620" alt="" loading="lazy" decoding="async">
+          <div class="caballo-caja caballo-caja--d" data-caballo></div>
+          <div class="flamboyan-petalos"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="lugar__cuerpo">
+        <div class="velo velo--d">
+          <h2 id="t-directo">El directo</h2>
+          <p class="estado-directo" data-estado>Aquí se ve el directo y cuándo es el próximo.</p>
+        </div>
+        <div data-pantalla></div>
+        <svg class="hebra--d" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path vector-effect="non-scaling-stroke" d="M0 44C60 8 120 52 200 28S330 4 400 30"/>
+        </svg>
+        <div data-horario></div>
+      </div>
+    </section>
+
+    <div class="vado vado--de vado--larga" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M54 0C58 20 84 30 70 46S24 62 36 78S52 90 50 100"/></svg>
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <!-- E · Árbol de la noche -->
+    <section class="lugar lugar--e" id="redes" aria-labelledby="t-redes">
+      <div class="escena-caja" aria-hidden="true">
+        <div class="escena">
+          <img class="noche__estrellas" src="arte/e/estrellas.svg" width="800" height="600" alt="" loading="lazy" decoding="async">
+          <div class="aurora aurora--1"></div><div class="aurora aurora--2"></div><div class="aurora aurora--3"></div>
+          <img class="noche__orilla" src="arte/e/orilla.svg" width="1200" height="340" alt="" loading="lazy" decoding="async">
+          <img class="noche__reflejo" src="arte/e/arbol.svg" width="800" height="700" alt="" loading="lazy" decoding="async">
+          <img class="noche__arbol" src="arte/e/arbol.svg" width="800" height="700" alt="" loading="lazy" decoding="async">
+          <div class="caballo-caja caballo-caja--e" data-caballo></div>
+        </div>
+      </div>
+      <div class="lugar__cuerpo">
+        <div class="velo velo--e">
+          <h2 id="t-redes">Mis redes</h2>
+          <p data-redes-texto>Cada luciérnaga abre una de mis redes.</p>
+          <ul class="luciernagas" data-redes></ul>
+          <p class="gracias" data-gracias hidden></p>
+          <footer class="pie">
+            <a href="#inicio">Volver al amanecer</a>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="contenido.js"></script>
+  <script type="module" src="js/principal.js"></script>
+</body>
+</html>
